@@ -1,0 +1,27 @@
+domain: domain-model
+about: the fact notation of Vivace, described in itself: what a domain model is made of
+
+kinds: kind, value kind, fact form, slot
+
+facts:
+  {slot} is in {fact form}
+    about: The slot is a place in the sentence of the fact form.
+    exactly one {fact form}
+
+  {slot} takes {kind}
+    about: The slot is filled by a thing of the kind.
+    at most one {kind}
+
+  {slot} holds {value kind}
+    about: The slot is filled by a value of the kind.
+    at most one {value kind}
+
+  {slot} is single
+    about: The fact form says "at most one" of the slot.
+
+must hold:
+  a slot is filled in one way
+    for each: {s: slot}
+    either: {s} takes some {kind}
+    or: {s} holds some {value kind}
+    not both

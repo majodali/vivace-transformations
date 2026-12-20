@@ -1,0 +1,15 @@
+domain: shape
+kinds: bed, model (models), fact (facts)
+
+facts:
+  {bed} is next to {bed}
+    at most one {bed}
+  {bed} joins {fact} at {number}
+    exactly one {number}
+  {bed} is in {garden}
+  {a: bed} is next to {b: bed}
+
+must hold:
+  never read
+    for each: {bed}
+    then: {bed} is next to {bed}

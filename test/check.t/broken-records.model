@@ -1,0 +1,29 @@
+model: broken records
+metamodel: data-model
+
+record types: member, copy, loose
+
+fields:
+  copy / name named "name"
+  copy / lent to named "member"
+  copy / set aside for named "member"
+  copy / both named "both"
+  stray
+  member / name named "name"
+
+facts:
+  copy / name is in copy
+  copy / name holds text
+  copy / name identifies its record
+  copy / name may be missing
+  copy / lent to is in copy
+  copy / lent to points to member
+  copy / set aside for is in copy
+  copy / set aside for points to member
+  copy / both is in copy
+  copy / both holds text
+  copy / both points to member
+  member / name is in member
+  member / name is in copy
+  member / name holds text
+  member / name identifies its record

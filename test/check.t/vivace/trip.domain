@@ -1,0 +1,86 @@
+domain: trip
+about: people travelling: documents, journeys, places to stay
+
+kinds: traveller, place, journey, stay
+
+values:
+  class: economy, business
+
+facts:
+  the dates are agreed
+    about: The travellers have settled when they leave and when they return.
+    not so: the dates are not agreed
+
+  the itinerary is agreed
+    about: What they will do, day by day, is settled.
+    not so: the itinerary is not agreed
+
+  {traveller} has a valid passport
+    about: The traveller holds a passport valid for the whole trip.
+    not so: {traveller} has no valid passport
+
+  {traveller} has a visa for {place}
+    about: The traveller holds the visa that the place requires.
+    not so: {traveller} has no visa for {place}
+
+  {traveller} has leave from work
+    about: The traveller's employer has approved the time off.
+    not so: {traveller} has no leave from work
+
+  {traveller} has travel insurance
+    about: An insurance policy covers the traveller for the trip.
+    not so: {traveller} has no travel insurance
+
+  {journey} is booked
+    about: Seats are reserved on the journey. They may not be paid for yet.
+    not so: {journey} is not booked
+
+  {journey} is paid for
+    about: The journey's fare is paid in full.
+    not so: {journey} is not paid for
+
+  {stay} is reserved
+    about: The stay is holding a room. It may not be paid for yet.
+    not so: {stay} is not reserved
+
+  {stay} is paid for
+    about: The stay's bill is paid in full.
+    not so: {stay} is not paid for
+
+  {traveller} has packed
+    about: The traveller's bags are ready to go.
+    not so: {traveller} has not packed
+
+  {traveller} has arrived in {place}
+    about: The traveller is physically at the place.
+    not so: {traveller} has not arrived in {place}
+
+  the trip leaves on {date}
+    about: The day the travellers set out.
+    at most one {date}
+    called: the departure
+
+  the trip returns on {date}
+    about: The day the travellers are home again.
+    at most one {date}
+    called: the return
+
+  {traveller}'s passport expires on {date}
+    about: The last day the traveller's passport is valid.
+    at most one {date}
+    called: the expiry of {traveller}'s passport
+
+  {stay} is reserved from {date}
+    about: The first night the stay is holding a room for.
+    at most one {date}
+    called: the first night of {stay}
+
+  {stay} costs {number} a night
+    about: The price of one night, in the travellers' own currency.
+    at most one {number}
+    called: the nightly rate of {stay}
+
+  {journey} is booked in {class}
+    about: The class of seat reserved on the journey.
+    not so: {journey} is not booked in {class}
+    at most one {class}

@@ -1,0 +1,39 @@
+domain: garden
+kinds: bed, crop
+values:
+  size: small, large
+
+facts:
+  {bed} is {size}
+    exactly one {size}
+  {crop} is sown in {bed}
+    not so: {crop} is not sown in {bed}
+  {bed} is {number} metres long
+    at most one {number}
+  {a: bed} is next to {b: bed}
+  {crop} is sown on {date}
+    at most one {date}
+
+must hold:
+  next to goes both ways
+    for each: {a: bed}, {b: bed}
+    when: {a} is next to {b}
+    then: {b} is next to {a}
+  a small bed is short
+    for each: {bed}
+    when: {bed} is small
+    when: {bed} is {n: number} metres long
+    then: {n} is at most 3
+  an empty bed is small
+    for each: {bed}
+    when: no {crop} is sown in {bed}
+    then: {bed} is small
+  neighbours do not share a crop
+    for each: {a: bed}, {b: bed}
+    when: {a} is next to {b}
+    when: {c: crop} is sown in {a}
+    then: {c} is not sown in {b}
+  nothing is sown before March
+    for each: {crop}
+    when: {crop} is sown on {d: date}
+    then: {d} is on or after 2027-03-01

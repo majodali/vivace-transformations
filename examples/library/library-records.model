@@ -1,0 +1,68 @@
+# What the first transformation should make of Vivace's library domain
+# (docs/proposal.md, 5.4), written by hand.
+
+model: library records
+metamodel: data-model
+
+record types: member, title, copy, loan, hold, reminder
+
+fields:
+  member / name named "name"
+  title / name named "name"
+  copy / name named "name"
+  copy / title named "title"
+  copy / on the shelf named "on the shelf"
+  copy / set aside for named "set aside for"
+  loan / copy named "copy"
+  loan / member named "member"
+  hold / member named "member"
+  hold / title named "title"
+  reminder / member named "member"
+  reminder / copy named "copy"
+
+facts:
+  member / name is in member
+  member / name holds text
+  member / name identifies its record
+
+  title / name is in title
+  title / name holds text
+  title / name identifies its record
+
+  copy / name is in copy
+  copy / name holds text
+  copy / name identifies its record
+
+  copy / title is in copy
+  copy / title points to title
+  copy / title may be missing
+
+  copy / on the shelf is in copy
+  copy / on the shelf holds yes/no
+
+  copy / set aside for is in copy
+  copy / set aside for points to member
+  copy / set aside for may be missing
+
+  loan / copy is in loan
+  loan / copy points to copy
+  loan / copy identifies its record
+
+  loan / member is in loan
+  loan / member points to member
+
+  hold / member is in hold
+  hold / member points to member
+  hold / member identifies its record
+
+  hold / title is in hold
+  hold / title points to title
+  hold / title identifies its record
+
+  reminder / member is in reminder
+  reminder / member points to member
+  reminder / member identifies its record
+
+  reminder / copy is in reminder
+  reminder / copy points to copy
+  reminder / copy identifies its record

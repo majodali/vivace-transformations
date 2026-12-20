@@ -1,0 +1,50 @@
+domain: data-model
+about: record types and their fields, as an application keeps them
+
+kinds: record type, field
+
+values:
+  simple: text, number, date, yes/no
+
+facts:
+  {field} is in {record type}
+    about: The field is one of the record type's own.
+    exactly one {record type}
+
+  {field} holds {simple}
+    about: The field has a plain value.
+    at most one {simple}
+
+  {field} points to {record type}
+    about: The field refers to a record kept elsewhere.
+    at most one {record type}
+
+  {field} may be missing
+    about: A record is complete without it.
+
+  {field} identifies its record
+    about: With the other such fields, it tells one record of the type from another.
+
+must hold:
+  a field has one sort of content
+    for each: {f: field}
+    either: {f} holds some {simple}
+    or: {f} points to some {record type}
+    not both
+
+  field names differ within a record type
+    for each: {a: field}, {b: field}, {r: record type}
+    when: {a} is in {r}
+    when: {b} is in {r}
+    when: {a} is not {b}
+    then: the name of {a} is not the name of {b}
+
+  every record type can be identified
+    for each: {r: record type}
+    then: some {f: field} is in {r}
+    then: {f} identifies its record
+
+  what identifies a record is never missing
+    for each: {f: field}
+    when: {f} identifies its record
+    then: it is not so that {f} may be missing

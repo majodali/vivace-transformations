@@ -1,0 +1,15 @@
+model: good
+metamodel: garden
+beds: North, South, East
+crops: Garlic, Peas
+
+facts:
+  North is small
+  South is large
+  East is small
+  North is 3.0 metres long
+  North is next to South
+  South is next to North
+  Garlic is sown in North
+  Peas is sown in South
+  Peas is sown on 2027-03-01

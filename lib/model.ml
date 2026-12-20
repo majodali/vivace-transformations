@@ -1,0 +1,323 @@
+(** A model: things of the kinds of a metamodel, and the facts that hold of
+    them. It is complete: what is not stated is not so. A thing has a label, by
+    which the document speaks of it, and a name, which is the label unless
+    another is given. *)
+
+open Metamodel
+
+type thing = { kind : string; label : string; name : string }
+
+type t = {
+  name : string;
+  of_ : string;  (** the metamodel's name *)
+  about : string;
+  things : thing list;
+  facts : (int * string list) list;
+      (** a form of the metamodel, and its slots *)
+}
+
+let sprintf = Printf.sprintf
+let quoted = Words.quoted
+
+let labels things kind =
+  List.filter_map
+    (fun (t : thing) -> if t.kind = kind then Some t.label else None)
+    things
+
+let store (m : t) : Condition.store =
+  {
+    things = labels m.things;
+    name_of =
+      (fun kind label ->
+        (List.find
+           (fun (t : thing) -> t.kind = kind && t.label = label)
+           m.things)
+          .name);
+    rows =
+      (fun i ->
+        List.filter_map (fun (j, r) -> if i = j then Some r else None) m.facts);
+  }
+
+(** {1 Reading} *)
+
+(** The metamodel a model names, found before the model is read. *)
+let metamodel_named text =
+  match Source.parse text with
+  | exception Source.Error (line, s) -> Error (line, s)
+  | nodes -> (
+      match
+        List.find_map
+          (fun (n : Source.node) ->
+            match Words.key n.text with
+            | Some ("metamodel", v) when v <> "" -> Some v
+            | _ -> None)
+          nodes
+      with
+      | Some v -> Ok v
+      | None -> Error (1, "A model names its metamodel: `metamodel: NAME`."))
+
+let read (mm : Metamodel.t) text :
+    (t * (int * string) list, int * string) result =
+  match Source.parse text with
+  | exception Source.Error (line, s) -> Error (line, s)
+  | nodes ->
+      let problems = ref [] in
+      let problem line s = problems := !problems @ [ (line, s) ] in
+      let name = ref None and about = ref None and of_ = ref None in
+      let things = ref [] and facts = ref [] in
+      let once line what r v =
+        if !r <> None then
+          problem line (sprintf "`%s:` is said twice. It is said once." what);
+        r := Some v
+      in
+      let thing line kind s =
+        let s = Phrase.normalise s in
+        let marker = " named \"" in
+        let n = String.length s and k = String.length marker in
+        let rec find i =
+          if i + k > n then None
+          else if Words.lower (String.sub s i k) = marker then Some i
+          else find (i + 1)
+        in
+        let read =
+          match find 0 with
+          | None -> if String.contains s '"' then None else Some (s, s)
+          | Some i -> (
+              let name = String.sub s (i + k) (n - i - k) in
+              let l = String.length name in
+              match String.index_opt name '"' with
+              | Some j when j = l - 1 && j > 0 ->
+                  Some (String.trim (String.sub s 0 i), String.sub name 0 j)
+              | _ -> None)
+        in
+        match read with
+        | None | Some ("", _) ->
+            problem line
+              (sprintf
+                 "I can't read %s as a thing. Write what this model calls it, \
+                  and its name after that if it has another: `copy title named \
+                  \"title\"`."
+                 (quoted s))
+        | Some (label, name) ->
+            if List.exists (Words.same label) (labels !things kind) then
+              problem line
+                (sprintf "The %s %s is listed twice." kind (quoted label))
+            else things := !things @ [ { kind; label; name } ]
+      in
+      let sentences = ref [] in
+      List.iter
+        (fun (n : Source.node) ->
+          match Words.key n.text with
+          | Some ("model", v) when v <> "" -> once n.line "model" name v
+          | Some ("metamodel", v) when v <> "" -> once n.line "metamodel" of_ v
+          | Some ("about", v) -> once n.line "about" about v
+          | Some ("facts", "") -> sentences := !sentences @ n.children
+          | Some ("facts", _) ->
+              problem n.line "Each fact goes on its own line, under `facts:`."
+          | Some (p, v)
+            when List.exists (fun k -> Words.same k.plural p) mm.kinds ->
+              let k = List.find (fun k -> Words.same k.plural p) mm.kinds in
+              List.iter (thing n.line k.singular) (Words.commas v);
+              List.iter
+                (fun (c : Source.node) ->
+                  (match c.children with
+                  | g :: _ -> problem g.line "Nothing belongs under this line."
+                  | [] -> ());
+                  match Words.commas c.text with
+                  | [ one ] -> thing c.line k.singular one
+                  | _ ->
+                      problem c.line
+                        (sprintf
+                           "%s could be one thing or several. Beneath `%s:` \
+                            each thing has its own line, without a comma."
+                           (quoted c.text) k.plural))
+                n.children
+          | _ ->
+              problem n.line
+                (sprintf
+                   "I don't understand %s at the top of a model of %s. The top \
+                    can hold: %s."
+                   (quoted n.text) mm.name
+                   (String.concat ", "
+                      (List.map
+                         (fun w -> "`" ^ w ^ ":`")
+                         ([ "model"; "metamodel"; "about" ]
+                         @ List.map (fun k -> k.plural) mm.kinds
+                         @ [ "facts" ])))))
+        nodes;
+      if !name = None then
+        problem 1 "A model starts with its name: `model: NAME`.";
+      let names k =
+        match words_of mm k with Some ws -> ws | None -> labels !things k
+      in
+      let fits_slot k w =
+        match Value.scan k with
+        | Some f -> f w 0 = Some (String.length w)
+        | None -> List.exists (Words.same w) (names k)
+      in
+      let fact (n : Source.node) =
+        (match n.children with
+        | g :: _ -> problem g.line "Nothing belongs under this line."
+        | [] -> ());
+        let text = Phrase.normalise n.text in
+        let matches p = Phrase.match_all ~scan:Value.scan p ~names text in
+        let readings =
+          List.concat
+            (List.mapi
+               (fun i f ->
+                 List.map
+                   (fun args ->
+                     ( i,
+                       List.map2
+                         (fun (s : slot) a ->
+                           if s.kind = "number" then Value.canon_number a else a)
+                         f.slots args ))
+                   (matches f.yes))
+               mm.forms)
+          |> List.sort_uniq compare
+        in
+        let denied =
+          Words.starts Condition.outer_denial text
+          || List.exists
+               (fun f ->
+                 match f.no with Some p -> matches p <> [] | None -> false)
+               mm.forms
+        in
+        match readings with
+        | _ when denied && List.length readings = 0 ->
+            problem n.line
+              (sprintf
+                 "%s denies a fact. A model is complete: what is not stated is \
+                  not so. Leave the line out."
+                 (quoted text))
+        | [ r ] when not denied ->
+            if List.mem r !facts then
+              problem n.line (sprintf "%s is stated twice." (quoted text))
+            else facts := !facts @ [ r ]
+        | _ :: _ ->
+            problem n.line
+              (sprintf
+                 "%s can be read in more than one way, and nothing is chosen \
+                  between them. Change what one of the things is called here."
+                 (quoted text))
+        | [] -> (
+            let loose =
+              List.filter_map
+                (fun f ->
+                  Option.map
+                    (List.filter (fun (k, w) -> not (fits_slot k w)))
+                    (Phrase.match_loose f.yes text))
+                mm.forms
+              |> List.filter (fun bad -> bad <> [])
+              |> List.stable_sort (fun a b ->
+                  compare (List.length a) (List.length b))
+            in
+            match loose with
+            | ((k, w) :: _) :: _ ->
+                problem n.line
+                  (if is_value mm k then
+                     sprintf "In %s: %s is not a %s. %s" (quoted text)
+                       (quoted w) k (how_written mm k)
+                   else
+                     let all = names k in
+                     let plural =
+                       (List.find (fun x -> x.singular = k) mm.kinds).plural
+                     in
+                     sprintf "In %s: %s is not one of this model's %s (%s)."
+                       (quoted text) (quoted w) plural
+                       (if all = [] then "it has none"
+                        else String.concat ", " all))
+            | _ ->
+                let near = Condition.closest mm text in
+                problem n.line
+                  (sprintf "%s is not a fact of %s.%s" (quoted text) mm.name
+                     (if near = [] then ""
+                      else " Closest: " ^ String.concat "; " near ^ ".")))
+      in
+      List.iter fact !sentences;
+      Ok
+        ( {
+            name = Option.value !name ~default:"";
+            of_ = mm.name;
+            about = Option.value !about ~default:"";
+            things = !things;
+            facts = !facts;
+          },
+          !problems )
+
+(** {1 Checking} *)
+
+(** What breaks the limits of the facts: `at most one`, `exactly one`. *)
+let limit_failures (mm : Metamodel.t) (m : t) : string list =
+  let s = store m in
+  let without i l = List.filteri (fun j _ -> j <> i) l in
+  List.concat
+    (List.mapi
+       (fun fi f ->
+         let rows = s.rows fi in
+         List.concat_map
+           (fun (l, at) ->
+             let slot = List.nth f.slots at in
+             let others = without at f.slots in
+             let keys =
+               match (l, others) with
+               | Exactly, [] -> [ [] ]
+               | Exactly, [ o ] -> List.map (fun x -> [ x ]) (s.things o.kind)
+               | _ -> List.sort_uniq compare (List.map (without at) rows)
+             in
+             let limit =
+               match l with
+               | At_most -> "at most one"
+               | Exactly -> "exactly one"
+             in
+             List.filter_map
+               (fun key ->
+                 let found =
+                   List.filter_map
+                     (fun r ->
+                       if without at r = key then Some (List.nth r at) else None)
+                     rows
+                 in
+                 let n = List.length found in
+                 if n = 1 || (n = 0 && l = At_most) then None
+                 else
+                   let who =
+                     if key = [] then ""
+                     else
+                       sprintf "For %s: "
+                         (Words.and_list
+                            (List.map2
+                               (fun (o : slot) k ->
+                                 sprintf "the %s %s" o.kind (quoted k))
+                               others key))
+                   in
+                   Some
+                     (sprintf "%s`%s` has %s {%s}, and here it has %s." who
+                        f.written limit slot.var
+                        (if n = 0 then "none"
+                         else
+                           sprintf "%d: %s" n
+                             (Words.and_list (List.map quoted found)))))
+               keys)
+           f.limits)
+       mm.forms)
+
+(** What breaks the constraints, each with the things that break it. *)
+let rule_failures (rules : Rule.t list) (m : t) : string list =
+  let s = store m in
+  List.concat_map
+    (fun (r : Rule.t) ->
+      List.map
+        (fun (f : Rule.failure) ->
+          let names =
+            List.map
+              (fun (v, w) -> sprintf "{%s} is %s" v (Condition.shown w))
+              f.env
+          in
+          sprintf "%s%s%s: %s." (quoted r.name)
+            (if names = [] then " fails"
+             else " fails where " ^ Words.and_list names)
+            (if f.both_ways then " (and the other way round)" else "")
+            (String.concat "; " f.why))
+        (Rule.failures s r))
+    rules

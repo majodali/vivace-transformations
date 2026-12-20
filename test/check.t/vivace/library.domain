@@ -1,0 +1,32 @@
+domain: library
+about: titles, the copies of them a library lends, and the members who borrow and wait for them
+
+kinds: member, title, copy (copies)
+
+facts:
+  {copy} is a copy of {title}
+    about: The copy is one of the library's copies of the title.
+    not so: {copy} is not a copy of {title}
+    at most one {title}
+
+  {copy} is on the shelf
+    about: The copy is in and anyone may borrow it.
+    not so: {copy} is not on the shelf
+
+  {copy} is lent to {member}
+    about: The member has the copy out.
+    not so: {copy} is not lent to {member}
+    at most one {member}
+
+  {member} has a hold on {title}
+    about: The member is waiting for the next copy of the title to come back.
+    not so: {member} has no hold on {title}
+
+  {copy} is set aside for {member}
+    about: The copy has come back and is kept at the desk for the member.
+    not so: {copy} is not set aside for {member}
+    at most one {member}
+
+  {member} has been reminded that {copy} is waiting
+    about: The library's own record, so that nobody is reminded twice in a day.
+    not so: {member} has not been reminded that {copy} is waiting

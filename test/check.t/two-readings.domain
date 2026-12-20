@@ -1,0 +1,11 @@
+domain: two-readings
+kinds: bed
+
+facts:
+  {a: bed} is {b: bed}
+    about: One bed under two names. It reads like a comparison.
+
+must hold:
+  which is meant
+    for each: {a: bed}, {b: bed}
+    then: {a} is {b}

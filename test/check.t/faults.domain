@@ -1,0 +1,53 @@
+domain: faults
+kinds: bed, crop
+values:
+  size: small, large
+
+facts:
+  {bed} is {size}
+    about: How big it is.
+    at most one {size}
+  {crop} is sown in {bed}
+    about: Seed is in the ground.
+    not so: {crop} is not sown in {bed}
+  {bed} is {number} metres long
+    about: Its length.
+    at most one {number}
+  {a: bed} is next to {b: bed}
+    about: They share an edge.
+
+must hold:
+  no name introduced
+    for each: {bed}
+    then: {crop} is sown in {bed}
+  name without some
+    for each: {bed}
+    then: {c: crop} is sown in {bed}
+  wrong kind
+    for each: {a: crop}, {b: bed}
+    then: {a} is next to {b}
+  denied twice
+    for each: {bed}
+    then: no {crop} is not sown in {bed}
+  some in a denial
+    for each: {bed}
+    then: some {crop} is not sown in {bed}
+  some and no
+    for each: {bed}
+    then: some {crop} is sown in no {bed}
+  not a word of the kind
+    for each: {bed}
+    when: {bed} is {s: size}
+    then: {s} is huge
+  compared wrongly
+    for each: {bed}
+    when: {bed} is {n: number} metres long
+    then: {n} is before 3
+  says nothing
+    for each: {bed}
+  one alternative
+    for each: {bed}
+    either: {bed} is small
+  not a fact
+    for each: {bed}
+    then: {bed} is dug over

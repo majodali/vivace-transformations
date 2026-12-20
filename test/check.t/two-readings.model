@@ -1,0 +1,7 @@
+model: two readings
+metamodel: garden
+beds: North is sown in South, South
+crops: Garlic, Garlic is sown in North
+
+facts:
+  Garlic is sown in North is sown in South

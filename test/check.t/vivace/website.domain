@@ -1,0 +1,57 @@
+domain: website
+about: building and launching a website: pages, design, hosting
+
+kinds: page, person (people)
+
+facts:
+  the brief is agreed
+    about: The client and the builder agree what the site is for and what it holds.
+    not so: the brief is not agreed
+
+  the design is approved
+    about: The client has accepted how the site will look.
+    not so: the design is not approved
+
+  the domain name is registered
+    about: The site's address is owned and can be pointed at a host.
+    not so: the domain name is not registered
+
+  hosting is set up
+    about: There is a host able to serve the site's pages.
+    not so: hosting is not set up
+
+  the page template is built
+    about: The approved design exists as a working page template.
+    not so: the page template is not built
+
+  the site is live
+    about: Visitors who type the site's address get the site.
+    not so: the site is not live
+
+  analytics is installed
+    about: Visits to the site are being counted.
+    not so: analytics is not installed
+
+  the site passes the accessibility check
+    about: An accessibility checker finds no failures on the published pages.
+    not so: the site fails the accessibility check
+
+  the text of {page} is drafted
+    about: A full first version of the page's words exists.
+    not so: the text of {page} is not drafted
+
+  {person} has reviewed {page}
+    about: The person has read the page and accepts it.
+    not so: {person} has not reviewed {page}
+
+  {page} is built
+    about: The page exists in the site's template, with its text, and can be previewed.
+    not so: {page} is not built
+
+  {page} is published
+    about: The page is on the host and can be reached by its address.
+    not so: {page} is not published
+
+  {page} is in the navigation
+    about: The site's menu links to the page.
+    not so: {page} is not in the navigation

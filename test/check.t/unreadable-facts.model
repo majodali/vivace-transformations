@@ -1,0 +1,12 @@
+model: facts that do not fit
+metamodel: data-model
+record types: copy
+fields: name, name, due
+
+facts:
+  name is in cpy
+  name holds txt
+  name belongs in copy
+  due is in copy
+  due is in copy
+  it is not so that due may be missing
