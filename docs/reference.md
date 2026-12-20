@@ -2,9 +2,13 @@
 
 A metamodel says what its models are made of and what must hold of them. It is
 written as `NAME.domain`. A model is written as `NAME.model` and names its
-metamodel, which is the file `NAME.domain` beside it.
+metamodel: the file `NAME.domain` beside it, or else one that the tool carries
+(`domain-model` and `data-model`, from `metamodels/`).
 
-    transform check FILE
+| Command | Does |
+|---|---|
+| `transform check FILE` | Says what is wrong with a metamodel or a model |
+| `transform describe NAME.domain` | Writes a metamodel as a model of `domain-model` |
 
 The exit code is 0 when the document is sound, 1 when it has problems and 2 when it
 cannot be read.
@@ -87,3 +91,19 @@ given, so two things can have one name:
 
 A model is complete: what is not stated is not so. A denial is therefore refused,
 since leaving the fact out already says it.
+
+## A metamodel as a model
+
+A transformation from a domain model takes a `.domain` document as its input.
+`transform describe` shows that input: the document's kinds, fact forms and slots as
+things, and what it says of them as facts.
+
+- A fact form is called by its sentence, `{copy} is lent to {member}`.
+- A slot is called by its name and that sentence,
+  `member of {copy} is lent to {member}`. Its own name is `member`. Two slots of one
+  name are numbered: `bed 1 of ...`, `bed 2 of ...`.
+- `at most one` makes a slot single. `exactly one` makes it single and required.
+
+`domain-model` cannot yet say a domain's constraints, the words of its kinds of
+value, `not so:`, `called:`, `about:` of a fact, or the order of slots. The first
+line of the output counts those that were left out, except the order.

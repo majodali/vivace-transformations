@@ -1,6 +1,6 @@
 # Transformation metamodel: proposal
 
-> **Status: proposed 2026-12-20; ruled the same day (§8). Step 1 of §9 is built ([reference](reference.md)).** The example in §5 was
+> **Status: proposed 2026-12-20; ruled the same day (§8). Steps 1 and 2 of §9 are built ([reference](reference.md)).** The example in §5 was
 > worked by hand. §8 records the rulings.
 
 ## 1. Purpose and scope
@@ -115,11 +115,15 @@ language is needed, and constraints apply to choices as they do to anything else
         at most one {value kind}
       {slot} is single
         about: The fact form says "at most one" of this slot.
+      {slot} is required
+        about: With single, the fact form says "exactly one".
 
     must hold:
       a slot is filled in one way        (as in §3)
+      what is required is single
 
-Not yet described here: `called:`, the order of slots, and constraints themselves.
+Not yet described here: `called:`, `not so:`, `about:`, the words of a kind of value,
+the order of slots, and constraints themselves.
 
 ### 5.2 The output metamodel
 
@@ -300,6 +304,7 @@ Ruled by the maintainer 2026-12-20.
 1. `.domain` with E1 to E5, and a model document checked against its constraints.
    *Built 2026-12-20.*
 2. The two metamodels of §5, and `library.domain` read as a model of the first.
+   *Built 2026-12-20.*
 3. Transformations read and checked, with nothing run.
 4. Application, with the trace. §5.4 is the acceptance test.
 5. Data model to schema.

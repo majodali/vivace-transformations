@@ -1,0 +1,21 @@
+domain: plot
+about: every sort of slot
+kinds: bed, person (people)
+values:
+  size: small, large
+
+facts:
+  {bed} is {size}
+    exactly one {size}
+  {bed} is next to {bed}
+  {a: bed} shades {b: bed}
+  {bed} is kept by {person}
+    at most one {person}
+  {bed} was dug on {date}
+  the gate is locked
+
+must hold:
+  no bed shades itself
+    for each: {a: bed}, {b: bed}
+    when: {a} shades {b}
+    then: {a} is not {b}

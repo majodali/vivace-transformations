@@ -1,2 +1,17 @@
 (library
  (name transform))
+
+; The metamodels of the first case are documents, carried in the binary.
+
+(rule
+ (targets shipped.ml)
+ (deps ../metamodels/domain-model.domain ../metamodels/data-model.domain)
+ (action
+  (with-stdout-to
+   shipped.ml
+   (progn
+    (echo "let all = [ (\"domain-model\", {domain|")
+    (cat ../metamodels/domain-model.domain)
+    (echo "|domain}); (\"data-model\", {domain|")
+    (cat ../metamodels/data-model.domain)
+    (echo "|domain}) ]\n")))))

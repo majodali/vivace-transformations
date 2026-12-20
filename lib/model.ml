@@ -245,6 +245,34 @@ let read (mm : Metamodel.t) text :
           },
           !problems )
 
+(** {1 Writing} *)
+
+(** The model as a document, which reads back as the same model. *)
+let print (mm : Metamodel.t) (m : t) : string =
+  let b = Buffer.create 1024 in
+  Printf.bprintf b "model: %s\nmetamodel: %s\n" m.name m.of_;
+  if m.about <> "" then Printf.bprintf b "about: %s\n" m.about;
+  List.iter
+    (fun (k : kind) ->
+      let mine =
+        List.filter (fun (t : thing) -> t.kind = k.singular) m.things
+      in
+      if mine <> [] then (
+        Printf.bprintf b "\n%s:\n" k.plural;
+        List.iter
+          (fun (t : thing) ->
+            Printf.bprintf b "  %s%s\n" t.label
+              (if t.name = t.label then "" else sprintf " named \"%s\"" t.name))
+          mine))
+    mm.kinds;
+  if m.facts <> [] then (
+    Printf.bprintf b "\nfacts:\n";
+    List.iter
+      (fun (i, args) ->
+        Printf.bprintf b "  %s\n" (Phrase.render (List.nth mm.forms i).yes args))
+      m.facts);
+  Buffer.contents b
+
 (** {1 Checking} *)
 
 (** What breaks the limits of the facts: `at most one`, `exactly one`. *)
@@ -321,3 +349,6 @@ let rule_failures (rules : Rule.t list) (m : t) : string list =
             (String.concat "; " f.why))
         (Rule.failures s r))
     rules
+
+let failures (c : Metamodel.t) (rules : Rule.t list) (m : t) : string list =
+  limit_failures c m @ rule_failures rules m

@@ -7,9 +7,11 @@ spinoff of [Vivace](https://github.com/majodali/vivace) and reuses some of its O
 |---|---|
 | [docs/proposal.md](docs/proposal.md) | The design, the rulings and the order of work |
 | [docs/reference.md](docs/reference.md) | The notation that is built |
-| `examples/library/` | The two metamodels of the first case, and the output expected of it |
+| `metamodels/` | The two metamodels of the first case, carried in the tool |
+| `examples/library/` | Its input, Vivace's library domain, and the output expected of it |
 
-Built so far: metamodels with constraints, and models checked against them.
+Built so far: metamodels with constraints, models checked against them, and a
+`.domain` document read as a model itself.
 Transformations are not built yet.
 
 ## Build

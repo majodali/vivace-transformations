@@ -1,0 +1,5 @@
+domain: unsound
+kinds: bed
+facts:
+  {bed} is in {garden}
+    about: Where it is.

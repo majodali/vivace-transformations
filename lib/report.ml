@@ -38,8 +38,7 @@ let model (c : Document.checked) ((m : Model.t), problems) =
     (count (List.length m.facts) "fact" "facts");
   section b "Problems" (List.map at (sorted problems));
   let broken =
-    if problems <> [] then []
-    else Model.limit_failures c.metamodel m @ Model.rule_failures c.rules m
+    if problems <> [] then [] else Model.failures c.metamodel c.rules m
   in
   section b "Does not hold" broken;
   Buffer.add_string b
@@ -52,43 +51,86 @@ let model (c : Document.checked) ((m : Model.t), problems) =
          m.of_);
   ((if problems = [] && broken = [] then 0 else 1), Buffer.contents b)
 
-let check ~(read_file : string -> (string, string) result) path =
-  let with_file path f =
-    match read_file path with
-    | Error e -> (2, sprintf "%s cannot be read.\n  %s\n" path e)
-    | Ok text -> f text
+let with_file read_file path f =
+  match read_file path with
+  | Error e -> (2, sprintf "%s cannot be read.\n  %s\n" path e)
+  | Ok text -> f text
+
+(** A metamodel by its name: the file beside [path], or one that the tool
+    carries. It must be sound. *)
+let with_metamodel ~read_file ~exists path name f =
+  let beside = Filename.concat (Filename.dirname path) (name ^ ".domain") in
+  let sound where text =
+    match Document.read text with
+    | Error e -> unread where e
+    | Ok c when c.problems <> [] ->
+        let _, report = metamodel c in
+        ( 1,
+          sprintf "%s is not checked, because its metamodel is not sound.\n\n%s"
+            path report )
+    | Ok c -> f c
   in
+  if exists beside then with_file read_file beside (sound beside)
+  else
+    match List.assoc_opt name Shipped.all with
+    | Some text -> sound name text
+    | None ->
+        ( 2,
+          sprintf
+            "%s names the metamodel %s, and there is none: no file %s, and the \
+             tool carries only %s.\n"
+            path (Words.quoted name) beside
+            (Words.and_list (List.map fst Shipped.all)) )
+
+let check ~read_file ~exists path =
   match Filename.extension path with
   | ".domain" ->
-      with_file path (fun text ->
+      with_file read_file path (fun text ->
           match Document.read text with
           | Error e -> unread path e
           | Ok c -> metamodel c)
   | ".model" ->
-      with_file path (fun text ->
+      with_file read_file path (fun text ->
           match Model.metamodel_named text with
           | Error e -> unread path e
           | Ok name ->
-              let mpath =
-                Filename.concat (Filename.dirname path) (name ^ ".domain")
-              in
-              with_file mpath (fun mtext ->
-                  match Document.read mtext with
-                  | Error e -> unread mpath e
-                  | Ok c when c.problems <> [] ->
-                      let _, report = metamodel c in
-                      ( 1,
-                        sprintf
-                          "%s is not checked, because its metamodel is not \
-                           sound.\n\n\
-                           %s"
-                          path report )
-                  | Ok c -> (
-                      match Model.read c.metamodel text with
-                      | Error e -> unread path e
-                      | Ok r -> model c r)))
+              with_metamodel ~read_file ~exists path name (fun c ->
+                  match Model.read c.metamodel text with
+                  | Error e -> unread path e
+                  | Ok r -> model c r))
   | _ ->
       ( 2,
         sprintf
           "%s is neither a metamodel (NAME.domain) nor a model (NAME.model).\n"
           path )
+
+(** A domain document as a model of `domain-model`, written out. *)
+let describe ~read_file path =
+  if Filename.extension path <> ".domain" then
+    (2, sprintf "%s is not a metamodel (NAME.domain).\n" path)
+  else
+    with_file read_file path (fun text ->
+        match
+          ( Document.read text,
+            Document.read (List.assoc "domain-model" Shipped.all) )
+        with
+        | Error e, _ -> unread path e
+        | _, Error e -> unread "domain-model" e
+        | Ok c, _ when c.problems <> [] -> metamodel c
+        | Ok c, Ok dm -> (
+            let m = Describe.model ~domain_model:dm.metamodel c in
+            match Model.failures dm.metamodel dm.rules m with
+            | [] ->
+                let left = Describe.left_out c in
+                ( 0,
+                  (if left = [] then ""
+                   else
+                     sprintf "# Not in this model of %s: %s.\n\n" path
+                       (Words.and_list left))
+                  ^ Model.print dm.metamodel m )
+            | broken ->
+                let b = Buffer.create 256 in
+                Printf.bprintf b "%s does not give a valid model of %s.\n" path
+                  dm.metamodel.name;
+                section b "Does not hold" broken;
+                (1, Buffer.contents b)))

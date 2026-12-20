@@ -2,11 +2,11 @@ The two metamodels of the first case are sound, and the hand-written
 output of the first transformation is a valid data model.
 
   $ E=../../examples/library
-  $ transform check $E/domain-model.domain
-  domain-model (a metamodel): 4 kinds of thing, 4 facts, 1 constraint
+  $ transform check ../../metamodels/domain-model.domain
+  domain-model (a metamodel): 4 kinds of thing, 5 facts, 2 constraints
   
   Sound.
-  $ transform check $E/data-model.domain
+  $ transform check ../../metamodels/data-model.domain
   data-model (a metamodel): 2 kinds of thing, 5 facts, 4 constraints
   
   Sound.
@@ -17,7 +17,7 @@ output of the first transformation is a valid data model.
 
 Vivace's own domains are read as they stand.
 
-  $ for d in trip website library; do transform check vivace/$d.domain; done
+  $ for d in vivace/trip vivace/website library/library; do transform check ../../examples/$d.domain; done
   trip (a metamodel): 4 kinds of thing, 18 facts, 0 constraints
   
   Sound.
@@ -30,7 +30,6 @@ Vivace's own domains are read as they stand.
 
 A model that breaks the limits and the constraints.
 
-  $ cp $E/data-model.domain .
   $ transform check broken-records.model
   broken records (a model of data-model): 9 things, 15 facts
   

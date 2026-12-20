@@ -17,7 +17,10 @@ facts:
     at most one {value kind}
 
   {slot} is single
-    about: The fact form says "at most one" of the slot.
+    about: For the other slots as filled, at most one thing or value fills it.
+
+  {slot} is required
+    about: For every thing in the other slot, something fills it. With single, this is "exactly one".
 
 must hold:
   a slot is filled in one way
@@ -25,3 +28,8 @@ must hold:
     either: {s} takes some {kind}
     or: {s} holds some {value kind}
     not both
+
+  what is required is single
+    for each: {s: slot}
+    when: {s} is required
+    then: {s} is single
