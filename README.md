@@ -7,6 +7,7 @@ spinoff of [Vivace](https://github.com/majodali/vivace) and reuses some of its O
 |---|---|
 | [docs/proposal.md](docs/proposal.md) | The design, the rulings and the order of work |
 | [docs/reference.md](docs/reference.md) | The notation that is built |
+| [docs/status.md](docs/status.md) | Where the work stands and what comes next |
 | `metamodels/` | The two metamodels of the first case, carried in the tool |
 | `examples/library/` | Its input, Vivace's library domain, and the output expected of it |
 
