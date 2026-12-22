@@ -143,11 +143,15 @@ the order of slots, and constraints themselves.
       {field} identifies its record
 
     must hold:
+      a field has one sort of content
       field names differ within a record type        (as in §3)
-      a field either holds a value or points to a record, not both
-      every record type has a field that identifies its record
+      every record type can be identified
+      what identifies a record is never missing
 
-The last two are shortened to sentences here. They would be written as in §3.
+Only the names are shown here. Written out as in §3, they are in
+[`metamodels/data-model.domain`](../metamodels/data-model.domain). The fourth was
+added while building step 2: without it a field could identify its record and yet
+be missing.
 
 ### 5.3 The transformation
 
@@ -171,6 +175,9 @@ The last two are shortened to sentences here. They would be written as in §3.
       every slot of a fact takes a kind
       a fact kept as a record, or with one slot, is given a name
 
+    (Requirements are shortened to their names here. They are written as in §3,
+    one condition per line.)
+
     rules:
       the record of {k: kind}: a record type
         named: the name of {k}
@@ -193,8 +200,12 @@ The last two are shortened to sentences here. They would be written as in §3.
 
       the pointer of {f: fact form}: a field
         when: {f} is kept as field
-        when: {s: slot} is in {f}, {s} is single, {s} takes {target: kind}
-        when: {o: slot} is in {f}, {o} is not {s}, {o} takes {owner: kind}
+        when: {s: slot} is in {f}
+        when: {s} is single
+        when: {s} takes {target: kind}
+        when: {o: slot} is in {f}
+        when: {o} is not {s}
+        when: {o} takes {owner: kind}
         named: the name given to {f}, or else the name of {target}
         so that:
           it is in the record of {owner}
@@ -215,7 +226,8 @@ The last two are shortened to sentences here. They would be written as in §3.
           it points to the record of {k}
           it identifies its record, unless {s} is single
 
-Slots that hold values are refused by a requirement for now. The library domain has
+Each `when:` line holds one condition, as in constraints. Slots that hold values
+are refused by a requirement for now. The library domain has
 none.
 
 ### 5.4 Applied to Vivace's `library.domain`
@@ -266,6 +278,14 @@ The first two rows are the check that a transformation can succeed. A failure in
 last two means a requirement is missing, and the message should say so. Proving
 before any input is seen that valid input always gives valid output is out of scope
 (§8, Q1).
+
+**Opinion on guarantees** (asked for by Q1, not yet ruled). Some of the output's
+metamodel can be checked from the rules alone, before any input is seen: the kind of
+everything a rule makes, and many `exactly one` and `at most one` limits, such as a
+field made by a rule whose `so that:` puts it in exactly one record type. Other
+output constraints, such as names that differ within a record type, depend on the
+input and the choices. They can only be checked on a result, so they are reported as
+"tested, not proved".
 
 ## 7. What the second case will add
 

@@ -1,6 +1,6 @@
 # Status and next steps
 
-For a new session picking this project up. Last updated 2026-12-20, at the end of
+For a new session picking this project up. Last updated 2026-12-21, at the end of
 step 2 of the build order in [proposal.md §9](proposal.md#9-building-it).
 
 ## What the project is
@@ -20,7 +20,8 @@ Read next: [proposal.md](proposal.md) (design, worked example, rulings, order) a
 
 ## Where things stand
 
-Branch `first-case`. `main` has no commits of its own yet.
+Work is on branch `first-case`; cloud sessions work on a `claude/...` branch
+starting from it. There is no `main` branch yet.
 
 | Step (§9) | State |
 |---|---|
@@ -96,18 +97,14 @@ during evaluation (`requires:`).
 
 Choices made while building, told to the maintainer as open to change:
 
-- One condition per line, as in constraints. **proposal §5.3 still joins conditions
-  with commas** (in `the pointer of` and in `requires:`); step 3 should write them
-  one per line and update §5.3 to match.
+- One condition per line, as in constraints. Proposal §5.3 now writes its rules
+  that way; its requirements are shown by name only.
 - `some {x: kind}` is required under `then:`.
 - An ambiguous denial is refused; denied facts are refused in a model.
 - `called:` is accepted and ignored.
 
-Opinion on guarantees, which Q1 asks the project to form (§8 points to §6, but §6
-does not state it yet; worth adding there): the kinds of everything a rule makes, and
-many `exactly one` / `at most one` limits, can be checked from the rules alone
-before any input is seen. Other output constraints can only be checked on a result,
-so they are reported as "tested, not proved".
+Opinion on guarantees, which Q1 asks the project to form: stated in
+[proposal §6](proposal.md#6-what-is-checked-and-when), not yet ruled.
 
 ## Known limits
 
