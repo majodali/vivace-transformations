@@ -1,0 +1,17 @@
+model: bad
+metamodel: menu
+dishs:
+  Soup
+  Curry
+  stew named "Hot stew"
+  Pie
+sauces:
+  Mint
+  lime named "Mint"
+facts:
+  Soup costs 4
+  Curry costs 9
+  Curry comes with Mint
+  Curry comes with lime
+  stew costs 7
+  Pie comes with lime

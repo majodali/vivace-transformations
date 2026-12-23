@@ -1,0 +1,43 @@
+type Member {
+  name: String!
+  setAside: [Copy!]!
+  loans: [Loan!]!
+  holds: [Hold!]!
+  reminders: [Reminder!]!
+}
+
+type Title {
+  name: String!
+  copies: [Copy!]!
+  holds: [Hold!]!
+}
+
+type Copy {
+  name: String!
+  title: Title
+  onTheShelf: Boolean!
+  setAsideFor: Member
+  loan: Loan
+  reminders: [Reminder!]!
+}
+
+type Loan {
+  copy: Copy!
+  member: Member!
+}
+
+type Hold {
+  member: Member!
+  title: Title!
+}
+
+type Reminder {
+  member: Member!
+  copy: Copy!
+}
+
+type Query {
+  members: [Member!]!
+  titles: [Title!]!
+  copies: [Copy!]!
+}

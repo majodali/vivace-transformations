@@ -1,16 +1,18 @@
-# Reference: metamodels, models and transformations
+# Reference: metamodels, models, transformations and grammars
 
 A metamodel says what its models are made of and what must hold of them. It is
 written as `NAME.domain`. A model is written as `NAME.model` and names its
 metamodel: the file `NAME.domain` beside it, or else one that the tool carries
 (`domain-model`, `data-model` and `graphql-schema`, from `metamodels/`). A transformation is written as
-`NAME.transform` and names two metamodels, found in the same way.
+`NAME.transform` and names two metamodels, found in the same way. A grammar is written
+as `NAME.grammar` and names one.
 
 | Command | Does |
 |---|---|
-| `transform check FILE` | Says what is wrong with a metamodel, a model or a transformation |
+| `transform check FILE` | Says what is wrong with a metamodel, a model, a transformation or a grammar |
 | `transform describe NAME.domain` | Writes a metamodel as a model of `domain-model` |
 | `transform apply NAME.apply` | Applies a transformation, and writes the model it makes |
+| `transform print NAME.model GRAMMAR` | Writes a model as text, by `GRAMMAR.grammar` beside it or one that the tool carries (`graphql`) |
 | `transform same A.model B.model` | Says whether two models are the same but for the labels of their things |
 
 The exit code is 0 when the document is sound, the model is made or the two are the
@@ -232,3 +234,55 @@ Otherwise the output is a `.model`. It opens with a comment that lists the choic
 **The label of each thing is its trace**: the first line of the rule that made it,
 with the things of the input in its slots, as `the part for copy of {copy} is lent to
 {member}`.
+
+## A grammar
+
+A grammar says how the models of one metamodel are written as text. It is made to be
+read both ways. Printing is built, and parsing is not. The whole of the first one is in
+[`graphql.grammar`](../grammars/graphql.grammar).
+
+| Line | Meaning |
+|---|---|
+| `grammar: NAME` | Its name. Required |
+| `of: NAME` | Its metamodel. Required |
+| `about: ...` | What it covers |
+| `words:` | `name:` says what a name can be: `a letter or "_", then letters, digits or "_"`. There are letters (of ASCII), digits, and characters in double quotes. Without `then`, a name is one or more of what is listed |
+| `skip:` | What parsing passes over: `spaces`, `line ends`, `commas`, `"#" to the end of its line` |
+| `text:` | The parts. The first writes the whole model. Required |
+
+    the field {f: field}:
+      the name of {f} ": "
+      either: "[" the name of {t: object type} "!]"
+        when: {f} leads to {t}
+        when: {f} is a list
+      or: {s: scalar}
+        when: {f} holds {s}
+      or: the name of {t: object type}
+        when: {f} leads to {t}
+      maybe: "!"
+        when: {f} is required
+
+A part writes one thing, named at the end of its first line. Its lines are:
+
+| Line | Printed |
+|---|---|
+| Pieces to write | Always. If it has `when:` lines, they must hold |
+| `either:`, `or:` | The first whose `when:` lines hold. One must |
+| `maybe:` | If its `when:` lines hold |
+| `each {f: field}: ...` | Once for each such thing for which its `when:` lines hold, in the order the model lists them |
+
+After `each {f: field}`, and before the colon, there can be `, on a line of its own` (each
+further in by two spaces, and what follows on a new line), `, with a blank line between`,
+or `, with ", " between`.
+
+The pieces of a line are texts in double quotes, `the name of {t}`, values as `{s}`, and
+other parts, as `the field {f}`. They follow each other with nothing between. A name with
+its kind, `{t: object type}`, is first given there, and a `when:` beneath finds it.
+
+A `when:` is a plain fact of the metamodel, for parsing to state: no denial, comparison,
+`some` or `only`.
+
+**A text says the whole model.** A grammar in which some kind, name or fact has no place
+is not sound. Printing is refused when a name does not fit, when a thing would be left out
+or written twice, when two things are spoken of by one name, or when the text would not
+say one of the facts.

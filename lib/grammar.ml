@@ -1,0 +1,709 @@
+(** A grammar: how the models of one metamodel are written as text, read from
+    its document, NAME.grammar, and checked against the metamodel.
+
+    It is made to run both ways, so it decides nothing: it has fixed words,
+    names, values, repetition, and plain facts of the metamodel. A condition is
+    what must hold for a line to be printed, and what to state when the line is
+    parsed. *)
+
+type item =
+  | Fixed of string
+  | Name_of of string  (** the name of the thing so called here *)
+  | Value of string
+  | Part of int * string  (** another part, of the thing so called here *)
+
+type line = {
+  at : int;
+  items : item list;
+  binds : (string * string) list;
+      (** names first given in this line, and their kinds *)
+  whens : Condition.t list;  (** plain facts, of [Ref] and [Lit] only *)
+}
+
+type layout =
+  | Joined
+  | Own_line  (** each on a line of its own, further in *)
+  | Between of string
+
+type piece =
+  | Write of line
+  | Each of { var : string; kind : string; layout : layout; line : line }
+  | Either of line list
+  | Maybe of line
+
+type part = {
+  at : int;
+  heading : string;
+  phrase : Phrase.t;
+  slot : (string * string) option;  (** none for the first part: the whole *)
+  body : piece list;
+}
+
+type chars = char -> bool
+
+type word = { first : chars; rest : chars option }
+(** One of [first] and any number of [rest]; or, without [rest], one or more of
+    [first]. *)
+
+type skip = One of char | To_line_end of string
+
+type t = {
+  name : string;
+  about : string;
+  of_ : Metamodel.t;
+  word : word option;  (** what a name can be *)
+  word_written : string;
+  skip : skip list;
+  parts : part list;
+}
+
+type checked = { grammar : t; problems : (int * string) list }
+
+let sprintf = Printf.sprintf
+let quoted = Words.quoted
+
+(** Whether a name can be written, and so be read again. *)
+let fits (g : t) name =
+  match g.word with
+  | None -> name <> ""
+  | Some w ->
+      name <> ""
+      && w.first name.[0]
+      && String.for_all
+           (Option.value w.rest ~default:w.first)
+           (String.sub name 1 (String.length name - 1))
+
+let grammar_of text : (string, int * string) result =
+  match Source.parse text with
+  | exception Source.Error (line, s) -> Error (line, s)
+  | nodes -> (
+      match
+        List.find_map
+          (fun (n : Source.node) ->
+            match Words.key n.text with
+            | Some ("of", v) when v <> "" -> Some v
+            | _ -> None)
+          nodes
+      with
+      | Some v -> Ok v
+      | None -> Error (1, "A grammar names its metamodel: `of: NAME`."))
+
+(** The text inside double quotes, if that is all there is. *)
+let unquote s =
+  let n = String.length s in
+  if n > 2 && s.[0] = '"' && String.index_from_opt s 1 '"' = Some (n - 1) then
+    Some (String.sub s 1 (n - 2))
+  else None
+
+(** [a letter or "_"], [letters, digits or "_"]. *)
+let read_chars s : (chars, string) result =
+  let split_or s =
+    let rec go acc = function
+      | [] -> [ List.rev acc ]
+      | "or" :: rest -> List.rev acc :: go [] rest
+      | w :: rest -> go (w :: acc) rest
+    in
+    go [] (String.split_on_char ' ' s |> List.filter (( <> ) ""))
+    |> List.map (String.concat " ")
+  in
+  List.concat_map split_or (Words.commas s)
+  |> List.filter (( <> ) "")
+  |> List.fold_left
+       (fun acc w ->
+         Result.bind acc (fun f ->
+             let either g = Ok (fun c -> f c || g c) in
+             match w with
+             | "a letter" | "letters" ->
+                 either (fun c ->
+                     (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z'))
+             | "a digit" | "digits" -> either (fun c -> c >= '0' && c <= '9')
+             | w -> (
+                 match unquote w with
+                 | Some cs -> either (String.contains cs)
+                 | None -> Error w)))
+       (Ok (fun _ -> false))
+
+(** [FIRST, then REST]. *)
+let read_word s : (word, string) result =
+  let marker = ", then " in
+  let n = String.length s and k = String.length marker in
+  let rec find i =
+    if i + k > n then None
+    else if String.sub s i k = marker then Some i
+    else find (i + 1)
+  in
+  let ( let* ) = Result.bind in
+  match find 0 with
+  | None ->
+      let* first = read_chars s in
+      Ok { first; rest = None }
+  | Some i ->
+      let* first = read_chars (String.sub s 0 i) in
+      let* rest = read_chars (String.sub s (i + k) (n - i - k)) in
+      Ok { first; rest = Some rest }
+
+let read_skip s : (skip, string) result =
+  let ending = " to the end of its line" in
+  match s with
+  | "spaces" -> Ok (One ' ')
+  | "line ends" -> Ok (One '\n')
+  | "commas" -> Ok (One ',')
+  | s when String.ends_with ~suffix:ending s -> (
+      match
+        unquote (String.sub s 0 (String.length s - String.length ending))
+      with
+      | Some w -> Ok (To_line_end w)
+      | None -> Error s)
+  | s -> Error s
+
+type heading = {
+  node : Source.node;
+  written : string;
+  form : Phrase.t;
+  gives : (string * string) option;
+}
+
+(** The first colon outside braces and quotes. *)
+let cut_colon s =
+  let n = String.length s in
+  let rec go i inside quote =
+    if i >= n then None
+    else
+      match s.[i] with
+      | '"' -> go (i + 1) inside (not quote)
+      | _ when quote -> go (i + 1) inside quote
+      | '{' -> go (i + 1) true quote
+      | '}' -> go (i + 1) false quote
+      | ':' when not inside ->
+          Some (String.sub s 0 i, String.trim (String.sub s (i + 1) (n - i - 1)))
+      | _ -> go (i + 1) inside quote
+  in
+  go 0 false false
+
+(** What a line writes, piece by piece. [scope] has the names given before; a
+    [{t: kind}] gives one here. *)
+let read_items (m : Metamodel.t) headings scope text :
+    (item list * (string * string) list, string) result =
+  let ( let* ) = Result.bind in
+  let n = String.length text and lower = Words.lower text in
+  let named binds inside =
+    match Metamodel.cut_slot inside with
+    | None, v -> (
+        match Condition.find_var (scope @ binds) v with
+        | Some (v, k) -> Ok (v, k, binds)
+        | None ->
+            Error
+              (sprintf
+                 "Nothing here is called {%s}. To give a name on this line, \
+                  add its kind, as in `{x: %s}`, and a `when:` that finds it."
+                 v v))
+    | Some v, k -> (
+        if Condition.find_var (scope @ binds) v <> None then
+          Error (Condition.clash v)
+        else
+          let kind =
+            match Metamodel.kind_of m k with
+            | Some k -> Some k
+            | None -> Metamodel.value_of m k
+          in
+          match kind with
+          | Some k -> Ok (v, k, binds @ [ (v, k) ])
+          | None -> Error (sprintf "%s is not a kind in %s." (quoted k) m.name))
+  in
+  let braces at =
+    if at < n && text.[at] = '{' then
+      Option.map
+        (fun j -> (String.trim (String.sub text (at + 1) (j - at - 1)), j + 1))
+        (String.index_from_opt text at '}')
+    else None
+  in
+  let name_of = "the name of " in
+  let is_thing k = not (Metamodel.is_value m k) in
+  let rec go at items binds =
+    if at >= n then Ok (List.rev items, binds)
+    else if text.[at] = ' ' then go (at + 1) items binds
+    else if text.[at] = '"' then
+      match String.index_from_opt text (at + 1) '"' with
+      | Some j when j > at + 1 ->
+          go (j + 1)
+            (Fixed (String.sub text (at + 1) (j - at - 1)) :: items)
+            binds
+      | _ -> Error "A text in double quotes is not closed, or is empty."
+    else if Phrase.has_at ~lower ~at name_of then
+      match braces (at + String.length name_of) with
+      | None -> Error "`the name of` is followed by a name in braces: {t}."
+      | Some (inside, j) ->
+          let* v, k, binds = named binds inside in
+          if is_thing k then go j (Name_of v :: items) binds
+          else Error (sprintf "{%s} is a %s, a value, and has no name." v k)
+    else
+      match braces at with
+      | Some (inside, j) ->
+          let* v, k, binds = named binds inside in
+          if is_thing k then
+            Error
+              (sprintf
+                 "{%s} is a %s. Write `the name of {%s}`, or a part that \
+                  writes it."
+                 v k v)
+          else go j (Value v :: items) binds
+      | None -> (
+          let mention i h =
+            match (h.form, h.gives) with
+            | [ Phrase.Text p; Phrase.Slot _ ], Some (_, kind)
+              when Phrase.has_at ~lower ~at p ->
+                Option.map
+                  (fun (inside, j) -> (i, h, kind, inside, j))
+                  (braces (at + String.length p))
+            | _ -> None
+          in
+          match List.find_map Fun.id (List.mapi mention headings) with
+          | None ->
+              Error
+                (sprintf
+                   "I can't read %s. A line has texts in double quotes, `the \
+                    name of {t}`, values as {s}, and other parts (%s)."
+                   (quoted (String.sub text at (n - at)))
+                   (String.concat ", "
+                      (List.filter_map
+                         (fun h ->
+                           if h.gives = None then None
+                           else Some ("`" ^ h.written ^ "`"))
+                         headings)))
+          | Some (i, h, kind, inside, j) ->
+              let* v, k, binds' = named binds inside in
+              if binds' <> binds then
+                Error
+                  (sprintf
+                     "A part is written for a thing named before, by `each`. \
+                      Write {%s} here."
+                     v)
+              else if k <> kind then
+                Error
+                  (sprintf "`%s` writes a %s, and {%s} is a %s." h.written kind
+                     v k)
+              else go j (Part (i, v) :: items) binds)
+  in
+  go 0 [] []
+
+let read ~(of_ : Metamodel.t) text : (checked, int * string) result =
+  match Source.parse text with
+  | exception Source.Error (line, s) -> Error (line, s)
+  | nodes ->
+      let problems = ref [] in
+      let problem line s = problems := !problems @ [ (line, s) ] in
+      let once line what r v =
+        if !r <> None then
+          problem line (sprintf "`%s:` is said twice. It is said once." what);
+        r := Some v
+      in
+      let leaf (n : Source.node) =
+        match n.children with
+        | g :: _ -> problem g.line "Nothing belongs under this line."
+        | [] -> ()
+      in
+      let name = ref None and about = ref None and of_name = ref None in
+      let word = ref None and skip = ref None and text = ref [] in
+      let read_words (c : Source.node) =
+        leaf c;
+        match Words.key c.text with
+        | Some ("name", v) -> (
+            match read_word v with
+            | Ok w -> once c.line "name" word (w, v)
+            | Error e ->
+                problem c.line
+                  (sprintf
+                     "I can't read %s as a sort of character. There are \
+                      letters, digits, and characters in double quotes: `a \
+                      letter or \"_\", then letters, digits or \"_\"`."
+                     (quoted e)))
+        | _ ->
+            problem c.line
+              "Under `words:` there is `name:`, which says what a name can be."
+      in
+      List.iter
+        (fun (n : Source.node) ->
+          match Words.key n.text with
+          | Some ("grammar", v) when v <> "" ->
+              leaf n;
+              once n.line "grammar" name v
+          | Some ("of", v) when v <> "" ->
+              leaf n;
+              once n.line "of" of_name v
+          | Some ("about", v) ->
+              leaf n;
+              once n.line "about" about v
+          | Some ("words", "") -> List.iter read_words n.children
+          | Some ("skip", v) ->
+              leaf n;
+              once n.line "skip" skip
+                (List.filter_map
+                   (fun s ->
+                     match read_skip s with
+                     | Ok s -> Some s
+                     | Error e ->
+                         problem n.line
+                           (sprintf
+                              "I can't read %s as something to skip. There are \
+                               `spaces`, `line ends`, `commas`, and `\"#\" to \
+                               the end of its line`."
+                              (quoted e));
+                         None)
+                   (Words.commas v))
+          | Some ("text", "") -> text := !text @ n.children
+          | _ ->
+              problem n.line
+                (sprintf
+                   "I don't understand %s at the top of a grammar. The top can \
+                    hold: `grammar:`, `of:`, `about:`, `words:`, `skip:`, \
+                    `text:`."
+                   (quoted n.text)))
+        nodes;
+      if !name = None then
+        problem 1 "A grammar starts with its name: `grammar: NAME`.";
+      if !text = [] then problem 1 "A grammar has `text:`, which says it all.";
+
+      (* The parts: every heading, then every body. *)
+      let heading i (n : Source.node) =
+        let len = String.length n.text in
+        if n.text.[len - 1] <> ':' then (
+          problem n.line
+            "A part begins with what it writes and a colon: `the type {t: \
+             object type}:`.";
+          None)
+        else
+          let written = String.trim (String.sub n.text 0 (len - 1)) in
+          Option.bind (Document.sentence of_ ~problem n.line written)
+            (fun (form, (slots : Metamodel.slot list)) ->
+              let ok gives = Some { node = n; written; form; gives } in
+              match (form, slots) with
+              | [ Phrase.Text _ ], [] when i = 0 -> ok None
+              | _ when i = 0 ->
+                  problem n.line
+                    "The first part writes the whole model, so it has no slot: \
+                     `the schema:`.";
+                  None
+              | [ Phrase.Text p; Phrase.Slot _ ], [ s ]
+                when Words.same p "the name of " |> not
+                     && not (Metamodel.is_value of_ s.kind) ->
+                  ok (Some (s.var, s.kind))
+              | _ ->
+                  problem n.line
+                    "A part writes one thing, named at its end: `the type {t: \
+                     object type}:`. (`the name of` is taken.)";
+                  None)
+      in
+      let headings = List.mapi heading !text in
+      let sound = List.for_all Option.is_some headings in
+      let headings = List.filter_map Fun.id headings in
+      List.iteri
+        (fun i h ->
+          if
+            List.exists
+              (fun o ->
+                Words.same (Phrase.to_string o.form) (Phrase.to_string h.form)
+                || List.hd o.form = List.hd h.form)
+              (List.filteri (fun j _ -> j < i) headings)
+          then
+            problem h.node.line
+              (sprintf "%s begins as another part does. Reword one."
+                 (quoted h.written)))
+        headings;
+      if not sound then
+        problem (List.hd !text).line
+          "What the parts say was not read, because of problems in their first \
+           lines.";
+
+      (* A line's words, and the facts beneath it. *)
+      let line scope at text (whens : Source.node list) =
+        match read_items of_ headings scope text with
+        | Error e ->
+            problem at e;
+            None
+        | Ok (items, binds) ->
+            if items = [] then problem at "This line writes nothing.";
+            let known = scope @ binds in
+            let read_when (c : Source.node) =
+              leaf c;
+              match Words.key c.text with
+              | Some ("when", v) when v <> "" -> (
+                  match Condition.read of_ When known c.line v with
+                  | Error e ->
+                      problem c.line e;
+                      None
+                  | Ok (w, _) -> (
+                      match w.body with
+                      | Fact (_, args)
+                        when List.for_all
+                               (function
+                                 | Condition.Ref _ | Lit _ -> true | _ -> false)
+                               args ->
+                          Some w
+                      | _ ->
+                          problem c.line
+                            "A grammar runs both ways, so a condition is a \
+                             plain fact that parsing can state, of things and \
+                             values named before or on the line above. A \
+                             denial, a comparison, `some`, `only` and new \
+                             names belong in a transformation.";
+                          None))
+              | _ ->
+                  problem c.line
+                    (sprintf
+                       "I don't understand %s here. Only `when:` goes under \
+                        this line."
+                       (quoted c.text));
+                  None
+            in
+            let before = List.length !problems in
+            let whens = List.filter_map read_when whens in
+            if List.length !problems = before then
+              List.iter
+                (fun (v, _) ->
+                  if
+                    not
+                      (List.exists
+                         (fun (w : Condition.t) ->
+                           match w.body with
+                           | Fact (_, args) -> List.mem (Condition.Ref v) args
+                           | _ -> false)
+                         whens)
+                  then
+                    problem at
+                      (sprintf "No `when:` under this line finds {%s}." v))
+                binds;
+            Some { at; items; binds; whens }
+      in
+      let each scope (n : Source.node) =
+        let shape =
+          "`each {f: field}`, then nothing, `, on a line of its own`, `, with \
+           a blank line between` or `, with \", \" between`, then a colon and \
+           what to write"
+        in
+        let bad () =
+          problem n.line (sprintf "I can't read this line. It is %s." shape);
+          None
+        in
+        match cut_colon n.text with
+        | None -> bad ()
+        | Some (head, rest) -> (
+            let head = Words.after "each " head in
+            match String.index_opt head '}' with
+            | Some j when head.[0] = '{' -> (
+                let inside = String.sub head 1 (j - 1) in
+                let how =
+                  String.trim
+                    (String.sub head (j + 1) (String.length head - j - 1))
+                in
+                let layout =
+                  match how with
+                  | "" -> Some Joined
+                  | ", on a line of its own" -> Some Own_line
+                  | ", with a blank line between" -> Some (Between "\n\n")
+                  | how
+                    when String.starts_with ~prefix:", with " how
+                         && String.ends_with ~suffix:" between" how ->
+                      let k = String.length ", with " in
+                      Option.map
+                        (fun s -> Between s)
+                        (unquote
+                           (String.sub how k
+                              (String.length how - k - String.length " between")))
+                  | _ -> None
+                in
+                let var, k = Metamodel.cut_slot inside in
+                let var = Option.value var ~default:k in
+                match (layout, Metamodel.kind_of of_ k) with
+                | None, _ -> bad ()
+                | _, None ->
+                    problem n.line
+                      (sprintf "%s is not a kind of thing in %s." (quoted k)
+                         of_.name);
+                    None
+                | _ when Condition.find_var scope var <> None ->
+                    problem n.line (Condition.clash var);
+                    None
+                | Some layout, Some kind ->
+                    Option.map
+                      (fun (l : line) ->
+                        if l.binds <> [] then
+                          problem n.line
+                            "`each` gives one name. Give others in the part it \
+                             writes.";
+                        Each { var; kind; layout; line = l })
+                      (line (scope @ [ (var, kind) ]) n.line rest n.children))
+            | _ -> bad ())
+      in
+      let body h =
+        let scope = Option.to_list h.gives in
+        let rec go = function
+          | [] -> []
+          | (n : Source.node) :: rest -> (
+              let l v = line scope n.line v n.children in
+              match Words.key n.text with
+              | Some ("either", v) ->
+                  let rec ors acc = function
+                    | (o : Source.node) :: rest -> (
+                        match Words.key o.text with
+                        | Some ("or", v) ->
+                            ors
+                              ((o, line scope o.line v o.children) :: acc)
+                              rest
+                        | _ -> (List.rev acc, o :: rest))
+                    | [] -> (List.rev acc, [])
+                  in
+                  let first = (n, l v) in
+                  let others, rest = ors [] rest in
+                  if others = [] then
+                    problem n.line "`either:` has no `or:` after it.";
+                  let lines = first :: others in
+                  let last = List.length lines - 1 in
+                  List.iteri
+                    (fun i ((x : Source.node), _) ->
+                      if i < last && x.children = [] then
+                        problem x.line
+                          "What comes after this is never reached: it has no \
+                           `when:`, so it always holds.")
+                    lines;
+                  Either (List.filter_map snd lines) :: go rest
+              | Some ("or", _) ->
+                  problem n.line "`or:` follows `either:`.";
+                  go rest
+              | Some ("maybe", v) ->
+                  let x = l v in
+                  if n.children = [] then
+                    problem n.line
+                      "`maybe:` needs a `when:`, the fact that it says.";
+                  Option.to_list (Option.map (fun x -> Maybe x) x) @ go rest
+              | _ when Words.starts "each " n.text ->
+                  Option.to_list (each scope n) @ go rest
+              | _ ->
+                  Option.to_list (Option.map (fun x -> Write x) (l n.text))
+                  @ go rest)
+        in
+        if h.node.children = [] then problem h.node.line "This part is empty.";
+        {
+          at = h.node.line;
+          heading = h.written;
+          phrase = h.form;
+          slot = h.gives;
+          body = go h.node.children;
+        }
+      in
+      let parts = if sound then List.map body headings else [] in
+
+      (* A text says the whole model: every kind, name and fact has a place. *)
+      let lines_of p =
+        List.concat_map
+          (function
+            | Write l | Maybe l -> [ l ]
+            | Each e -> [ e.line ]
+            | Either ls -> ls)
+          p.body
+      in
+      let mentions p =
+        List.concat_map
+          (fun (l : line) ->
+            List.filter_map
+              (function Part (i, _) -> Some i | _ -> None)
+              l.items)
+          (lines_of p)
+      in
+      let writes_name v =
+        List.exists (fun (l : line) -> List.mem (Name_of v) l.items)
+      in
+      if !problems = [] then (
+        let nth = List.nth parts in
+        let rec circle seen i =
+          List.mem i seen || List.exists (circle (i :: seen)) (mentions (nth i))
+        in
+        List.iteri
+          (fun i p ->
+            if List.exists (circle [ i ]) (mentions p) then
+              problem p.at
+                (sprintf
+                   "%s comes round to itself. That needs a relation that the \
+                    metamodel declares free of circles, which is not built."
+                   (quoted p.heading));
+            if
+              i > 0
+              && not (List.exists (fun p -> List.mem i (mentions p)) parts)
+            then
+              problem p.at
+                (sprintf "Nothing writes %s. Mention it, or take it out."
+                   (quoted p.heading));
+            List.iter
+              (function
+                | Each { var; line; kind; _ } ->
+                    let named =
+                      writes_name var [ line ]
+                      || List.exists
+                           (function
+                             | Part (i, v) when v = var -> (
+                                 let p = nth i in
+                                 match p.slot with
+                                 | Some (v, _) -> writes_name v (lines_of p)
+                                 | None -> false)
+                             | _ -> false)
+                           line.items
+                    in
+                    if not named then
+                      problem line.at
+                        (sprintf
+                           "The name of each %s is not written, so parsing \
+                            would lose it."
+                           kind)
+                | _ -> ())
+              p.body)
+          parts;
+        List.iter
+          (fun (k : Metamodel.kind) ->
+            if
+              not
+                (List.exists
+                   (fun p ->
+                     List.exists
+                       (function Each e -> e.kind = k.singular | _ -> false)
+                       p.body)
+                   parts)
+            then
+              problem (List.hd !text).line
+                (sprintf "No `each` writes the %s of %s." k.plural of_.name))
+          of_.kinds;
+        List.iteri
+          (fun i (f : Metamodel.form) ->
+            if
+              not
+                (List.exists
+                   (fun p ->
+                     List.exists
+                       (fun (l : line) ->
+                         List.exists
+                           (fun (w : Condition.t) ->
+                             match w.body with
+                             | Fact (j, _) -> i = j
+                             | _ -> false)
+                           l.whens)
+                       (lines_of p))
+                   parts)
+            then
+              problem (List.hd !text).line
+                (sprintf
+                   "Nothing says `%s`, so a text could not say it and parsing \
+                    would lose it."
+                   f.written))
+          of_.forms);
+      Ok
+        {
+          grammar =
+            {
+              name = Option.value !name ~default:"";
+              about = Option.value !about ~default:"";
+              of_;
+              word = Option.map fst !word;
+              word_written = Option.fold !word ~none:"" ~some:snd;
+              skip = Option.value !skip ~default:[];
+              parts;
+            };
+          problems = !problems;
+        }

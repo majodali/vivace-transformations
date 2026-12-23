@@ -1,0 +1,13 @@
+grammar: partial
+of: menu
+text:
+  the menu:
+    each {s: sauce}, with " " between: the name of {s}
+    each {d: dish}: the dish {d}
+      when: {d} is hot
+  the dish {d: dish}:
+    either: the name of {d} " with " the name of {s: sauce}
+      when: {d} comes with {s}
+    or: the name of {d} " at " {n: number}
+      when: {d} costs {n}
+    or: the name of {d}

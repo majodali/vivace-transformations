@@ -1,0 +1,11 @@
+grammar: headings
+of: menu
+text:
+  the menu of {d: dish}:
+    "x"
+  the dish {d: dish}
+    "x"
+  the dish {d: dish} and {s: sauce}:
+    "x"
+  the number {n: number}:
+    "x"

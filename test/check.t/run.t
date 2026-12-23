@@ -159,5 +159,5 @@ What cannot be read.
     absent.model: No such file or directory
   [2]
   $ transform check run.t
-  run.t is not a metamodel (NAME.domain), a model (NAME.model) or a transformation (NAME.transform).
+  run.t is not a metamodel (NAME.domain), a model (NAME.model), a transformation (NAME.transform) or a grammar (NAME.grammar).
   [2]

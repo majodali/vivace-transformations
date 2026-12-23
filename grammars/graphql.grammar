@@ -1,0 +1,32 @@
+# The text of a GraphQL schema (docs/proposal.md, 7.6), for the subset that
+# graphql-schema describes.
+
+grammar: graphql
+of: graphql-schema
+
+words:
+  name: a letter or "_", then letters, digits or "_"
+
+skip: spaces, line ends, commas, "#" to the end of its line
+
+text:
+  the schema:
+    each {t: object type}, with a blank line between: the type {t}
+
+  the type {t: object type}:
+    "type " the name of {t} " {"
+    each {f: field}, on a line of its own: the field {f}
+      when: {f} is in {t}
+    "}"
+
+  the field {f: field}:
+    the name of {f} ": "
+    either: "[" the name of {t: object type} "!]"
+      when: {f} leads to {t}
+      when: {f} is a list
+    or: {s: scalar}
+      when: {f} holds {s}
+    or: the name of {t: object type}
+      when: {f} leads to {t}
+    maybe: "!"
+      when: {f} is required

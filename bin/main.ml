@@ -1,13 +1,17 @@
 let usage =
   "transform: metamodels, models and transformations\n\n\
   \  transform check FILE   check a metamodel (NAME.domain), a model \
-   (NAME.model)\n\
-  \                         or a transformation (NAME.transform)\n\
+   (NAME.model),\n\
+  \                         a transformation (NAME.transform) or a grammar\n\
+  \                         (NAME.grammar)\n\
   \  transform describe FILE\n\
   \                         write a metamodel (NAME.domain) as a model of \
    domain-model\n\
   \  transform apply FILE   apply a transformation as NAME.apply says, and write\n\
   \                         the model it makes\n\
+  \  transform print FILE GRAMMAR\n\
+  \                         write a model as text, by a grammar: graphql, or the\n\
+  \                         file GRAMMAR.grammar beside it\n\
   \  transform same FILE FILE\n\
   \                         whether two models say the same, whatever they call\n\
   \                         their things\n\n\
@@ -33,6 +37,9 @@ let () =
   | [ "describe"; file ] -> finish (Transform.Report.describe ~read_file file)
   | [ "apply"; file ] ->
       finish (Transform.Report.apply ~read_file ~exists:Sys.file_exists file)
+  | [ "print"; file; grammar ] ->
+      finish
+        (Transform.Report.print ~read_file ~exists:Sys.file_exists file grammar)
   | [ "same"; a; b ] ->
       finish (Transform.Report.same ~read_file ~exists:Sys.file_exists a b)
   | [] | [ "help" ] | [ "--help" ] -> print_string usage

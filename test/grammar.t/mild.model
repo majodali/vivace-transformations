@@ -1,0 +1,7 @@
+model: plain
+metamodel: menu
+dishs: Curry
+sauces: Mint
+facts:
+  Curry comes with Mint
+  Curry costs 9

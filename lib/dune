@@ -1,11 +1,12 @@
 (library
  (name transform))
 
-; The metamodels of the worked cases are documents, carried in the binary.
+; The metamodels and grammars of the worked cases are documents, carried in the binary.
 
 (rule
  (targets shipped.ml)
  (deps
+  ../grammars/graphql.grammar
   ../metamodels/domain-model.domain
   ../metamodels/data-model.domain
   ../metamodels/graphql-schema.domain)
@@ -19,4 +20,6 @@
     (cat ../metamodels/data-model.domain)
     (echo "|domain}); (\"graphql-schema\", {domain|")
     (cat ../metamodels/graphql-schema.domain)
-    (echo "|domain}) ]\n")))))
+    (echo "|domain}) ]\nlet grammars = [ (\"graphql\", {grammar|")
+    (cat ../grammars/graphql.grammar)
+    (echo "|grammar}) ]\n")))))

@@ -119,6 +119,33 @@ let with_transformation ~read_file ~exists path f =
                   | Error e -> unread path e
                   | Ok c -> f c from to_)))
 
+let grammar (c : Grammar.checked) =
+  let g = c.grammar in
+  let b = Buffer.create 256 in
+  Printf.bprintf b "%s (a grammar of %s): %s\n" g.name g.of_.name
+    (count (List.length g.parts) "part" "parts");
+  section b "Problems" (List.map at (sorted c.problems));
+  Buffer.add_string b
+    (if c.problems = [] then "\nSound.\n"
+     else
+       sprintf "\nNot sound: %s to fix.\n"
+         (count (List.length c.problems) "problem" "problems"));
+  ((if c.problems = [] then 0 else 1), Buffer.contents b)
+
+(** A grammar, checked or not, with its metamodel. *)
+let with_grammar_text ~read_file ~exists path text f =
+  match Grammar.grammar_of text with
+  | Error e -> unread path e
+  | Ok name ->
+      with_metamodel ~read_file ~exists path name (fun d ->
+          match Grammar.read ~of_:d.metamodel text with
+          | Error e -> unread path e
+          | Ok c -> f c d)
+
+let with_grammar ~read_file ~exists path f =
+  with_file read_file path (fun text ->
+      with_grammar_text ~read_file ~exists path text f)
+
 let check ~read_file ~exists path =
   match Filename.extension path with
   | ".domain" ->
@@ -138,13 +165,14 @@ let check ~read_file ~exists path =
   | ".transform" ->
       with_transformation ~read_file ~exists path (fun c _ _ ->
           transformation c)
+  | ".grammar" -> with_grammar ~read_file ~exists path (fun c _ -> grammar c)
   | ".apply" ->
       (2, sprintf "%s is an application. Run `transform apply %s`.\n" path path)
   | _ ->
       ( 2,
         sprintf
-          "%s is not a metamodel (NAME.domain), a model (NAME.model) or a \
-           transformation (NAME.transform).\n"
+          "%s is not a metamodel (NAME.domain), a model (NAME.model), a \
+           transformation (NAME.transform) or a grammar (NAME.grammar).\n"
           path )
 
 (** A domain document as a model of `domain-model`, written out. *)
@@ -337,3 +365,54 @@ let same ~read_file ~exists a b =
                 show a x xs;
                 show b y ys;
                 (1, Buffer.contents b')))
+
+(** A model written as text, by a grammar: the file NAME.grammar beside the
+    model, or one that the tool carries. *)
+let print ~read_file ~exists path name =
+  let beside = Filename.concat (Filename.dirname path) (name ^ ".grammar") in
+  let go (c : Grammar.checked) (d : Document.checked) =
+    if c.problems <> [] then
+      ( 1,
+        sprintf "%s is not printed, because the grammar is not sound.\n\n%s"
+          path
+          (snd (grammar c)) )
+    else
+      with_file read_file path (fun text ->
+          match Model.metamodel_named text with
+          | Error e -> unread path e
+          | Ok of_ when not (Words.same of_ d.metamodel.name) ->
+              ( 1,
+                sprintf
+                  "%s is not printed: it is a model of %s, and %s is a grammar \
+                   of %s.\n"
+                  path of_ c.grammar.name d.metamodel.name )
+          | Ok _ -> (
+              match Model.read d.metamodel text with
+              | Error e -> unread path e
+              | Ok ((m, problems) as r) -> (
+                  if
+                    problems <> [] || Model.failures d.metamodel d.rules m <> []
+                  then
+                    ( 1,
+                      sprintf
+                        "%s is not printed, because it is not valid.\n\n%s" path
+                        (snd (model d r)) )
+                  else
+                    match Print.model c.grammar m with
+                    | Ok text -> (0, text)
+                    | Error problems ->
+                        let b = Buffer.create 256 in
+                        Printf.bprintf b "%s as %s\n" m.name c.grammar.name;
+                        section b "Cannot be printed" problems;
+                        (1, Buffer.contents b))))
+  in
+  if exists beside then with_grammar ~read_file ~exists beside go
+  else
+    match List.assoc_opt name Shipped.grammars with
+    | Some text -> with_grammar_text ~read_file ~exists path text go
+    | None ->
+        ( 2,
+          sprintf
+            "There is no grammar %s: no file %s, and the tool carries only %s.\n"
+            (Words.quoted name) beside
+            (Words.and_list (List.map fst Shipped.grammars)) )
