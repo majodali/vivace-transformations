@@ -143,7 +143,6 @@ Opinion on guarantees, which Q1 asks the project to form: stated in
   short labels given in a rule, if this hurts.
 - §5.5's bad choice is caught only after the run, as designed. A requirement that field
   names differ would catch it before, but would repeat the rules that give names.
-- No CI.
 
 ## Next steps
 
@@ -165,7 +164,8 @@ and clients in one language, each proposed first.
 ## Working conventions
 
 - Commit and push each step once build, tests and formatting pass (the maintainer,
-  2026-12-23). Anything else only when asked. Commit messages end with a
+  2026-12-23). CI (`.github/workflows/ci.yml`) runs the same three on every push; a step
+  is finished when it passes there. Anything else only when asked. Commit messages end with a
   `Co-Authored-By` line for Claude.
 - Each step ends with pinned examples, broken ones included; read each `dune promote`
   diff before accepting it.
