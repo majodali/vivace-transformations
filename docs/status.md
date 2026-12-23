@@ -1,7 +1,7 @@
 # Status and next steps
 
-For a new session picking this project up. Last updated 2026-12-21, at the end of
-step 2 of the build order in [proposal.md §9](proposal.md#9-building-it).
+For a new session picking this project up. Last updated 2026-12-22, at the end of
+step 3 of the build order in [proposal.md §9](proposal.md#9-building-it).
 
 ## What the project is
 
@@ -27,14 +27,15 @@ starting from it. There is no `main` branch yet.
 |---|---|
 | 1. `.domain` with constraints (E1–E5); a `.model` checked against a metamodel | Built, tested |
 | 2. The two metamodels of §5; a `.domain` read as a model of `domain-model` | Built, tested |
-| 3. Transformation documents read and checked, nothing run | **Next** |
-| 4. Application, with trace; §5.4 is the acceptance test | Not started |
+| 3. Transformation documents read and checked, nothing run | Built, tested |
+| 4. Application, with trace; §5.4 is the acceptance test | **Next** |
 | 5. Data model → schema (needs limited recursion, §7) | Not started |
 
 The CLI (`bin/main.ml`) has two commands:
 
-- `transform check FILE` – a `.domain` (checks the metamodel) or a `.model`
-  (checks it against the metamodel it names, its limits and constraints).
+- `transform check FILE` – a `.domain` (checks the metamodel), a `.model`
+  (checks it against the metamodel it names, its limits and constraints) or a
+  `.transform` (checks it against both its metamodels; nothing is run).
 - `transform describe FILE.domain` – writes the domain as a model of `domain-model`,
   the input the first transformation will match against.
 
@@ -61,7 +62,8 @@ opam switch create 5.3.0 5.3.0 -y
 opam install -y --switch=5.3.0 dune alcotest ocamlformat.0.30.0
 ```
 
-Tests are cram tests (`test/check.t/run.t`, `test/describe.t/run.t`). Each step ends
+Tests are cram tests (`run.t` in `test/check.t`, `test/describe.t` and
+`test/transform.t`). Each step ends
 with examples whose output is pinned, broken ones included. The describe test
 round-trips six domains (library, trip, website, both metamodels, and a test domain):
 describe, read the output back, check it.
@@ -78,10 +80,12 @@ describe, read the output back, check it.
 | `lib/rule.ml` | Constraints (`then:` / `either:`) and their failures |
 | `lib/document.ml` | The `.domain` reader |
 | `lib/model.ml` | The `.model` reader, printer, limit and constraint checks |
+| `lib/transformation.ml` | The `.transform` reader and its checks. Conditions are read against the input metamodel with the choices added as facts (`matching`) |
 | `lib/describe.ml` | A metamodel as a model of `domain-model`; counts what it leaves out |
 | `lib/report.ml` | `check`, `describe`; finds a model's metamodel (beside the file first, then shipped) |
 | `metamodels/*.domain` | `domain-model` and `data-model`, embedded in the binary via `lib/dune` → `shipped.ml` |
 | `examples/library/library.domain` | Vivace's library domain: the input of the first case |
+| `examples/library/records-from-facts.transform` | The first transformation, §5.3 |
 | `examples/library/library-records.model` | Hand-written expected output of §5.4: **the acceptance test for step 4** |
 | `examples/vivace/` | Two more Vivace domains, used by the round-trip test |
 
@@ -97,8 +101,10 @@ during evaluation (`requires:`).
 
 Choices made while building, told to the maintainer as open to change:
 
-- One condition per line, as in constraints. Proposal §5.3 now writes its rules
-  that way; its requirements are shown by name only.
+- One condition per line, as in constraints.
+- Four changes to the notation of a transformation, tabled at the end of proposal
+  §5.3: `only`, several `default:` lines, several `named:` lines, and `when:` under a
+  fact in place of `unless`.
 - `some {x: kind}` is required under `then:`.
 - An ambiguous denial is refused; denied facts are refused in a model.
 - `called:` is accepted and ignored.
@@ -116,21 +122,12 @@ Opinion on guarantees, which Q1 asks the project to form: stated in
 - Labels of described slots and facts are unambiguous but long, e.g.
   `member of {copy} is lent to {member} is in {copy} is lent to {member}`. Left as is;
   it is evidence for the open question of sentence versus terse notation (Q5).
+- The first transformation cannot take a fact with `at most one` on both its slots: it
+  is refused as a field and as a record. No example has one yet.
+- Its requirements are checked for sense but have not been run; step 4 will.
 - No CI.
 
 ## Next steps
-
-**Step 3 – transformation documents, read and checked, nothing run.**
-Use the notation in proposal §4–5.3: sections `transformation:`, `from:`, `to:`,
-`values:`, `choices:` (with `default:`), `requires:`, `rules:`. A rule is a named
-value whose heading phrase (`the record of {k: kind}: a record type`) gives its
-identity, lets other rules refer to it, and is its trace. Rule bodies: `when:`,
-`named:`, `so that:` with "it". Checks at read time are §6 row 1: every fact and
-kind belongs to the right metamodel, every slot is bound, every mention of another
-rule's thing has a rule that makes it. Write the §5.3 transformation as
-`examples/library/records-from-facts.transform` (name to taste) plus broken
-variants in a new cram test, and a `transform check` for it. Reference.md gets a
-section on the notation.
 
 **Step 4 – application.** An `apply:` / `to:` / `choices:` document (§5.4).
 Before running: input constraints, choices settled, `requires:` (§6 row 2). Rules

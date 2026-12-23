@@ -51,6 +51,23 @@ let model (c : Document.checked) ((m : Model.t), problems) =
          m.of_);
   ((if problems = [] && broken = [] then 0 else 1), Buffer.contents b)
 
+let transformation (c : Transformation.checked) =
+  let t = c.transformation in
+  let b = Buffer.create 256 in
+  Printf.bprintf b "%s (a transformation from %s to %s): %s, %s, %s\n" t.name
+    t.from.name t.to_.name
+    (count (List.length t.choices) "choice" "choices")
+    (count (List.length t.requires) "requirement" "requirements")
+    (count (List.length t.rules) "rule" "rules");
+  section b "Problems" (List.map at (sorted c.problems));
+  section b "Suggestions" (List.map at c.suggestions);
+  Buffer.add_string b
+    (if c.problems = [] then "\nSound.\n"
+     else
+       sprintf "\nNot sound: %s to fix.\n"
+         (count (List.length c.problems) "problem" "problems"));
+  ((if c.problems = [] then 0 else 1), Buffer.contents b)
+
 let with_file read_file path f =
   match read_file path with
   | Error e -> (2, sprintf "%s cannot be read.\n  %s\n" path e)
@@ -98,10 +115,25 @@ let check ~read_file ~exists path =
                   match Model.read c.metamodel text with
                   | Error e -> unread path e
                   | Ok r -> model c r))
+  | ".transform" ->
+      with_file read_file path (fun text ->
+          match Transformation.metamodels_named text with
+          | Error e -> unread path e
+          | Ok (from, to_) ->
+              let metamodel = with_metamodel ~read_file ~exists path in
+              metamodel from (fun f ->
+                  metamodel to_ (fun t ->
+                      match
+                        Transformation.read ~from:f.metamodel ~to_:t.metamodel
+                          text
+                      with
+                      | Error e -> unread path e
+                      | Ok c -> transformation c)))
   | _ ->
       ( 2,
         sprintf
-          "%s is neither a metamodel (NAME.domain) nor a model (NAME.model).\n"
+          "%s is not a metamodel (NAME.domain), a model (NAME.model) or a \
+           transformation (NAME.transform).\n"
           path )
 
 (** A domain document as a model of `domain-model`, written out. *)

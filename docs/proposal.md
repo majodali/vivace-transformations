@@ -1,6 +1,6 @@
 # Transformation metamodel: proposal
 
-> **Status: proposed 2026-12-20; ruled the same day (§8). Steps 1 and 2 of §9 are built ([reference](reference.md)).** The example in §5 was
+> **Status: proposed 2026-12-20; ruled the same day (§8). Steps 1 to 3 of §9 are built ([reference](reference.md)).** The example in §5 was
 > worked by hand. §8 records the rulings.
 
 ## 1. Purpose and scope
@@ -155,6 +155,10 @@ be missing.
 
 ### 5.3 The transformation
 
+As built, in
+[`records-from-facts.transform`](../examples/library/records-from-facts.transform),
+here without its `about:` lines.
+
     transformation: records from facts
     from: domain-model
     to: data-model
@@ -163,20 +167,63 @@ be missing.
       shape: field, record
 
     choices:
-      {fact form} is kept as {shape}
+      {f: fact form} is kept as {shape}
         exactly one {shape}
-        default: field when some {slot} in it is single, or it has one slot
-        default: record otherwise
-      {fact form} is given the name {text}
+        default: field
+          when: {s: slot} is in {f}
+          when: {s} is single
+        default: field
+          when: only {s: slot} is in {f}
+        default: record
+
+      {f: fact form} is given the name {text}
         at most one {text}
 
     requires:
-      a fact kept as a field has one slot, or two with exactly one single
-      every slot of a fact takes a kind
-      a fact kept as a record, or with one slot, is given a name
+      every slot takes a kind
+        for each: {s: slot}
+        then: {s} takes some {kind}
 
-    (Requirements are shortened to their names here. They are written as in §3,
-    one condition per line.)
+      a fact kept as a field has a slot
+        for each: {f: fact form}
+        when: {f} is kept as field
+        then: some {slot} is in {f}
+
+      a fact with three slots is kept as a record
+        for each: {a: slot}, {b: slot}, {c: slot}, {f: fact form}
+        when: {a} is in {f}
+        when: {b} is in {f}
+        when: {c} is in {f}
+        when: {a} is not {b}
+        when: {b} is not {c}
+        when: {a} is not {c}
+        then: {f} is kept as record
+
+      of two slots in a fact kept as a field, one is single
+        for each: {a: slot}, {b: slot}, {f: fact form}
+        when: {f} is kept as field
+        when: {a} is in {f}
+        when: {b} is in {f}
+        when: {a} is not {b}
+        either: {a} is single
+        or: {b} is single
+        not both
+
+      a fact kept as a record has a slot that is not single
+        for each: {f: fact form}
+        when: {f} is kept as record
+        then: some {s: slot} is in {f}
+        then: it is not so that {s} is single
+
+      a fact kept as a record is given a name
+        for each: {f: fact form}
+        when: {f} is kept as record
+        then: {f} is given the name some {text}
+
+      a fact with one slot is given a name
+        for each: {f: fact form}
+        when: only {s: slot} is in {f}
+        then: {f} is given the name some {text}
 
     rules:
       the record of {k: kind}: a record type
@@ -191,9 +238,10 @@ be missing.
 
       the flag of {f: fact form}: a field
         when: {f} is kept as field
-        when: {s: slot} is the only slot in {f}
+        when: only {s: slot} is in {f}
         when: {s} takes {k: kind}
-        named: the name given to {f}
+        when: {f} is given the name {n: text}
+        named: {n}
         so that:
           it is in the record of {k}
           it holds yes/no
@@ -206,7 +254,9 @@ be missing.
         when: {o: slot} is in {f}
         when: {o} is not {s}
         when: {o} takes {owner: kind}
-        named: the name given to {f}, or else the name of {target}
+        named: {n}
+          when: {f} is given the name {n: text}
+        named: the name of {target}
         so that:
           it is in the record of {owner}
           it points to the record of {target}
@@ -214,7 +264,8 @@ be missing.
 
       the record for {f: fact form}: a record type
         when: {f} is kept as record
-        named: the name given to {f}
+        when: {f} is given the name {n: text}
+        named: {n}
 
       the part for {s: slot}: a field
         when: {s} is in {f: fact form}
@@ -224,11 +275,25 @@ be missing.
         so that:
           it is in the record for {f}
           it points to the record of {k}
-          it identifies its record, unless {s} is single
+          it identifies its record
+            when: it is not so that {s} is single
 
 Each `when:` line holds one condition, as in constraints. Slots that hold values
 are refused by a requirement for now. The library domain has
 none.
+
+Writing it out in step 3 changed the first sketch in four places, open to change:
+
+| Sketch | As built | Why |
+|---|---|---|
+| `{s} is the only slot in {f}` | `only {s} is in {f}` | The first is not a fact of `domain-model`. `only` works with any fact, beside `some` and `no` |
+| `default: field when ..., or ...` | Several `default:` lines, each with its own `when:` lines. The first that holds is taken | One condition per line |
+| `named: the name given to {f}, or else ...` | Several `named:` lines, in the same way. The given name is found by a `when:` | The same, and a choice is read like any other fact |
+| `it identifies its record, unless {s} is single` | The fact, with `when: it is not so that {s} is single` under it | The same, with no new word |
+
+The requirements became seven. One is new: a fact kept as a record has a slot that is
+not single, or nothing would identify the record. So a fact with `at most one` on
+both its slots can be kept neither as a field nor as a record.
 
 ### 5.4 Applied to Vivace's `library.domain`
 
@@ -326,5 +391,6 @@ Ruled by the maintainer 2026-12-20.
 2. The two metamodels of §5, and `library.domain` read as a model of the first.
    *Built 2026-12-20.*
 3. Transformations read and checked, with nothing run.
+   *Built 2026-12-22.*
 4. Application, with the trace. §5.4 is the acceptance test.
 5. Data model to schema.

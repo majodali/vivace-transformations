@@ -1,0 +1,124 @@
+# The first transformation (docs/proposal.md, 5.3).
+
+transformation: records from facts
+about: a record type for each kind, and for each fact either a field or a record type of its own
+from: domain-model
+to: data-model
+
+values:
+  shape: field, record
+
+choices:
+  {f: fact form} is kept as {shape}
+    about: A field of the kind it speaks of, or a record of its own.
+    exactly one {shape}
+    default: field
+      when: {s: slot} is in {f}
+      when: {s} is single
+    default: field
+      when: only {s: slot} is in {f}
+    default: record
+
+  {f: fact form} is given the name {text}
+    about: What the field or the record is called.
+    at most one {text}
+
+requires:
+  every slot takes a kind
+    for each: {s: slot}
+    then: {s} takes some {kind}
+
+  a fact kept as a field has a slot
+    for each: {f: fact form}
+    when: {f} is kept as field
+    then: some {slot} is in {f}
+
+  a fact with three slots is kept as a record
+    for each: {a: slot}, {b: slot}, {c: slot}, {f: fact form}
+    when: {a} is in {f}
+    when: {b} is in {f}
+    when: {c} is in {f}
+    when: {a} is not {b}
+    when: {b} is not {c}
+    when: {a} is not {c}
+    then: {f} is kept as record
+
+  of two slots in a fact kept as a field, one is single
+    for each: {a: slot}, {b: slot}, {f: fact form}
+    when: {f} is kept as field
+    when: {a} is in {f}
+    when: {b} is in {f}
+    when: {a} is not {b}
+    either: {a} is single
+    or: {b} is single
+    not both
+
+  a fact kept as a record has a slot that is not single
+    about: The fields of those slots identify the record.
+    for each: {f: fact form}
+    when: {f} is kept as record
+    then: some {s: slot} is in {f}
+    then: it is not so that {s} is single
+
+  a fact kept as a record is given a name
+    for each: {f: fact form}
+    when: {f} is kept as record
+    then: {f} is given the name some {text}
+
+  a fact with one slot is given a name
+    for each: {f: fact form}
+    when: only {s: slot} is in {f}
+    then: {f} is given the name some {text}
+
+rules:
+  the record of {k: kind}: a record type
+    named: the name of {k}
+
+  the name field of {k: kind}: a field
+    named: "name"
+    so that:
+      it is in the record of {k}
+      it holds text
+      it identifies its record
+
+  the flag of {f: fact form}: a field
+    when: {f} is kept as field
+    when: only {s: slot} is in {f}
+    when: {s} takes {k: kind}
+    when: {f} is given the name {n: text}
+    named: {n}
+    so that:
+      it is in the record of {k}
+      it holds yes/no
+
+  the pointer of {f: fact form}: a field
+    when: {f} is kept as field
+    when: {s: slot} is in {f}
+    when: {s} is single
+    when: {s} takes {target: kind}
+    when: {o: slot} is in {f}
+    when: {o} is not {s}
+    when: {o} takes {owner: kind}
+    named: {n}
+      when: {f} is given the name {n: text}
+    named: the name of {target}
+    so that:
+      it is in the record of {owner}
+      it points to the record of {target}
+      it may be missing
+
+  the record for {f: fact form}: a record type
+    when: {f} is kept as record
+    when: {f} is given the name {n: text}
+    named: {n}
+
+  the part for {s: slot}: a field
+    when: {s} is in {f: fact form}
+    when: {f} is kept as record
+    when: {s} takes {k: kind}
+    named: the name of {k}
+    so that:
+      it is in the record for {f}
+      it points to the record of {k}
+      it identifies its record
+        when: it is not so that {s} is single

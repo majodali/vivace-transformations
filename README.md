@@ -9,11 +9,11 @@ spinoff of [Vivace](https://github.com/majodali/vivace) and reuses some of its O
 | [docs/reference.md](docs/reference.md) | The notation that is built |
 | [docs/status.md](docs/status.md) | Where the work stands and what comes next |
 | `metamodels/` | The two metamodels of the first case, carried in the tool |
-| `examples/library/` | Its input, Vivace's library domain, and the output expected of it |
+| `examples/library/` | The first transformation, its input (Vivace's library domain) and the output expected of it |
 
-Built so far: metamodels with constraints, models checked against them, and a
-`.domain` document read as a model itself.
-Transformations are not built yet.
+Built so far: metamodels with constraints, models checked against them, a `.domain`
+document read as a model itself, and transformations read and checked.
+Applying a transformation is not built yet.
 
 ## Build
 

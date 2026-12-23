@@ -1,0 +1,10 @@
+domain: beds
+kinds: bed, crop
+facts:
+  {crop} is sown in {bed}
+    about: Seed is in the ground.
+must hold:
+  a crop alone in its bed is Garlic
+    for each: {b: bed}
+    when: only {c: crop} is sown in {b}
+    then: the name of {c} is "Garlic"

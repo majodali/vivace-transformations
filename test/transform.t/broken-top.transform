@@ -1,0 +1,32 @@
+about: faults outside the rules
+from: domain-model
+to: data-model
+form: domain-model
+
+values:
+  shape: field, record
+  slot: wide, narrow
+
+choices:
+  {fact form} is kept as {shape}
+    about: A field or a record.
+    exactly one {shape}
+    default: table
+    default: field
+      when: {fact form} is kept as record
+    default: field
+      where: some {slot} is in {fact form}
+    default: record
+    default: field
+  {fact form} is left out
+    about: Nothing is made of it.
+    default: yes
+  {s: slot} takes {k: kind}
+    about: Already a fact of the input.
+  {fact form} goes under {heading}
+    about: No such kind.
+  {kind} is dropped
+    defalt: no
+
+rules:
+  the record of {k: kind}: a record type

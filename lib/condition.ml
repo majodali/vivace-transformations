@@ -16,6 +16,9 @@ type term = Var of string | Name_of of string * string | Const of string
 type body =
   | Fact of int * arg list
   | No_fact of int * arg list  (** no such fact is stated *)
+  | Only of int * int * arg list
+      (** the fact is stated, and with the other places as filled it is stated
+          of nothing else in this place *)
   | Compare of string * term * string * bool * term
       (** kind, left, the comparison's words, whether it is to hold, right *)
 
@@ -34,8 +37,8 @@ let quoted = Words.quoted
 
 type raw = Braces of string * string | Literal of string
 
-(** Every way a text fits a phrase, a slot taking braces (with [some] or [no]
-    before them) or a value written out. *)
+(** Every way a text fits a phrase, a slot taking braces (with [some], [no] or
+    [only] before them) or a value written out. *)
 let fits m (phrase : Phrase.t) text : raw list list =
   let len = String.length text in
   let lower = Words.lower text in
@@ -60,7 +63,7 @@ let fits m (phrase : Phrase.t) text : raw list list =
                       (fun r -> Braces (String.trim before, inside) :: r)
                       (go rest (j + 1))
               else [])
-            [ ""; "some "; "no " ]
+            [ ""; "some "; "no "; "only " ]
         in
         let literal =
           match (words_of m k, Value.scan k) with
@@ -121,7 +124,11 @@ let slot m place ~denied ~outer (scope : scope) kind raw :
   | Braces (before, inside) -> (
       let var, k = cut_slot inside in
       match (before, var) with
-      | "", None -> (
+      | "only", _ when denied || outer ->
+          Error
+            "A denial of `only` can be read two ways: of none, or of more than \
+             one. Say which."
+      | ("" | "only"), None -> (
           match find_var scope k with
           | Some (v, vk) ->
               if vk = kind then Ok (Ref v, false, scope)
@@ -167,13 +174,19 @@ let slot m place ~denied ~outer (scope : scope) kind raw :
             | Some k' -> (
                 let ok = Ok (Bind v, false, scope @ [ (v, k') ]) in
                 match (place, before) with
-                | When, "" | Must, "some" -> ok
+                | When, ("" | "only") | Must, "some" -> ok
                 | When, _ ->
                     Error
                       (sprintf
                          "Under `when:` a name stands for every match, so \
                           `some` does not fit. Write `{%s}`."
                          inside)
+                | Must, "only" ->
+                    Error
+                      (sprintf
+                         "`only {%s}` gives a name here. Give the name on a \
+                          line before, and write `only {%s}`."
+                         inside v)
                 | Must, _ ->
                     Error
                       (sprintf
@@ -192,12 +205,23 @@ let sentence m place ~denied ~outer scope i (f : form) raws =
   in
   match go scope (List.map (fun s -> s.kind) f.slots) raws [] false with
   | Error e -> Error e
-  | Ok (args, none, scope') ->
+  | Ok (args, none, scope') -> (
       let has p =
         List.exists (function Braces (b, _) -> p b | _ -> false) raws
       in
       let binds = List.exists (function Bind _ -> true | _ -> false) args in
-      if none && has (( = ) "some") then
+      let onlys =
+        List.mapi (fun i r -> (i, r)) raws
+        |> List.filter_map (function
+          | i, Braces ("only", _) -> Some i
+          | _ -> None)
+      in
+      if List.length onlys > 1 || (onlys <> [] && (none || has (( = ) "some")))
+      then
+        Error
+          "`only` stands once in a sentence, without `some` or `no`. Say it in \
+           two lines."
+      else if none && has (( = ) "some") then
         Error
           "`some` and `no` in one sentence can be read two ways. Say it in two \
            lines."
@@ -206,7 +230,10 @@ let sentence m place ~denied ~outer scope i (f : form) raws =
           "A sentence with `no` cannot also give a name. Name the thing on a \
            line before."
       else if none || denied || outer then Ok (No_fact (i, args), scope)
-      else Ok (Fact (i, args), scope')
+      else
+        match onlys with
+        | [ at ] -> Ok (Only (i, at, args), scope')
+        | _ -> Ok (Fact (i, args), scope'))
 
 (** {2 Comparisons} *)
 
@@ -422,6 +449,14 @@ let solve (s : store) (env : env) (c : t) : env list =
   | No_fact (i, args) ->
       if List.exists (fun r -> fit env args r <> None) (s.rows i) then []
       else [ env ]
+  | Only (i, at, args) ->
+      let rows = s.rows i in
+      let others r = List.filteri (fun j _ -> j <> at) r in
+      List.filter
+        (fun r ->
+          not (List.exists (fun r' -> r' <> r && others r' = others r) rows))
+        rows
+      |> List.filter_map (fit env args)
   | Compare (k, l, words, holds, r) ->
       let term = function
         | Var v -> List.assoc v env

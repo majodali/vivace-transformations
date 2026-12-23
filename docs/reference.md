@@ -1,13 +1,14 @@
-# Reference: metamodels and models
+# Reference: metamodels, models and transformations
 
 A metamodel says what its models are made of and what must hold of them. It is
 written as `NAME.domain`. A model is written as `NAME.model` and names its
 metamodel: the file `NAME.domain` beside it, or else one that the tool carries
-(`domain-model` and `data-model`, from `metamodels/`).
+(`domain-model` and `data-model`, from `metamodels/`). A transformation is written as
+`NAME.transform` and names two metamodels, found in the same way.
 
 | Command | Does |
 |---|---|
-| `transform check FILE` | Says what is wrong with a metamodel or a model |
+| `transform check FILE` | Says what is wrong with a metamodel, a model or a transformation |
 | `transform describe NAME.domain` | Writes a metamodel as a model of `domain-model` |
 
 The exit code is 0 when the document is sound, 1 when it has problems and 2 when it
@@ -62,6 +63,7 @@ A condition is one of:
 |---|---|
 | A fact | `{f} is in {r}`, `{f} holds text` |
 | A fact of something unnamed | `{f} holds some {simple}`, `no {crop} is sown in {bed}` |
+| A fact of one thing and no other | `only {s} is in {f}`: of the slots, only this one is in the fact form |
 | A denial | `{crop} is not sown in {bed}`, `it is not so that {f} may be missing` |
 | A comparison | `{a} is not {b}`, `{n} is at most 3`, `the name of {a} is the name of {b}` |
 
@@ -69,8 +71,8 @@ A line can name what it finds. Under `when:`, `{n: number}` stands for every mat
 Under `then:`, `some {f: field}` stands for one that must exist, and later `then:`
 lines can speak of `{f}`. A name is given before it is used.
 
-A line with two readings is refused. So are `some` inside a denial, and `some`
-together with `no`.
+A line with two readings is refused. So are `some` or `only` inside a
+denial, and any two of `some`, `no` and `only` together.
 
 ## A model
 
@@ -107,3 +109,65 @@ things, and what it says of them as facts.
 `domain-model` cannot yet say a domain's constraints, the words of its kinds of
 value, `not so:`, `called:`, `about:` of a fact, or the order of slots. The first
 line of the output counts those that were left out, except the order.
+
+## A transformation
+
+It is read and checked against both metamodels. It cannot be applied yet. The whole
+of the first one is in
+[`records-from-facts.transform`](../examples/library/records-from-facts.transform).
+
+| Line | Meaning |
+|---|---|
+| `transformation: NAME` | Its name. Required |
+| `about: ...` | What it does |
+| `from: NAME`, `to: NAME` | The input and the output metamodel. Required |
+| `values:` | Kinds of value for its choices, written as in a metamodel |
+| `choices:` | Facts that whoever applies it settles |
+| `requires:` | Constraints on the input and the choices together |
+| `rules:` | What it makes. Required |
+
+**Conditions** are those of constraints. They speak of the input and the choices,
+never of the output. The requirements and rules are read once the lines above them
+have no problems.
+
+### Choices
+
+    {f: fact form} is kept as {shape}
+      about: A field of the kind it speaks of, or a record of its own.
+      exactly one {shape}
+      default: field
+        when: only {s: slot} is in {f}
+      default: record
+
+A choice is a form of fact over the input's kinds, with everything a fact can have.
+`default:` gives the value of its limited slot. The first default whose `when:` lines
+all hold is taken, and one with no `when:` always holds. A default speaks of the
+input only, not of other choices.
+
+### Rules
+
+    the part for {s: slot}: a field
+      when: {s} is in {f: fact form}
+      when: {s} takes {k: kind}
+      named: the name of {k}
+      so that:
+        it is in the record for {f}
+        it identifies its record
+          when: it is not so that {s} is single
+
+The first line says what is made and its kind. There is one such thing for each
+thing, or few things, of the input in its slots. The same words elsewhere, with names
+in the slots, mean that thing: `the record for {f}`. Two rules cannot begin with the
+same words, even if their slots differ in kind.
+
+| Line | Meaning |
+|---|---|
+| `about: ...` | What it is for |
+| `when:` | A condition. All must hold for the thing to be made. They come first |
+| `named:` | Its name: `"a text"`, `the name of {k}`, or a text found by a condition, `{n}`. Several are tried in order, each with its `when:` lines beneath. With none, its name is its label |
+| `so that:` | The facts that hold of it, one to a line, each with its `when:` lines beneath |
+
+A fact under `so that:` is one of the output metamodel's and speaks of `it`, the
+thing made. Its other slots hold what a rule makes, a value as written, a value
+found by a condition, or `the name of {k}` for a text. What no rule says is not so,
+so a denial is refused.

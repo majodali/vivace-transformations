@@ -1,0 +1,12 @@
+transformation: faults in the first lines of rules
+from: domain-model
+to: data-model
+rules:
+  the record of {k: kind}
+  the table of {k: kind}: a table
+  the field of {r: record type}: a field
+  the field for {n: number}: a field
+  the join of {k: kind} and {k: kind}: a record type
+  {k: kind}: a record type
+  the part of {k: kind}: a field
+  the part of {s: slot}: a field

@@ -1,12 +1,13 @@
 let usage =
-  "transform: metamodels, and models checked against them\n\n\
-  \  transform check FILE   check a metamodel (NAME.domain) or a model \
+  "transform: metamodels, models and transformations, checked\n\n\
+  \  transform check FILE   check a metamodel (NAME.domain), a model \
    (NAME.model)\n\
+  \                         or a transformation (NAME.transform)\n\
   \  transform describe FILE\n\
   \                         write a metamodel (NAME.domain) as a model of \
    domain-model\n\n\
-   A model's `metamodel: NAME` is the file NAME.domain beside it, or one the\n\
-   tool carries: domain-model, data-model.\n\n\
+   A metamodel named in a document (`metamodel:`, `from:`, `to:`) is the file \n\
+   NAME.domain beside it, or one the tool carries: domain-model, data-model.\n\n\
    Exit codes: 0 when sound, 1 when there are problems, 2 when something could\n\
    not be read.\n"
 
