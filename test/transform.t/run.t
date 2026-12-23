@@ -10,9 +10,9 @@ rule that makes it. Nothing is run.
 Faults outside the rules. What speaks of the choices waits until they can be read.
 
   $ transform check broken-top.transform
-   (a transformation from domain-model to data-model): 4 choices, 0 requirements, 0 rules
+   (a transformation from domain-model to data-model): 5 choices, 0 requirements, 0 rules
   
-  Problems (15)
+  Problems (16)
     - A transformation starts with its name: `transformation: NAME`. [line 1]
     - "slot" names a kind of value here, and is a kind of domain-model already. Rename it. [line 1]
     - I don't understand "form: domain-model" at the top of a transformation. The top can hold: `transformation:`, `about:`, `from:`, `to:`, `values:`, `choices:`, `requires:`, `rules:`. [line 4]
@@ -27,12 +27,13 @@ Faults outside the rules. What speaks of the choices waits until they can be rea
     - "{s: slot} takes {k: kind}" reads the same as a fact of domain-model. Reword it. [line 24]
     - "{fact form} goes under {heading}" has a slot for "heading", which is not a kind of thing (kind, value kind, fact form, slot) nor a kind of value (date, number, text, shape, slot). [line 26]
     - I don't understand "defalt: no" under a choice. A choice can have `about:`, `not so:`, `at most one {SLOT}`, `exactly one {SLOT}`, `default:` and `called:`. [line 29]
-    - This and what follows were not read, because of the problems above. [line 32]
+    - `default:` is worked out for each thing in the other slots, and one of them holds a value. [line 33]
+    - This and what follows were not read, because of the problems above. [line 36]
   
   Suggestions (1)
     - "{kind} is dropped" has no `about:`. [line 28]
   
-  Not sound: 15 problems to fix.
+  Not sound: 16 problems to fix.
   [1]
 
 Faults in requirements and in the conditions of a rule.

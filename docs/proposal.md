@@ -1,6 +1,6 @@
 # Transformation metamodel: proposal
 
-> **Status: proposed 2026-12-20; ruled the same day (§8). Steps 1 to 3 of §9 are built ([reference](reference.md)).** The example in §5 was
+> **Status: proposed 2026-12-20; ruled the same day (§8). Steps 1 to 4 of §9 are built ([reference](reference.md)).** The example in §5 was
 > worked by hand. §8 records the rulings.
 
 ## 1. Purpose and scope
@@ -297,14 +297,25 @@ both its slots can be kept neither as a field nor as a record.
 
 ### 5.4 Applied to Vivace's `library.domain`
 
+As built, in [`library-records.apply`](../examples/library/library-records.apply):
+
     apply: records from facts
     to: library
+
     choices:
-      {copy} is on the shelf: named "on the shelf"
-      {copy} is lent to {member}: record, named "loan"
-      {member} has a hold on {title}: named "hold"
-      {copy} is set aside for {member}: named "set aside for"
-      {member} has been reminded that {copy} is waiting: named "reminder"
+      {copy} is on the shelf is given the name "on the shelf"
+
+      {copy} is lent to {member}:
+        it is kept as record
+        it is given the name "loan"
+
+      {member} has a hold on {title} is given the name "hold"
+      {copy} is set aside for {member} is given the name "set aside for"
+      {member} has been reminded that {copy} is waiting is given the name "reminder"
+
+The sketch had a short form, `{copy} is lent to {member}: record, named "loan"`.
+Choices are facts (§8, Q3), so they are written as facts. Several of one thing can
+go beneath it, with "it", as in a rule.
 
 | Record type | Fields | Comes from |
 |---|---|---|
@@ -393,4 +404,5 @@ Ruled by the maintainer 2026-12-20.
 3. Transformations read and checked, with nothing run.
    *Built 2026-12-22.*
 4. Application, with the trace. §5.4 is the acceptance test.
+   *Built 2026-12-23.*
 5. Data model to schema.

@@ -1,7 +1,7 @@
 # Status and next steps
 
-For a new session picking this project up. Last updated 2026-12-22, at the end of
-step 3 of the build order in [proposal.md §9](proposal.md#9-building-it).
+For a new session picking this project up. Last updated 2026-12-23, at the end of
+step 4 of the build order in [proposal.md §9](proposal.md#9-building-it).
 
 ## What the project is
 
@@ -12,7 +12,7 @@ transformation between them. The aim is to prototype the metamodel and language,
 to integrate with Vivace. Reusing Vivace's OCaml is worthwhile; if copying becomes a
 problem, the fallback is to look at standardising a shared library.
 
-First cases, in order: **domain model → data model** (in progress), then
+First cases, in order: **domain model → data model** (done), then
 **data model → schema**. Only one-way derivations for now.
 
 Read next: [proposal.md](proposal.md) (design, worked example, rulings, order) and
@@ -28,18 +28,22 @@ starting from it. There is no `main` branch yet.
 | 1. `.domain` with constraints (E1–E5); a `.model` checked against a metamodel | Built, tested |
 | 2. The two metamodels of §5; a `.domain` read as a model of `domain-model` | Built, tested |
 | 3. Transformation documents read and checked, nothing run | Built, tested |
-| 4. Application, with trace; §5.4 is the acceptance test | **Next** |
-| 5. Data model → schema (needs limited recursion, §7) | Not started |
+| 4. Application, with trace; §5.4 is the acceptance test | Built, tested |
+| 5. Data model → schema (needs limited recursion, §7) | **Next** |
 
-The CLI (`bin/main.ml`) has two commands:
+The CLI (`bin/main.ml`) has four commands:
 
 - `transform check FILE` – a `.domain` (checks the metamodel), a `.model`
   (checks it against the metamodel it names, its limits and constraints) or a
   `.transform` (checks it against both its metamodels; nothing is run).
 - `transform describe FILE.domain` – writes the domain as a model of `domain-model`,
-  the input the first transformation will match against.
+  the input the first transformation matches against.
+- `transform apply FILE.apply` – applies a transformation to an input with its choices
+  settled, and writes the output model or why there is none.
+- `transform same A B` – whether two models say the same, whatever they call their
+  things. The acceptance test uses it.
 
-Exit codes: 0 sound, 1 problems found, 2 unreadable or usage error.
+Exit codes: 0 sound, made or the same, 1 problems or differences found, 2 unreadable or usage error.
 
 ## Building and testing
 
@@ -62,8 +66,8 @@ opam switch create 5.3.0 5.3.0 -y
 opam install -y --switch=5.3.0 dune alcotest ocamlformat.0.30.0
 ```
 
-Tests are cram tests (`run.t` in `test/check.t`, `test/describe.t` and
-`test/transform.t`). Each step ends
+Tests are cram tests (`run.t` in `test/check.t`, `test/describe.t`,
+`test/transform.t` and `test/apply.t`). Each step ends
 with examples whose output is pinned, broken ones included. The describe test
 round-trips six domains (library, trip, website, both metamodels, and a test domain):
 describe, read the output back, check it.
@@ -81,11 +85,14 @@ describe, read the output back, check it.
 | `lib/document.ml` | The `.domain` reader |
 | `lib/model.ml` | The `.model` reader, printer, limit and constraint checks |
 | `lib/transformation.ml` | The `.transform` reader and its checks. Conditions are read against the input metamodel with the choices added as facts (`matching`) |
+| `lib/application.ml` | The `.apply` reader, defaults, the checks before a run, the run, and explanations |
+| `lib/same.ml` | Compares two models but for their labels |
 | `lib/describe.ml` | A metamodel as a model of `domain-model`; counts what it leaves out |
 | `lib/report.ml` | `check`, `describe`; finds a model's metamodel (beside the file first, then shipped) |
 | `metamodels/*.domain` | `domain-model` and `data-model`, embedded in the binary via `lib/dune` → `shipped.ml` |
 | `examples/library/library.domain` | Vivace's library domain: the input of the first case |
 | `examples/library/records-from-facts.transform` | The first transformation, §5.3 |
+| `examples/library/library-records.apply` | Its application to the library domain, §5.4 |
 | `examples/library/library-records.model` | Hand-written expected output of §5.4: **the acceptance test for step 4** |
 | `examples/vivace/` | Two more Vivace domains, used by the round-trip test |
 
@@ -105,6 +112,9 @@ Choices made while building, told to the maintainer as open to change:
 - Four changes to the notation of a transformation, tabled at the end of proposal
   §5.3: `only`, several `default:` lines, several `named:` lines, and `when:` under a
   fact in place of `unless`.
+- Choices in an application are plain facts, or grouped beneath a thing with `it`. The
+  sketch's short form (`record, named "loan"`) is not built.
+- The trace is the labels of the output, not a document of its own.
 - `some {x: kind}` is required under `then:`.
 - An ambiguous denial is refused; denied facts are refused in a model.
 - `called:` is accepted and ignored.
@@ -124,19 +134,12 @@ Opinion on guarantees, which Q1 asks the project to form: stated in
   it is evidence for the open question of sentence versus terse notation (Q5).
 - The first transformation cannot take a fact with `at most one` on both its slots: it
   is refused as a field and as a record. No example has one yet.
-- Its requirements are checked for sense but have not been run; step 4 will.
+- The labels of an output are as long as its input's, and step 5 will nest them again.
+- §5.5's bad choice is caught only after the run, as designed. A requirement that field
+  names differ would catch it before, but would repeat the rules that give names.
 - No CI.
 
 ## Next steps
-
-**Step 4 – application.** An `apply:` / `to:` / `choices:` document (§5.4).
-Before running: input constraints, choices settled, `requires:` (§6 row 2). Rules
-match only input and choices, so order does not matter and evaluation ends; a
-conflict is refused. Output a `.model` of `data-model` with a trace of which rule
-and input made each thing. Done when applying §5.4 to `library.domain` gives
-`library-records.model` (compare as models, not text), and §5.5's bad choice
-(two fields named `member` on `copy`) gives no output and an explanation that
-names the two facts and the choice that fixes it.
 
 **Step 5 – data model → schema.** Needs recursion along a relation the input
 metamodel declares free of circles (§7); also tests composition with step 4's output.

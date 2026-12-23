@@ -11,6 +11,7 @@ let section b heading lines =
 
 let at (line, m) = sprintf "%s [line %d]" m line
 let sorted l = List.stable_sort (fun (a, _) (b, _) -> compare a b) l
+let says = List.map (fun (f : Model.failure) -> f.says)
 
 let unread path (line, m) =
   (2, sprintf "%s cannot be read.\n  %s\n" path (at (line, m)))
@@ -38,7 +39,7 @@ let model (c : Document.checked) ((m : Model.t), problems) =
     (count (List.length m.facts) "fact" "facts");
   section b "Problems" (List.map at (sorted problems));
   let broken =
-    if problems <> [] then [] else Model.failures c.metamodel c.rules m
+    if problems <> [] then [] else says (Model.failures c.metamodel c.rules m)
   in
   section b "Does not hold" broken;
   Buffer.add_string b
@@ -99,6 +100,22 @@ let with_metamodel ~read_file ~exists path name f =
             path (Words.quoted name) beside
             (Words.and_list (List.map fst Shipped.all)) )
 
+(** A transformation, checked or not, with its two metamodels. *)
+let with_transformation ~read_file ~exists path f =
+  with_file read_file path (fun text ->
+      match Transformation.metamodels_named text with
+      | Error e -> unread path e
+      | Ok (from, to_) ->
+          let metamodel = with_metamodel ~read_file ~exists path in
+          metamodel from (fun from ->
+              metamodel to_ (fun to_ ->
+                  match
+                    Transformation.read ~from:from.metamodel ~to_:to_.metamodel
+                      text
+                  with
+                  | Error e -> unread path e
+                  | Ok c -> f c from to_)))
+
 let check ~read_file ~exists path =
   match Filename.extension path with
   | ".domain" ->
@@ -116,19 +133,10 @@ let check ~read_file ~exists path =
                   | Error e -> unread path e
                   | Ok r -> model c r))
   | ".transform" ->
-      with_file read_file path (fun text ->
-          match Transformation.metamodels_named text with
-          | Error e -> unread path e
-          | Ok (from, to_) ->
-              let metamodel = with_metamodel ~read_file ~exists path in
-              metamodel from (fun f ->
-                  metamodel to_ (fun t ->
-                      match
-                        Transformation.read ~from:f.metamodel ~to_:t.metamodel
-                          text
-                      with
-                      | Error e -> unread path e
-                      | Ok c -> transformation c)))
+      with_transformation ~read_file ~exists path (fun c _ _ ->
+          transformation c)
+  | ".apply" ->
+      (2, sprintf "%s is an application. Run `transform apply %s`.\n" path path)
   | _ ->
       ( 2,
         sprintf
@@ -164,5 +172,165 @@ let describe ~read_file path =
                 let b = Buffer.create 256 in
                 Printf.bprintf b "%s does not give a valid model of %s.\n" path
                   dm.metamodel.name;
-                section b "Does not hold" broken;
+                section b "Does not hold" (says broken);
                 (1, Buffer.contents b)))
+
+(** The input of an application: NAME.domain, described, when the transformation
+    is from `domain-model`; or NAME.model. It must be valid. *)
+let with_input ~read_file ~exists path name (from : Document.checked) f =
+  let beside ext = Filename.concat (Filename.dirname path) (name ^ ext) in
+  let domain = beside ".domain" and model_ = beside ".model" in
+  let of_domains = from.metamodel.name = "domain-model" in
+  let not_applied report =
+    sprintf "%s is not applied, because its input is not valid.\n\n%s" path
+      report
+  in
+  if of_domains && exists domain then
+    with_file read_file domain (fun text ->
+        match Document.read text with
+        | Error e -> unread domain e
+        | Ok c when c.problems <> [] -> (1, not_applied (snd (metamodel c)))
+        | Ok c -> (
+            let m = Describe.model ~domain_model:from.metamodel c in
+            match Model.failures from.metamodel from.rules m with
+            | [] -> f m
+            | _ -> (1, not_applied (snd (model from (m, []))))))
+  else if exists model_ then
+    with_file read_file model_ (fun text ->
+        match Model.metamodel_named text with
+        | Error e -> unread model_ e
+        | Ok of_ when not (Words.same of_ from.metamodel.name) ->
+            ( 1,
+              sprintf
+                "%s is not applied: %s is a model of %s, and the \
+                 transformation is from %s.\n"
+                path model_ of_ from.metamodel.name )
+        | Ok _ -> (
+            match Model.read from.metamodel text with
+            | Error e -> unread model_ e
+            | Ok ((m, problems) as r) ->
+                if
+                  problems <> []
+                  || Model.failures from.metamodel from.rules m <> []
+                then (1, not_applied (snd (model from r)))
+                else f m))
+  else
+    ( 2,
+      sprintf "%s applies to %s, and there is no file %s.\n" path
+        (Words.quoted name)
+        (if of_domains then domain ^ " or " ^ model_ else model_) )
+
+let apply ~read_file ~exists path =
+  if Filename.extension path <> ".apply" then
+    (2, sprintf "%s is not an application (NAME.apply).\n" path)
+  else
+    with_file read_file path (fun text ->
+        match Application.names text with
+        | Error e -> unread path e
+        | Ok (name, input) -> (
+            let beside n =
+              Filename.concat (Filename.dirname path) (n ^ ".transform")
+            in
+            let hyphened =
+              String.map (fun c -> if c = ' ' then '-' else c) name
+            in
+            match List.find_opt exists [ beside name; beside hyphened ] with
+            | None ->
+                ( 2,
+                  sprintf "%s applies %s, and there is no file %s.\n" path
+                    (Words.quoted name) (beside hyphened) )
+            | Some file ->
+                with_transformation ~read_file ~exists file (fun c from to_ ->
+                    if c.problems <> [] then
+                      ( 1,
+                        sprintf
+                          "%s is not applied, because its transformation is \
+                           not sound.\n\n\
+                           %s"
+                          path
+                          (snd (transformation c)) )
+                    else
+                      let t = c.transformation in
+                      with_input ~read_file ~exists path input from (fun m ->
+                          match Application.apply t ~to_ m text with
+                          | Error e -> unread path e
+                          | Ok (Made (out, settled)) ->
+                              (0, Application.print t out settled)
+                          | Ok (Refused (sections, last)) ->
+                              let b = Buffer.create 256 in
+                              Printf.bprintf b "%s applied to %s\n" t.name
+                                m.name;
+                              List.iter (fun (h, l) -> section b h l) sections;
+                              Printf.bprintf b "\n%s\n" last;
+                              (1, Buffer.contents b)))))
+
+(** Whether two models say the same, whatever they call their things. *)
+let same ~read_file ~exists a b =
+  let load path f =
+    with_file read_file path (fun text ->
+        match Model.metamodel_named text with
+        | Error e -> unread path e
+        | Ok name ->
+            with_metamodel ~read_file ~exists path name (fun c ->
+                match Model.read c.metamodel text with
+                | Error e -> unread path e
+                | Ok (_, _ :: _) ->
+                    ( 2,
+                      sprintf "%s has problems. Run `transform check %s`.\n"
+                        path path )
+                | Ok (m, []) -> f c m))
+  in
+  load a (fun c x ->
+      load b (fun c' y ->
+          if c.metamodel <> c'.metamodel then
+            ( 1,
+              sprintf "They are models of different metamodels: %s and %s.\n"
+                x.of_ y.of_ )
+          else
+            match Same.compare_models c.metamodel x y with
+            | Same.Same ->
+                (0, "The same, but for what things are called here.\n")
+            | No_pairing things ->
+                ( 1,
+                  sprintf
+                    "Not the same. Each thing has its like in the other, but \
+                     no way to pair these makes the facts agree: %s.\n"
+                    (Words.and_list
+                       (List.map
+                          (fun (t : Model.thing) -> Words.quoted t.label)
+                          things)) )
+            | Facts_differ ->
+                ( 1,
+                  "Not the same: their facts differ, though not of any thing.\n"
+                )
+            | Unmatched (xs, ys) ->
+                let b' = Buffer.create 256 in
+                Buffer.add_string b' "Not the same.\n";
+                let show path (m : Model.t) things =
+                  section b'
+                    (sprintf "In %s, with no equal in the other" path)
+                    (List.map
+                       (fun (t : Model.thing) ->
+                         let facts =
+                           List.filter_map
+                             (fun (i, args) ->
+                               let f = List.nth c.metamodel.forms i in
+                               if
+                                 List.exists2
+                                   (fun (s : Metamodel.slot) v ->
+                                     s.kind = t.kind && v = t.label)
+                                   f.slots args
+                               then Some (Phrase.render f.yes args)
+                               else None)
+                             m.facts
+                         in
+                         sprintf "The %s %s%s%s" t.kind (Words.quoted t.label)
+                           (if t.name = t.label then ""
+                            else sprintf ", named %s" (Words.quoted t.name))
+                           (if facts = [] then "."
+                            else ": " ^ String.concat "; " facts ^ "."))
+                       things)
+                in
+                show a x xs;
+                show b y ys;
+                (1, Buffer.contents b')))

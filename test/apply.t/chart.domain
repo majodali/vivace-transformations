@@ -1,0 +1,11 @@
+domain: chart
+kinds: box, note
+facts:
+  {box} is {number} wide
+    about: Its width.
+    at most one {number}
+  {note} is on {box}
+    about: Where it is written.
+    exactly one {box}
+  {note} says {text}
+    about: Its words.

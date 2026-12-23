@@ -10,9 +10,12 @@ metamodel: the file `NAME.domain` beside it, or else one that the tool carries
 |---|---|
 | `transform check FILE` | Says what is wrong with a metamodel, a model or a transformation |
 | `transform describe NAME.domain` | Writes a metamodel as a model of `domain-model` |
+| `transform apply NAME.apply` | Applies a transformation, and writes the model it makes |
+| `transform same A.model B.model` | Says whether two models are the same but for the labels of their things |
 
-The exit code is 0 when the document is sound, 1 when it has problems and 2 when it
-cannot be read.
+The exit code is 0 when the document is sound, the model is made or the two are the
+same; 1 when there are problems or differences; and 2 when something cannot
+be read.
 
 ## A metamodel
 
@@ -112,8 +115,8 @@ line of the output counts those that were left out, except the order.
 
 ## A transformation
 
-It is read and checked against both metamodels. It cannot be applied yet. The whole
-of the first one is in
+It is read and checked against both metamodels before it is applied. The whole of
+the first one is in
 [`records-from-facts.transform`](../examples/library/records-from-facts.transform).
 
 | Line | Meaning |
@@ -171,3 +174,42 @@ A fact under `so that:` is one of the output metamodel's and speaks of `it`, the
 thing made. Its other slots hold what a rule makes, a value as written, a value
 found by a condition, or `the name of {k}` for a text. What no rule says is not so,
 so a denial is refused.
+
+## Applying a transformation
+
+    apply: records from facts
+    to: library
+
+    choices:
+      {copy} is on the shelf is given the name "on the shelf"
+
+      {copy} is lent to {member}:
+        it is kept as record
+        it is given the name "loan"
+
+| Line | Meaning |
+|---|---|
+| `apply: NAME` | The transformation: `NAME.transform` beside this file, with hyphens for the spaces if need be. Required |
+| `to: NAME` | The input, beside this file: `NAME.model`. For a transformation from `domain-model`, `NAME.domain` if there is one, described. Required |
+| `about: ...` | What it is for |
+| `choices:` | The choices, as facts, one to a line. Beneath a thing of the input, `it` stands for that thing |
+
+What is stated wins over a default. Then, in this order, and stopping at the first
+that fails:
+
+1. The transformation is sound, and the input is valid.
+2. The choices keep their limits: an `exactly one` with neither a statement nor a
+   default is still to be made.
+3. The requirements hold.
+4. The rules run. A rule that speaks of a thing that was not made, or gives a thing
+   two names or none, is a failure.
+5. What was made is a valid model of the output metamodel. Two rules that give two
+   values where one is allowed fail here.
+
+On a failure there is no output, only what is wrong. For the last two there are also
+the choices that the things concerned rest on, and those left open.
+
+Otherwise the output is a `.model`. It opens with a comment that lists the choices.
+**The label of each thing is its trace**: the first line of the rule that made it,
+with the things of the input in its slots, as `the part for copy of {copy} is lent to
+{member}`.

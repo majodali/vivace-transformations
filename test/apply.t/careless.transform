@@ -1,0 +1,16 @@
+transformation: careless
+from: garden
+to: chart
+rules:
+  the box of {b: bed}: a box
+  the note of {c: crop}: a note
+    when: {c} is sown in {b: bed}
+    named: the name of {b}
+    so that:
+      it is on the box of {b}
+  the width of {b: bed}: a note
+    when: {b} is {n: number} metres long
+    named: "width"
+      when: {n} is more than 100
+    so that:
+      it is on the box of {b}

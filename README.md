@@ -12,8 +12,7 @@ spinoff of [Vivace](https://github.com/majodali/vivace) and reuses some of its O
 | `examples/library/` | The first transformation, its input (Vivace's library domain) and the output expected of it |
 
 Built so far: metamodels with constraints, models checked against them, a `.domain`
-document read as a model itself, and transformations read and checked.
-Applying a transformation is not built yet.
+document read as a model itself, and transformations read, checked and applied.
 
 ## Build
 
@@ -23,7 +22,7 @@ Requires OCaml 5.3 and dune. With an opam switch named 5.3.0:
 eval $(opam env --switch=5.3.0 --set-switch)
 dune build
 dune test
-dune exec transform -- check examples/library/library-records.model
+dune exec transform -- apply examples/library/library-records.apply
 ```
 
 ## License

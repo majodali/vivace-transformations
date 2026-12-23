@@ -27,6 +27,10 @@ choices:
     about: No such kind.
   {kind} is dropped
     defalt: no
+  {fact form} has {number} parts of {text}
+    about: A default for each number.
+    at most one {text}
+    default: "none"
 
 rules:
   the record of {k: kind}: a record type

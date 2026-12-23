@@ -1,0 +1,12 @@
+domain: garden
+kinds: bed, crop
+facts:
+  {crop} is sown in {bed}
+    about: Seed is in the ground.
+  {bed} is {number} metres long
+    about: Its length.
+    at most one {number}
+must hold:
+  every crop is sown
+    for each: {c: crop}
+    then: {c} is sown in some {bed}

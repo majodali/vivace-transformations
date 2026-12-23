@@ -1,0 +1,16 @@
+# The first transformation applied to Vivace's library domain (docs/proposal.md, 5.4).
+# It makes the model that library-records.model has, written there by hand.
+
+apply: records from facts
+to: library
+
+choices:
+  {copy} is on the shelf is given the name "on the shelf"
+
+  {copy} is lent to {member}:
+    it is kept as record
+    it is given the name "loan"
+
+  {member} has a hold on {title} is given the name "hold"
+  {copy} is set aside for {member} is given the name "set aside for"
+  {member} has been reminded that {copy} is waiting is given the name "reminder"

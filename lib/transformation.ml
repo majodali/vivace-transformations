@@ -547,6 +547,15 @@ let read ~(from : Metamodel.t) ~(to_ : Metamodel.t) text :
               in
               match (defaults, limited) with
               | [], _ -> []
+              | d :: _, [ (_, at) ]
+                when List.exists
+                       (fun (i, (s : Metamodel.slot)) ->
+                         i <> at && Metamodel.is_value base s.kind)
+                       (List.mapi (fun i s -> (i, s)) form.slots) ->
+                  problem d.line
+                    "`default:` is worked out for each thing in the other \
+                     slots, and one of them holds a value.";
+                  []
               | _, [ (_, at) ] ->
                   ignore
                     (List.fold_left

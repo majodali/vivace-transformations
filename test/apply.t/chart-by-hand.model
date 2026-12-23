@@ -1,0 +1,18 @@
+model: by hand
+metamodel: chart
+boxs: n named "North", s named "South"
+notes:
+  1 named "SOWN"
+  2 named "SOWN"
+  3 named "SOWN"
+facts:
+  3 is on n
+  3 says "Garlic"
+  3 says "!"
+  1 is on s
+  1 says "Peas"
+  1 says "!"
+  2 is on n
+  2 says "Peas"
+  2 says "!"
+  n is 4.5 wide

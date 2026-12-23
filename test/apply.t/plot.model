@@ -1,0 +1,9 @@
+model: plot
+metamodel: garden
+beds: North, South
+crops: Garlic, Peas
+facts:
+  Garlic is sown in North
+  Peas is sown in North
+  Peas is sown in South
+  North is 4.50 metres long
