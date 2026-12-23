@@ -1,0 +1,5 @@
+# Two names that are one in camelCase.
+apply: graphql from records
+to: shelf
+choices:
+  book is listed as "books"

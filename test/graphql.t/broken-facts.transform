@@ -1,0 +1,24 @@
+transformation: faults in what is defined
+from: data-model
+to: graphql-schema
+choices:
+  {f: field} is hidden
+    about: Left out of the schema.
+defines:
+  {f: field} is hidden
+    about: The same as a choice.
+    when: {f} holds text
+  {f: field} may be missing
+    about: The same as a fact of the input.
+    when: {f} holds text
+  {f: field} is of {number} letters
+    about: A value in a slot.
+    when: {f} holds text
+  {f: field} goes with {r: record type}
+    about: With a limit.
+    at most one {r}
+    when: {f} is in {r}
+  {f: field} is nothing much
+    about: It does not say when.
+rules:
+  the type of {r: record type}: an object type

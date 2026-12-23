@@ -11,6 +11,10 @@ and default = { line : int; value : string; whens : Condition.t list }
 (** The value of the choice's limited slot. The first default whose conditions
     hold is taken. *)
 
+type definition = { fact : Metamodel.form; follows : Condition.t list }
+(** A fact that holds when its conditions do. They use the input, the choices
+    and the definitions before it. *)
+
 (** What fills a slot of a statement about the output. *)
 type term =
   | It  (** the thing the rule makes *)
@@ -20,7 +24,12 @@ type term =
   | Held of string  (** a value found by a condition *)
   | Name_of of string * string  (** a name and its kind *)
 
-type naming = { line : int; name : term; whens : Condition.t list }
+type naming = {
+  line : int;
+  name : term;
+  style : Style.t option;
+  whens : Condition.t list;
+}
 
 type statement = {
   line : int;
@@ -48,8 +57,10 @@ type t = {
   from : Metamodel.t;
   to_ : Metamodel.t;
   matching : Metamodel.t;
-      (** what conditions are read against: [from], then the choices *)
+      (** what conditions are read against: [from], then the choices, then the
+          definitions *)
   choices : choice list;
+  defines : definition list;
   requires : Rule.t list;
   rules : rule list;
 }
@@ -364,7 +375,8 @@ let read_name (from : Metamodel.t) scope text : (term, string) result =
   | None, None ->
       Error
         "This is not a name. A name is a text in double quotes, `the name of \
-         {k}`, or a text found under `when:`, as {n}."
+         {k}`, or a text found under `when:`, as {n}. The last two can end \
+         with a style: `in camelCase`, `in PascalCase` or `in snake_case`."
 
 (** {1 The document} *)
 
@@ -410,7 +422,7 @@ let read ~(from : Metamodel.t) ~(to_ : Metamodel.t) text :
       in
       let name = ref None and about = ref None in
       let from_ = ref None and to_name = ref None in
-      let values = ref [] and choices = ref [] in
+      let values = ref [] and choices = ref [] and defines = ref [] in
       let requires = ref [] and rules = ref [] in
       List.iter
         (fun (n : Source.node) ->
@@ -430,9 +442,12 @@ let read ~(from : Metamodel.t) ~(to_ : Metamodel.t) text :
           | Some ("values", "") ->
               List.iter (Document.read_value ~problem values) n.children
           | Some ("choices", "") -> choices := !choices @ n.children
+          | Some ("defines", "") -> defines := !defines @ n.children
           | Some ("requires", "") -> requires := !requires @ n.children
           | Some ("rules", "") -> rules := !rules @ n.children
-          | Some ((("values" | "choices" | "requires" | "rules") as k), _) ->
+          | Some
+              ( (("values" | "choices" | "defines" | "requires" | "rules") as k),
+                _ ) ->
               problem n.line
                 (sprintf "Each goes on its own line, indented under `%s:`." k)
           | _ ->
@@ -440,7 +455,7 @@ let read ~(from : Metamodel.t) ~(to_ : Metamodel.t) text :
                 (sprintf
                    "I don't understand %s at the top of a transformation. The \
                     top can hold: `transformation:`, `about:`, `from:`, `to:`, \
-                    `values:`, `choices:`, `requires:`, `rules:`."
+                    `values:`, `choices:`, `defines:`, `requires:`, `rules:`."
                    (quoted n.text)))
         nodes;
       if !name = None then
@@ -574,12 +589,94 @@ let read ~(from : Metamodel.t) ~(to_ : Metamodel.t) text :
             Some { form; defaults = read_defaults () }
       in
       let choices = List.filter_map choice !choices in
-      let matching =
+      let chosen =
         {
           base with
           forms = from.forms @ List.map (fun (c : choice) -> c.form) choices;
         }
       in
+
+      (* Definitions: every fact, then the conditions of each. *)
+      let is_when (c : Source.node) =
+        match Words.key c.text with Some ("when", _) -> true | _ -> false
+      in
+      let read_fact =
+        Document.form_reader ~what:"definition" ~also:", `when:`" base ~problem
+          ~suggest
+      in
+      let define (n : Source.node) =
+        let whens, others = List.partition is_when n.children in
+        let before = List.length !problems in
+        match read_fact { n with children = others } with
+        | None -> None
+        | Some fact ->
+            if List.exists (fun f -> shape f = shape fact) chosen.forms then
+              problem n.line
+                (sprintf
+                   "%s reads the same as a fact of %s or a choice. Reword it."
+                   (quoted n.text) from.name);
+            if fact.limits <> [] then
+              problem n.line
+                "A definition has no limit: it holds when its conditions do. \
+                 Put what must be so under `requires:`.";
+            List.iteri
+              (fun i (s : Metamodel.slot) ->
+                if Metamodel.is_value base s.kind then
+                  problem n.line
+                    (sprintf
+                       "{%s} is a kind of value. A definition is worked out \
+                        for each thing of the input, or each few of them."
+                       s.var);
+                if
+                  List.exists
+                    (fun (o : Metamodel.slot) -> Words.same o.var s.var)
+                    (List.filteri (fun j _ -> j < i) fact.slots)
+                then problem n.line (Condition.clash s.var))
+              fact.slots;
+            if whens = [] then
+              problem n.line
+                (sprintf "%s does not say when it holds. Add `when:`."
+                   (quoted n.text));
+            if List.length !problems > before then None else Some (fact, whens)
+      in
+      let chosen_ok = !problems = [] in
+      let facts = if chosen_ok then List.filter_map define !defines else [] in
+      let defined_ok = !problems = [] in
+      let upto i =
+        {
+          chosen with
+          forms =
+            chosen.forms @ List.filteri (fun j _ -> j < i) (List.map fst facts);
+        }
+      in
+      let matching = upto (List.length facts) in
+      let follows i ((fact : Metamodel.form), whens) =
+        let scope =
+          List.map (fun (s : Metamodel.slot) -> (s.var, s.kind)) fact.slots
+        in
+        (* What only the whole list of definitions can read comes too early. *)
+        let early scope (c : Source.node) =
+          match Words.key c.text with
+          | Some (_, v) ->
+              Result.is_error (Condition.read (upto i) When scope c.line v)
+              && Result.is_ok (Condition.read matching When scope c.line v)
+          | None -> false
+        in
+        let follows, _ =
+          List.fold_left
+            (fun (ws, scope) c ->
+              if early scope c then (
+                problem c.line
+                  "A definition uses only those above it, and not itself.";
+                (ws, scope))
+              else
+                let w, scope = conditions (upto i) scope [ c ] in
+                (ws @ w, scope))
+            ([], scope) whens
+        in
+        { fact; follows }
+      in
+      let definitions = if defined_ok then List.mapi follows facts else [] in
 
       (* The rest speaks of the choices. If they could not be read, every line
          that does would be a problem too, so it waits. *)
@@ -590,7 +687,9 @@ let read ~(from : Metamodel.t) ~(to_ : Metamodel.t) text :
             problem n.line
               "This and what follows were not read, because of the problems \
                above.")
-          (match !requires @ !rules with n :: _ -> Some n | [] -> None);
+          (match (if chosen_ok then [] else !defines) @ !requires @ !rules with
+          | n :: _ -> Some n
+          | [] -> None);
 
       let twice what (ns : Source.node list) =
         List.iteri
@@ -694,9 +793,10 @@ let read ~(from : Metamodel.t) ~(to_ : Metamodel.t) text :
                 if !always then unreachable c.line "named";
                 if c.children = [] then always := true;
                 let whens, scope = conditions matching !scope c.children in
-                match read_name from scope (Phrase.normalise v) with
+                let text, style = Style.cut (Phrase.normalise v) in
+                match read_name from scope text with
                 | Ok name ->
-                    named := !named @ [ { line = c.line; name; whens } ]
+                    named := !named @ [ { line = c.line; name; style; whens } ]
                 | Error e -> problem c.line (sprintf "In `named: %s`: %s" v e))
             | Some ("so that", "") ->
                 later := true;
@@ -778,6 +878,7 @@ let read ~(from : Metamodel.t) ~(to_ : Metamodel.t) text :
               to_;
               matching;
               choices;
+              defines = definitions;
               requires;
               rules;
             };

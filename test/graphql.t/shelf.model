@@ -1,0 +1,20 @@
+model: shelf
+metamodel: data-model
+record types: book, page
+fields:
+  book / title named "main title"
+  book / title again named "mainTitle"
+  page / number named "number"
+  page / book named "book"
+facts:
+  book / title is in book
+  book / title holds text
+  book / title identifies its record
+  book / title again is in book
+  book / title again holds text
+  page / number is in page
+  page / number holds number
+  page / number identifies its record
+  page / book is in page
+  page / book points to book
+  page / book identifies its record

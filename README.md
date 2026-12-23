@@ -8,8 +8,8 @@ spinoff of [Vivace](https://github.com/majodali/vivace) and reuses some of its O
 | [docs/proposal.md](docs/proposal.md) | The design, the rulings and the order of work |
 | [docs/reference.md](docs/reference.md) | The notation that is built |
 | [docs/status.md](docs/status.md) | Where the work stands and what comes next |
-| `metamodels/` | The two metamodels of the first case, carried in the tool |
-| `examples/library/` | The first transformation, its input (Vivace's library domain) and the output expected of it |
+| `metamodels/` | The metamodels of the worked cases, carried in the tool |
+| `examples/library/` | Two transformations, from Vivace's library domain to a data model and on to a GraphQL schema, with the output expected of each |
 
 Built so far: metamodels with constraints, models checked against them, a `.domain`
 document read as a model itself, and transformations read, checked and applied.

@@ -197,6 +197,21 @@ let defaults (t : Transformation.t) (input : Model.t) stated : settled list =
 let sentence (t : Transformation.t) (i, args) =
   Phrase.render (List.nth t.matching.forms i : Metamodel.form).yes args
 
+(** The input and the choices with the defined facts that hold. *)
+let define (t : Transformation.t) (chosen : Model.t) =
+  let first = List.length t.from.forms + List.length t.choices in
+  List.fold_left
+    (fun (i, facts) (d : Transformation.definition) ->
+      let s = Model.store { chosen with facts } in
+      let rows =
+        fill s d.fact.slots
+        |> List.filter (fun e -> Condition.solve_all s e d.follows <> [])
+        |> List.map (fun e -> (first + i, List.map snd e))
+      in
+      (i + 1, facts @ rows))
+    (0, chosen.facts) t.defines
+  |> fun (_, facts) -> { chosen with facts }
+
 (** {1 Running the rules} *)
 
 type made = {
@@ -219,28 +234,43 @@ let rests_on (t : Transformation.t) settled (m : made) =
         (fun (s : Transformation.statement) -> s.whens)
         m.rule.says
   in
+  let choices = List.length t.choices in
+  let rec asks envs (c : Condition.t) =
+    match c.body with
+    | (Fact (i, args) | No_fact (i, args) | Only (i, _, args))
+      when i >= first + choices ->
+        (* A defined fact rests on what its own conditions ask about. *)
+        let d = List.nth t.defines (i - first - choices) in
+        let inside env =
+          List.map2
+            (fun (s : Metamodel.slot) a ->
+              match a with
+              | Condition.Ref v | Bind v ->
+                  Option.map (fun x -> (s.var, x)) (List.assoc_opt v env)
+              | _ -> None)
+            d.fact.slots args
+          |> List.filter_map Fun.id
+        in
+        List.concat_map (asks (List.map inside envs)) d.follows
+    | (Fact (i, args) | No_fact (i, args) | Only (i, _, args)) when i >= first
+      ->
+        let form = List.nth t.matching.forms i in
+        List.map
+          (fun env ->
+            ( i,
+              List.map2
+                (fun (s : Metamodel.slot) a ->
+                  match a with
+                  | (Condition.Ref v | Bind v)
+                    when not (Metamodel.is_value t.matching s.kind) ->
+                      List.assoc_opt v env
+                  | _ -> None)
+                form.slots args ))
+          envs
+    | _ -> []
+  in
   let asked =
-    List.concat_map
-      (fun (c : Condition.t) ->
-        match c.body with
-        | (Fact (i, args) | No_fact (i, args) | Only (i, _, args))
-          when i >= first ->
-            let form = List.nth t.matching.forms i in
-            List.map
-              (fun env ->
-                ( i,
-                  List.map2
-                    (fun (s : Metamodel.slot) a ->
-                      match a with
-                      | (Condition.Ref v | Bind v)
-                        when not (Metamodel.is_value t.matching s.kind) ->
-                          List.assoc_opt v env
-                      | _ -> None)
-                    form.slots args ))
-              m.envs
-        | _ -> [])
-      conditions
-    |> List.sort_uniq compare
+    List.concat_map (asks m.envs) conditions |> List.sort_uniq compare
   in
   let found, still_open =
     List.partition_map
@@ -285,11 +315,9 @@ let rests_on (t : Transformation.t) settled (m : made) =
   if parts = [] then None
   else Some (sprintf "%s: %s" (quoted m.label) (String.concat " " parts))
 
-let run (t : Transformation.t) (to_ : Document.checked) (input : Model.t)
-    settled : result_ =
-  let all =
-    { input with facts = input.facts @ List.map (fun c -> c.row) settled }
-  in
+(** [all] is the input with the choices and the defined facts. *)
+let run (t : Transformation.t) (to_ : Document.checked) (all : Model.t) settled
+    : result_ =
   let s = Model.store all in
   let problems = ref [] in
   let problem about line m =
@@ -333,13 +361,30 @@ let run (t : Transformation.t) (to_ : Document.checked) (input : Model.t)
                  (fun (n : Transformation.naming) ->
                    match Condition.solve_all s env n.whens with
                    | [] -> None
-                   | envs -> Some (List.map (text n.name) envs))
+                   | envs ->
+                       Some
+                         (List.map
+                            (fun env ->
+                              let name = unquote (text n.name env) in
+                              match n.style with
+                              | None -> name
+                              | Some style -> (
+                                  match Style.apply style name with
+                                  | "" ->
+                                      problem [ m ] n.line
+                                        (sprintf
+                                           "The name %s has no letter or digit \
+                                            to make a name of."
+                                           (quoted name));
+                                      name
+                                  | name -> name))
+                            envs))
                  m.rule.named))
           m.envs
         |> distinct
       in
       match names with
-      | [ n ] -> unquote n
+      | [ n ] -> n
       | [] ->
           problem [ m ] m.rule.line
             (sprintf "%s has no name: no `named:` line of its rule applies."
@@ -348,7 +393,8 @@ let run (t : Transformation.t) (to_ : Document.checked) (input : Model.t)
       | ns ->
           problem [ m ] m.rule.line
             (sprintf "%s is given %d names: %s. Neither is preferred."
-               (quoted m.label) (List.length ns) (Words.and_list ns));
+               (quoted m.label) (List.length ns)
+               (Words.and_list (List.map quoted ns)));
           m.label
   in
   let things =
@@ -448,7 +494,7 @@ let run (t : Transformation.t) (to_ : Document.checked) (input : Model.t)
       (List.map snd !problems)
   else
     let out =
-      Model.{ name = input.name; of_ = t.to_.name; about = ""; things; facts }
+      Model.{ name = all.name; of_ = t.to_.name; about = ""; things; facts }
     in
     match Model.failures to_.metamodel to_.rules out with
     | [] -> Made (out, settled)
@@ -486,9 +532,10 @@ let apply (t : Transformation.t) ~(to_ : Document.checked) (input : Model.t)
         match Model.limit_failures t.matching all with
         | _ :: _ as broken -> refused "Choices to settle" (says broken)
         | [] -> (
+            let all = define t all in
             match Model.rule_failures t.requires all with
             | _ :: _ as broken -> refused "Requirements not met" (says broken)
-            | [] -> Ok (run t to_ input settled)))
+            | [] -> Ok (run t to_ all settled)))
 
 (** The output as a document. Comments say what it was made from. *)
 let print (t : Transformation.t) (m : Model.t) settled =

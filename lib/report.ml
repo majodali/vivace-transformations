@@ -55,9 +55,12 @@ let model (c : Document.checked) ((m : Model.t), problems) =
 let transformation (c : Transformation.checked) =
   let t = c.transformation in
   let b = Buffer.create 256 in
-  Printf.bprintf b "%s (a transformation from %s to %s): %s, %s, %s\n" t.name
+  Printf.bprintf b "%s (a transformation from %s to %s): %s, %s%s, %s\n" t.name
     t.from.name t.to_.name
     (count (List.length t.choices) "choice" "choices")
+    (match t.defines with
+    | [] -> ""
+    | ds -> count (List.length ds) "definition" "definitions" ^ ", ")
     (count (List.length t.requires) "requirement" "requirements")
     (count (List.length t.rules) "rule" "rules");
   section b "Problems" (List.map at (sorted c.problems));

@@ -15,7 +15,7 @@ Faults outside the rules. What speaks of the choices waits until they can be rea
   Problems (16)
     - A transformation starts with its name: `transformation: NAME`. [line 1]
     - "slot" names a kind of value here, and is a kind of domain-model already. Rename it. [line 1]
-    - I don't understand "form: domain-model" at the top of a transformation. The top can hold: `transformation:`, `about:`, `from:`, `to:`, `values:`, `choices:`, `requires:`, `rules:`. [line 4]
+    - I don't understand "form: domain-model" at the top of a transformation. The top can hold: `transformation:`, `about:`, `from:`, `to:`, `values:`, `choices:`, `defines:`, `requires:`, `rules:`. [line 4]
     - "table" is not a shape. It is one of: field, record. [line 14]
     - This is never reached: the `default:` before it has no `when:`, so it always holds. [line 15]
     - "{fact form} is kept as record" is not a fact of domain-model or a comparison. [line 16]
@@ -92,7 +92,7 @@ Faults in what rules say.
     - In "the name field of {k} may be missing": A rule speaks of what it makes. Say this of "it", or move the line to the rule that makes the thing it speaks of. [line 29]
     - In "it sits in the record of {k}": This is not a fact of data-model. Closest: `{field} is in {record type}`; `{field} identifies its record`. [line 30]
     - In "it is in it": "it", a field, stands where the fact has a record type. [line 31]
-    - In `named: the name given to {f}`: This is not a name. A name is a text in double quotes, `the name of {k}`, or a text found under `when:`, as {n}. [line 33]
+    - In `named: the name given to {f}`: This is not a name. A name is a text in double quotes, `the name of {k}`, or a text found under `when:`, as {n}. The last two can end with a style: `in camelCase`, `in PascalCase` or `in snake_case`. [line 33]
     - Each fact goes on its own line, indented under `so that:`. [line 34]
     - `when:` comes before `named:` and `so that:`, so that they can use its names. [line 35]
     - I don't understand "colour: blue" in a rule. It can have `about:`, `when:`, `named:` and `so that:`. [line 36]
@@ -110,7 +110,7 @@ Faults in what rules say.
 A metamodel that is not there, or not named.
 
   $ transform check nowhere.transform
-  nowhere.transform names the metamodel "nowhere", and there is none: no file ./nowhere.domain, and the tool carries only domain-model and data-model.
+  nowhere.transform names the metamodel "nowhere", and there is none: no file ./nowhere.domain, and the tool carries only domain-model, data-model and graphql-schema.
   [2]
   $ transform check no-to.transform
   no-to.transform cannot be read.

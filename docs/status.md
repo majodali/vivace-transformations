@@ -1,7 +1,7 @@
 # Status and next steps
 
 For a new session picking this project up. Last updated 2026-12-23, at the end of
-step 4 of the build order in [proposal.md §9](proposal.md#9-building-it).
+step 5 of the build order in [proposal.md §9](proposal.md#9-building-it).
 
 ## What the project is
 
@@ -13,7 +13,7 @@ to integrate with Vivace. Reusing Vivace's OCaml is worthwhile; if copying becom
 problem, the fallback is to look at standardising a shared library.
 
 First cases, in order: **domain model → data model** (done), then
-**data model → schema**. Only one-way derivations for now.
+**data model → GraphQL schema → text** (the schema is done, the text is next). Only one-way derivations for now.
 
 Read next: [proposal.md](proposal.md) (design, worked example, rulings, order) and
 [reference.md](reference.md) (the notation that is built).
@@ -29,7 +29,9 @@ starting from it. There is no `main` branch yet.
 | 2. The two metamodels of §5; a `.domain` read as a model of `domain-model` | Built, tested |
 | 3. Transformation documents read and checked, nothing run | Built, tested |
 | 4. Application, with trace; §5.4 is the acceptance test | Built, tested |
-| 5. Data model → schema (needs limited recursion, §7) | **Next** |
+| 5. Definitions, name styles, data model → GraphQL | Built, tested |
+| 6. A grammar, and models printed with it (§7.6) | **Next** |
+| 7. Text parsed with the same grammar | Not started |
 
 The CLI (`bin/main.ml`) has four commands:
 
@@ -67,7 +69,7 @@ opam install -y --switch=5.3.0 dune alcotest ocamlformat.0.30.0
 ```
 
 Tests are cram tests (`run.t` in `test/check.t`, `test/describe.t`,
-`test/transform.t` and `test/apply.t`). Each step ends
+`test/transform.t`, `test/apply.t` and `test/graphql.t`). Each step ends
 with examples whose output is pinned, broken ones included. The describe test
 round-trips six domains (library, trip, website, both metamodels, and a test domain):
 describe, read the output back, check it.
@@ -86,14 +88,16 @@ describe, read the output back, check it.
 | `lib/model.ml` | The `.model` reader, printer, limit and constraint checks |
 | `lib/transformation.ml` | The `.transform` reader and its checks. Conditions are read against the input metamodel with the choices added as facts (`matching`) |
 | `lib/application.ml` | The `.apply` reader, defaults, the checks before a run, the run, and explanations |
+| `lib/style.ml` | Names in camelCase, PascalCase and snake_case |
 | `lib/same.ml` | Compares two models but for their labels |
 | `lib/describe.ml` | A metamodel as a model of `domain-model`; counts what it leaves out |
 | `lib/report.ml` | `check`, `describe`; finds a model's metamodel (beside the file first, then shipped) |
-| `metamodels/*.domain` | `domain-model` and `data-model`, embedded in the binary via `lib/dune` → `shipped.ml` |
+| `metamodels/*.domain` | `domain-model`, `data-model` and `graphql-schema`, embedded in the binary via `lib/dune` → `shipped.ml` |
 | `examples/library/library.domain` | Vivace's library domain: the input of the first case |
 | `examples/library/records-from-facts.transform` | The first transformation, §5.3 |
 | `examples/library/library-records.apply` | Its application to the library domain, §5.4 |
 | `examples/library/library-records.model` | Hand-written expected output of §5.4: **the acceptance test for step 4** |
+| `examples/library/graphql-from-records.transform`, `library-graphql.apply`, `library-graphql.model` | The second transformation, its application, and its expected output, §7.4 and §7.5 |
 | `examples/vivace/` | Two more Vivace domains, used by the round-trip test |
 
 ## Decisions already made
@@ -134,19 +138,34 @@ Opinion on guarantees, which Q1 asks the project to form: stated in
   it is evidence for the open question of sentence versus terse notation (Q5).
 - The first transformation cannot take a fact with `at most one` on both its slots: it
   is refused as a field and as a record. No example has one yet.
-- The labels of an output are as long as its input's, and step 5 will nest them again.
+- The labels of an output are as long as its input's, and a second transformation nests
+  them: `the other end of the pointer of {copy} is a copy of {title}`. Q12 allows for
+  short labels given in a rule, if this hurts.
 - §5.5's bad choice is caught only after the run, as designed. A requirement that field
   names differ would catch it before, but would repeat the rules that give names.
 - No CI.
 
 ## Next steps
 
-**Step 5 – data model → schema.** Needs recursion along a relation the input
-metamodel declares free of circles (§7); also tests composition with step 4's output.
+**Step 6 – a grammar, and models printed with it.** Proposal §7.6 and §7.7: a
+`.grammar` read and checked against its metamodel, then a command that prints a model.
+Done when `library-graphql.model` prints as the text of §7.5, and a model with a fact
+the text cannot say is refused. Printing is to parse its text back and compare, which
+waits for step 7. Decide in building it: how the parts of a line are cut (words in
+quotes, `the name of {t}`, a mention of another part), and the notation of `words:`.
+
+**Step 7 – texts parsed with the same grammar.** Done when the text of §7.5 gives back
+the model it was printed from.
+
+**The direction** (the maintainer, 2026-12-23): several schema metamodels, not only SQL;
+later, types and database clients in various languages; and one grammar model for both
+parsing and serializing. Order after step 7: JSON Schema, SQL, property graphs, types
+and clients in one language, each proposed first.
 
 ## Working conventions
 
-- Commit only when asked; push only when asked. Commit messages end with a
+- Commit and push each step once build, tests and formatting pass (the maintainer,
+  2026-12-23). Anything else only when asked. Commit messages end with a
   `Co-Authored-By` line for Claude.
 - Each step ends with pinned examples, broken ones included; read each `dune promote`
   diff before accepting it.

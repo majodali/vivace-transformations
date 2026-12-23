@@ -1,11 +1,14 @@
 (library
  (name transform))
 
-; The metamodels of the first case are documents, carried in the binary.
+; The metamodels of the worked cases are documents, carried in the binary.
 
 (rule
  (targets shipped.ml)
- (deps ../metamodels/domain-model.domain ../metamodels/data-model.domain)
+ (deps
+  ../metamodels/domain-model.domain
+  ../metamodels/data-model.domain
+  ../metamodels/graphql-schema.domain)
  (action
   (with-stdout-to
    shipped.ml
@@ -14,4 +17,6 @@
     (cat ../metamodels/domain-model.domain)
     (echo "|domain}); (\"data-model\", {domain|")
     (cat ../metamodels/data-model.domain)
+    (echo "|domain}); (\"graphql-schema\", {domain|")
+    (cat ../metamodels/graphql-schema.domain)
     (echo "|domain}) ]\n")))))

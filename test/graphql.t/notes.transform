@@ -1,0 +1,24 @@
+transformation: notes
+from: data-model
+to: graphql-schema
+choices:
+  {f: field} is hidden
+    about: Left out.
+defines:
+  {f: field} is shown
+    about: Not left out.
+    when: it is not so that {f} is hidden
+  {r: record type} is empty in the end
+    about: It has a field, and one that is hidden.
+    when: {f: field} is in {r}
+    when: it is not so that {f} is shown
+rules:
+  the type of {r: record type}: an object type
+    when: it is not so that {r} is empty in the end
+    named: the name of {r} in snake_case
+  the field of {f: field}: a field
+    when: {f} is shown
+    when: {f} is in {r: record type}
+    so that:
+      it is in the type of {r}
+      it holds String

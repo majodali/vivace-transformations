@@ -1,0 +1,17 @@
+# A GraphQL schema for the library (docs/proposal.md, 7.5).
+
+apply: graphql from records
+to: library-records
+
+choices:
+  copy / title is seen from the other end as "copies"
+  copy / set aside for is seen from the other end as "set aside"
+  loan / copy is seen from the other end as "loan"
+  loan / member is seen from the other end as "loans"
+  hold / member is seen from the other end as "holds"
+  hold / title is seen from the other end as "holds"
+  reminder / member is seen from the other end as "reminders"
+  reminder / copy is seen from the other end as "reminders"
+  member is listed as "members"
+  title is listed as "titles"
+  copy is listed as "copies"

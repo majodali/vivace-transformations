@@ -1,0 +1,5 @@
+# What is defined cannot be chosen.
+apply: graphql from records
+to: shelf
+choices:
+  something other than page / book identifies its record

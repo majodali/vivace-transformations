@@ -1,0 +1,4 @@
+apply: graphql from records
+to: shelf
+choices:
+  book / title is seen from the other end as "titled"

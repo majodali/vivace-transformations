@@ -1,0 +1,4 @@
+apply: notes
+to: shelf
+choices:
+  book / title again is hidden

@@ -3,7 +3,7 @@
 A metamodel says what its models are made of and what must hold of them. It is
 written as `NAME.domain`. A model is written as `NAME.model` and names its
 metamodel: the file `NAME.domain` beside it, or else one that the tool carries
-(`domain-model` and `data-model`, from `metamodels/`). A transformation is written as
+(`domain-model`, `data-model` and `graphql-schema`, from `metamodels/`). A transformation is written as
 `NAME.transform` and names two metamodels, found in the same way.
 
 | Command | Does |
@@ -126,11 +126,12 @@ the first one is in
 | `from: NAME`, `to: NAME` | The input and the output metamodel. Required |
 | `values:` | Kinds of value for its choices, written as in a metamodel |
 | `choices:` | Facts that whoever applies it settles |
-| `requires:` | Constraints on the input and the choices together |
+| `defines:` | Facts that follow from the input and the choices |
+| `requires:` | Constraints on the input, the choices and the definitions together |
 | `rules:` | What it makes. Required |
 
-**Conditions** are those of constraints. They speak of the input and the choices,
-never of the output. The requirements and rules are read once the lines above them
+**Conditions** are those of constraints. They speak of the input, the
+choices and the definitions, never of the output. The requirements and rules are read once the lines above them
 have no problems.
 
 ### Choices
@@ -146,6 +147,20 @@ A choice is a form of fact over the input's kinds, with everything a fact can ha
 `default:` gives the value of its limited slot. The first default whose `when:` lines
 all hold is taken, and one with no `when:` always holds. A default speaks of the
 input only, not of other choices.
+
+### Definitions
+
+    something other than {f: field} identifies its record
+      about: So the field alone does not tell one record from another.
+      when: {f} is in {r: record type}
+      when: {o: field} is in {r}
+      when: {o} is not {f}
+      when: {o} identifies its record
+
+A defined fact holds when all its `when:` lines do, for some choice of the things they
+name. It gives a name to several conditions, so that a rule can use them in one line, or
+deny them. Its slots are for things of the input. A definition uses only those above it,
+and not itself. It cannot be stated as a choice.
 
 ### Rules
 
@@ -167,8 +182,12 @@ same words, even if their slots differ in kind.
 |---|---|
 | `about: ...` | What it is for |
 | `when:` | A condition. All must hold for the thing to be made. They come first |
-| `named:` | Its name: `"a text"`, `the name of {k}`, or a text found by a condition, `{n}`. Several are tried in order, each with its `when:` lines beneath. With none, its name is its label |
+| `named:` | Its name: `"a text"`, `the name of {k}`, or a text found by a condition, `{n}`. The last two can end with a style: `in camelCase`, `in PascalCase` or `in snake_case`. Several are tried in order, each with its `when:` lines beneath. With none, its name is its label |
 | `so that:` | The facts that hold of it, one to a line, each with its `when:` lines beneath |
+
+A style cuts a name into words at whatever is not a letter or a digit, and where a small
+letter meets a capital, and puts them in small letters but for the capitals of the
+style: `ISBN number` is `isbnNumber`. Letters outside ASCII are kept as they are.
 
 A fact under `so that:` is one of the output metamodel's and speaks of `it`, the
 thing made. Its other slots hold what a rule makes, a value as written, a value

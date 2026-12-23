@@ -12,7 +12,8 @@ let usage =
   \                         whether two models say the same, whatever they call\n\
   \                         their things\n\n\
    A metamodel named in a document (`metamodel:`, `from:`, `to:`) is the file\n\
-   NAME.domain beside it, or one the tool carries: domain-model, data-model.\n\n\
+   NAME.domain beside it, or one the tool carries: domain-model, data-model,\n\
+   graphql-schema.\n\n\
    Exit codes: 0 when sound, 1 when there are problems, 2 when something could\n\
    not be read.\n"
 

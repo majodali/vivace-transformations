@@ -1,6 +1,6 @@
 # Transformation metamodel: proposal
 
-> **Status: proposed 2026-12-20; ruled the same day (§8). Steps 1 to 4 of §9 are built ([reference](reference.md)).** The example in §5 was
+> **Status: proposed 2026-12-20; ruled the same day (§8). Steps 1 to 4 of §9 are built ([reference](reference.md)). Of §7, step 5 is built.** The example in §5 was
 > worked by hand. §8 records the rulings.
 
 ## 1. Purpose and scope
@@ -12,7 +12,8 @@ Agreed so far:
 
 - **Derivation first.** One input model gives one new output model. Checking two
   existing models against each other, and keeping them in step, come later.
-- **First cases.** Domain model to data model, then data model to schema.
+- **First cases.** Domain model to data model, then data model to a GraphQL schema and
+  its text (§7). Other schemas, types and clients follow.
 - **Parameters.** A transformation describes a class of transformations. Fixing
   every choice gives one member of the class.
 - **Valid input.** The input satisfies its metamodel's constraints before a
@@ -363,15 +364,319 @@ output constraints, such as names that differ within a record type, depend on th
 input and the choices. They can only be checked on a result, so they are reported as
 "tested, not proved".
 
-## 7. What the second case will add
+## 7. Schemas and their text
 
-Data model to schema needs recursion, which §4 leaves out. A foreign key copies the
-identifying columns of the record it points to, and those may be pointers
-themselves. Proposed then: recursive definitions over the input, allowed only along
-a relation the input metamodel declares free of circles. The constraints then supply
-the proof that evaluation ends.
+> **Status: proposed and ruled 2026-12-23 (Q6 to Q12 in §8). E6 and E7 and the
+> transformation are built. The grammar is not.** It replaces "data model to schema",
+> which meant SQL.
 
-It also tests composition, since its input is the first case's output.
+### 7.1 Many targets, two layers
+
+The aim is a set of schema metamodels, and later types and database clients in
+several languages. Each target has two layers, kept apart:
+
+| Layer | Written as | Decides |
+|---|---|---|
+| Model to model | A transformation (§4) | Everything: names, what is embedded or referred to, which way a relation is seen |
+| Model to text and back | A grammar, one for each metamodel (§7.6) | Nothing, so that it can run both ways |
+
+What each target would ask of the system:
+
+| Target | Asks for |
+|---|---|
+| **GraphQL schema** | Names in a given style, relations seen from both ends, a small syntax of its own |
+| JSON Schema | Embedding or reference, which needs recursion. The JSON grammar is small and serves every JSON format |
+| SQL schema | Foreign keys through identifying pointers, which needs recursion |
+| Property graph | Vertices, edges and properties. Gremlin is a language of queries with no standard schema, so its text is that of one database |
+| Types in a language | Order, imports, a grammar for part of the language |
+| Database clients | A metamodel of operations that no language owns, then as for types |
+
+**GraphQL comes first.** It is near to `data-model`, its syntax is small but real, and
+it needs the least that is new. It puts the weight on the grammar, which every later
+target uses.
+
+`data-model` need not be the source of every target. `{copy} is lent to {member}` is an
+edge as it stands, and `data-model` makes a field or a record of it. A property graph
+may be better derived from `domain-model`.
+
+### 7.2 What the language needs
+
+| # | Addition | Example | Why |
+|---|---|---|---|
+| E6 | Definitions | `defines:` (§7.4) | A condition that is itself several conditions, so that it can be denied |
+| E7 | Names in a style | `named: the name of {r} in PascalCase` | Every target limits what a name can be |
+| E8 | Grammars | §7.6 | Text, both ways |
+
+**Definitions.** A defined fact holds when its `when:` lines do. It may use the input,
+the choices, and definitions above it, but not itself. So evaluation still ends.
+
+**Styles.** `camelCase`, `PascalCase`, `snake_case`. The name is cut into words at
+whatever is not a letter or a digit, and where a small letter meets a capital. Two names
+may become one: the output's constraints catch that.
+
+**Not needed yet**, and left out until a target asks:
+
+- **Order.** The order of fields has no meaning in GraphQL. Text is printed in the order
+  in which the model lists its things. SQL is much the same; a program is not.
+- **Recursion.** A foreign key copies the identifying columns of the record it points
+  to, and those may be pointers themselves. Then a definition would use itself, allowed
+  only along a relation that the input metamodel declares free of circles, and the
+  constraints supply the proof that evaluation ends. A grammar for nested values, as in
+  JSON, needs the same declaration.
+
+### 7.3 The output metamodel
+
+    domain: graphql-schema
+    kinds: object type, field
+    values:
+      scalar: String, Int, Float, Boolean, ID
+
+    facts:
+      {field} is in {object type}
+        exactly one {object type}
+      {field} holds {scalar}
+        at most one {scalar}
+      {field} leads to {object type}
+        at most one {object type}
+      {field} is a list
+      {field} is required
+
+    must hold:
+      a field has one sort of content
+      field names differ within a type
+      type names differ
+      every type has a field
+      no type has the name of a scalar
+      there is a query type
+        then: some {f: field} is in some {t: object type}
+        then: the name of {t} is "Query"
+
+The constraints are shown by name, but for the last. This is a subset. Left out:
+arguments, mutations, subscriptions, enums, interfaces, unions, inputs, custom scalars,
+directives, descriptions, and lists whose items may be null.
+
+### 7.4 The transformation
+
+    transformation: graphql from records
+    from: data-model
+    to: graphql-schema
+
+    choices:
+      {f: field} is seen from the other end as {text}
+        at most one {text}
+      {r: record type} is listed as {text}
+        at most one {text}
+
+    defines:
+      something other than {f: field} identifies its record
+        when: {f} is in {r: record type}
+        when: {o: field} is in {r}
+        when: {o} is not {f}
+        when: {o} identifies its record
+
+    requires:
+      only a pointer is seen from the other end
+        for each: {f: field}
+        when: {f} is seen from the other end as {n: text}
+        then: {f} points to some {record type}
+      no field holds a date
+        for each: {f: field}
+        then: it is not so that {f} holds date
+      some record type is listed
+        then: some {record type} is listed as some {text}
+
+    rules:
+      the type of {r: record type}: an object type
+        named: the name of {r} in PascalCase
+
+      the query type: an object type
+        named: "Query"
+
+      the field of {f: field}: a field
+        when: {f} is in {r: record type}
+        named: the name of {f} in camelCase
+        so that:
+          it is in the type of {r}
+          it holds String
+            when: {f} holds text
+          it holds Float
+            when: {f} holds number
+          it holds Boolean
+            when: {f} holds yes/no
+          it leads to the type of {target}
+            when: {f} points to {target: record type}
+          it is required
+            when: it is not so that {f} may be missing
+
+      the other end of {f: field}: a field
+        when: {f} is seen from the other end as {n: text}
+        when: {f} is in {r: record type}
+        when: {f} points to {target: record type}
+        named: {n} in camelCase
+        so that:
+          it is in the type of {target}
+          it leads to the type of {r}
+          it is a list
+            when: something other than {f} identifies its record
+          it is required
+            when: something other than {f} identifies its record
+
+      the listing of {r: record type}: a field
+        when: {r} is listed as {n: text}
+        named: {n} in camelCase
+        so that:
+          it is in the query type
+          it leads to the type of {r}
+          it is a list
+          it is required
+
+- **The other end is a choice**, with a name and no default. A name such as "loans" is a
+  plural, which `data-model` does not keep, and not every relation is wanted both ways.
+- **Whether the other end is a list follows from identity.** A loan is identified by its
+  copy alone, so a copy has at most one loan. A hold needs its member and its title, so a
+  member has any number.
+
+### 7.5 Applied to the library
+
+    apply: graphql from records
+    to: library-records
+
+    choices:
+      copy / title is seen from the other end as "copies"
+      copy / set aside for is seen from the other end as "set aside"
+      loan / copy is seen from the other end as "loan"
+      loan / member is seen from the other end as "loans"
+      hold / member is seen from the other end as "holds"
+      hold / title is seen from the other end as "holds"
+      reminder / member is seen from the other end as "reminders"
+      reminder / copy is seen from the other end as "reminders"
+      member is listed as "members"
+      title is listed as "titles"
+      copy is listed as "copies"
+
+This is [`library-graphql.apply`](../examples/library/library-graphql.apply). The text,
+written by hand:
+
+```graphql
+type Member {
+  name: String!
+  setAside: [Copy!]!
+  loans: [Loan!]!
+  holds: [Hold!]!
+  reminders: [Reminder!]!
+}
+
+type Title {
+  name: String!
+  copies: [Copy!]!
+  holds: [Hold!]!
+}
+
+type Copy {
+  name: String!
+  title: Title
+  onTheShelf: Boolean!
+  setAsideFor: Member
+  loan: Loan
+  reminders: [Reminder!]!
+}
+
+type Loan {
+  copy: Copy!
+  member: Member!
+}
+
+type Hold {
+  member: Member!
+  title: Title!
+}
+
+type Reminder {
+  member: Member!
+  copy: Copy!
+}
+
+type Query {
+  members: [Member!]!
+  titles: [Title!]!
+  copies: [Copy!]!
+}
+```
+
+`graphql-js` finds no fault in it. As a model it is
+[`library-graphql.model`](../examples/library/library-graphql.model), set down from the
+text, and the transformation makes that model. The grammar below has not been tried.
+
+This input is the model written by hand, whose labels are short. In the model that step
+4 makes, `copy / title` is `the pointer of {copy} is a copy of {title}`, and each choice
+would have to say so (Q12).
+
+### 7.6 The grammar
+
+A grammar belongs to one metamodel, and says how each kind of thing is written.
+
+    grammar: graphql
+    of: graphql-schema
+
+    words:
+      name: a letter or "_", then letters, digits or "_"
+
+    skip: spaces, line ends, commas, and "#" to the end of its line
+
+    text:
+      the schema:
+        each {t: object type}, with a blank line between: the type {t}
+
+      the type {t: object type}:
+        "type " the name of {t} " {"
+        each {f: field}, on a line of its own: the field {f}
+          when: {f} is in {t}
+        "}"
+
+      the field {f: field}:
+        the name of {f} ": "
+        either: "[" the name of {t: object type} "!]"
+          when: {f} leads to {t}
+          when: {f} is a list
+        or: {s: scalar}
+          when: {f} holds {s}
+        or: the name of {t: object type}
+          when: {f} leads to {t}
+        maybe: "!"
+          when: {f} is required
+
+Each line reads both ways:
+
+| Line | Printing | Parsing |
+|---|---|---|
+| `"type "` | Written as it stands | Expected, however it is spaced |
+| `the name of {t}` | The name, if it fits `name`. If not, refused | In the lines that write a `{t}`, its name. Elsewhere, the thing of that name |
+| `each {f: field}` | Every one for which the `when:` holds, in the order the model lists them | As many as there are. Each is a new thing |
+| `when: {f} is in {t}` | A condition | A fact to state |
+| `either:`, `or:` | The first whose conditions hold | The first that fits |
+| `maybe:` | If its condition holds | If it is there |
+
+**What keeps it reversible.**
+
+- A `when:` is a plain fact of the metamodel: no denial, comparison or `only`.
+- A grammar computes nothing. `onTheShelf` is made by the transformation, and comes
+  back from the text as `onTheShelf`.
+- **A text says the whole model.** If the text chosen for a thing leaves out one of its
+  facts, printing is refused, because parsing would lose it. A fact that no line of the
+  grammar mentions is found when the grammar is read.
+- What is printed is parsed again and compared with the model (`transform same`), as an
+  output is checked after a run: tested, not proved.
+
+The other way, a text that is parsed and printed again may change its spacing, and loses
+its comments. A text outside the subset of §7.3 is refused, with its line.
+
+### 7.7 What is checked, and when
+
+| When | Checked |
+|---|---|
+| The grammar is read | Every fact and kind belongs to its metamodel; every fact is said somewhere; each part mentioned is there |
+| A model is printed | It is valid; names fit; no fact is left out; the text parses back to the same model |
+| A text is parsed | It fits; every name spoken of is the name of one thing; the result is a valid model |
 
 ## 8. Rulings
 
@@ -384,6 +689,18 @@ Ruled by the maintainer 2026-12-20.
 | Q3 | How are parameters written? | As facts, for the whole transformation or for one input thing |
 | Q4 | What if an output constraint fails? | No output, only the explanation |
 | Q5 | Sentence notation for rules? | Start with sentences and see how it travels. Whether there are two distinct written forms, or two styles that mix, is the question Vivace's other models face too |
+
+Ruled 2026-12-23, on §7. Each was accepted as proposed:
+
+| # | Question | Ruling |
+|---|---|---|
+| Q6 | Is GraphQL the first target, with the subset of §7.3? | Yes. `Query` lists things and takes no arguments, which is the least that makes a valid schema |
+| Q7 | May a transformation define facts (E6)? | Yes, not in terms of themselves until a target needs recursion |
+| Q8 | How are names put in a style? | A few styles built in (E7), as part of `named:`. No other computing of text |
+| Q9 | Does a grammar decide anything? | No. What it cannot say both ways belongs in a transformation |
+| Q10 | What if the text cannot say a fact of the model? | Printing is refused |
+| Q11 | Is a grammar in sentences, like the rest, or in a usual grammar notation? | Sentences first, as in §7.6, since its `when:` lines are facts. It is the hardest test yet of Q5 |
+| Q12 | How does one application feed the next? | For now, through a file. If the long labels of step 4 hurt, allow short labels to be given in a rule |
 
 ## 9. Building it
 
@@ -405,4 +722,13 @@ Ruled by the maintainer 2026-12-20.
    *Built 2026-12-22.*
 4. Application, with the trace. §5.4 is the acceptance test.
    *Built 2026-12-23.*
-5. Data model to schema.
+5. Definitions and name styles (E6, E7), then the transformation of §7.4. Applied as in
+   §7.5, it is to give a model written by hand.
+   *Built 2026-12-23.*
+6. Grammars read and checked, and models printed. The text of §7.5 is the acceptance
+   test, and `graphql-js` accepts it.
+7. Texts parsed with the same grammar. The text of §7.5 is to give back the model it was
+   printed from.
+
+Then, each to be proposed in its turn: JSON Schema, SQL, property graphs, and types and
+clients in one language.
