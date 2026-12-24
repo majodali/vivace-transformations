@@ -1,6 +1,6 @@
 # Transformation metamodel: proposal
 
-> **Status: proposed 2026-12-20; ruled the same day (§8). Steps 1 to 4 of §9 are built ([reference](reference.md)). §7 is built.** The example in §5 was
+> **Status: proposed 2026-12-20; ruled the same day (§8). Steps 1 to 4 of §9 are built ([reference](reference.md)). §7 is built. §10 is ruled and not built.** The example in §5 was
 > worked by hand. §8 records the rulings.
 
 ## 1. Purpose and scope
@@ -385,7 +385,7 @@ What each target would ask of the system:
 | Target | Asks for |
 |---|---|
 | **GraphQL schema** | Names in a given style, relations seen from both ends, a small syntax of its own |
-| JSON Schema | Embedding or reference, which needs recursion. The JSON grammar is small and serves every JSON format |
+| JSON Schema | Embedding or reference (§10). The JSON grammar needs recursion. It is small and serves every JSON format |
 | SQL schema | Foreign keys through identifying pointers, which needs recursion |
 | Property graph | Vertices, edges and properties. Gremlin is a language of queries with no standard schema, so its text is that of one database |
 | Types in a language | Order, imports, a grammar for part of the language |
@@ -707,7 +707,7 @@ Ruled 2026-12-23, on §7. Each was accepted as proposed:
 |---|---|---|
 | Q6 | Is GraphQL the first target, with the subset of §7.3? | Yes. `Query` lists things and takes no arguments, which is the least that makes a valid schema |
 | Q7 | May a transformation define facts (E6)? | Yes, not in terms of themselves until a target needs recursion |
-| Q8 | How are names put in a style? | A few styles built in (E7), as part of `named:`. No other computing of text |
+| Q8 | How are names put in a style? | A few styles built in (E7), as part of `named:`. No other computing of text (widened by Q15, §10.9: texts may be joined) |
 | Q9 | Does a grammar decide anything? | No. What it cannot say both ways belongs in a transformation |
 | Q10 | What if the text cannot say a fact of the model? | Printing is refused |
 | Q11 | Is a grammar in sentences, like the rest, or in a usual grammar notation? | Sentences first, as in §7.6, since its `when:` lines are facts. It is the hardest test yet of Q5 |
@@ -743,5 +743,493 @@ Ruled 2026-12-23, on §7. Each was accepted as proposed:
    printed from.
    *Built 2026-12-24.*
 
-Then, each to be proposed in its turn: JSON Schema, SQL, property graphs, and types and
+Then, each to be proposed in its turn: JSON Schema (§10), SQL, property graphs, and types and
 clients in one language.
+
+## 10. JSON Schema
+
+> **Status: proposed and ruled 2026-12-24 (§10.9); nothing is built.** The text
+> of §10.2 was written first, by hand. The metamodels and both transformations were tried
+> on the tool as it stands, and give that text. Where they lean on something new, §10.6
+> says what stood in for it. The grammar has not been tried.
+
+### 10.1 Two models on the way to the text
+
+    data model  ->  JSON Schema model  ->  JSON model  ->  text
+          choices              no choices         json.grammar
+
+A JSON Schema is written in JSON, so there are two ways to its text:
+
+| Way | For | Against |
+|---|---|---|
+| **Through a model of JSON** (proposed) | One small grammar prints and parses every JSON format. Order, commas and quotes are dealt with once | One more transformation. Text is parsed to the JSON model, and going on to the JSON Schema model needs a transformation the other way, which is not proposed |
+| A grammar of `json-schema` that writes braces and commas | The text is parsed straight to the JSON Schema model | JSON is written again in the grammar of every format. It would accept keys in one order only, and JSON has none |
+
+The JSON Schema model says what a document means, with no `$ref` and no `type`. The JSON
+model says what is on the page. How JSON Schema is spelled is the second transformation.
+
+### 10.2 The text to reach
+
+All of it is [`library.schema.json`](../examples/library/library.schema.json), for draft
+2020-12. In part:
+
+```json
+{
+  "$defs": {
+    "Copy": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "title": {
+          "$ref": "#/$defs/TitleKey"
+        },
+        "onTheShelf": {
+          "type": "boolean"
+        },
+        "setAsideFor": {
+          "$ref": "#/$defs/MemberKey"
+        },
+        "loan": {
+          "$ref": "#/$defs/Loan"
+        }
+      },
+      "required": [
+        "name",
+        "onTheShelf"
+      ]
+    },
+    "Hold": {
+      "type": "object",
+      "properties": {
+        "title": {
+          "$ref": "#/$defs/TitleKey"
+        }
+      },
+      "required": [
+        "title"
+      ]
+    },
+    "TitleKey": {
+      "type": "string"
+    }
+  }
+}
+```
+
+It describes one JSON document that holds the whole library: `members`, `titles` and
+`copies`. The rest is embedded:
+
+| Record type | Where it is | Why |
+|---|---|---|
+| loan | `loan` of a copy, one or none | The copy alone identifies it |
+| hold, reminder | `holds` and `reminders` of a member, a list | Something else identifies them too |
+
+- **An embedded record does not repeat what it is embedded in.** A hold in a member has a
+  `title` and no `member`.
+- **A pointer that is not embedded is written as the key of the other record.** Each key
+  is a definition of its own, `TitleKey`. So one rule serves a plain key, a key of several
+  fields, and a key that goes through another record. Written in place, keys would need a
+  transformation that repeats itself to any depth.
+- **What may be missing is left out**, and is not `null`.
+
+`ajv` 8 compiles it in strict mode. It accepts a small library, and refuses a copy without
+`onTheShelf`, a loan with no member, and a number for a title.
+
+A schema cannot say that a key is the key of some record in the document, or that keys
+differ. That is lost, as in the GraphQL schema.
+
+### 10.3 The metamodel of JSON Schema
+
+A small subset: objects, lists of one sort of thing, references, and plain values.
+
+    domain: json-schema
+    about: the object schemas of one JSON Schema document
+
+    kinds: definition, property (properties)
+
+    values:
+      plain: string, number, boolean, date
+
+    facts:
+      {definition} is the whole document
+        about: The others are kept under $defs.
+      {property} is in {definition}
+        about: Objects of the definition have it.
+        exactly one {definition}
+      {definition} holds {plain}
+        about: It is a plain value, not an object.
+        at most one {plain}
+      {a: definition} stands for {b: definition}
+        about: It is another name for the other.
+        at most one {b}
+        no circles
+      {property} holds {plain}
+        about: Its value is plain.
+        at most one {plain}
+      {property} refers to {definition}
+        about: Its value is as the definition says.
+        at most one {definition}
+      {property} is a list
+        about: Its value is a list of such values.
+      {property} is required
+        about: It is always there.
+
+    must hold:
+      a property has one sort of content
+        for each: {p: property}
+        either: {p} holds some {plain}
+        or: {p} refers to some {definition}
+        not both
+      what has properties is an object
+        for each: {p: property}, {d: definition}
+        when: {p} is in {d}
+        then: {d} holds no {plain}
+        then: {d} stands for no {definition}
+      a definition does not both hold and stand for something
+        for each: {a: definition}, {b: definition}
+        when: {a} stands for {b}
+        then: {a} holds no {plain}
+      property names differ within a definition
+        for each: {a: property}, {b: property}, {d: definition}
+        when: {a} is in {d}
+        when: {b} is in {d}
+        when: {a} is not {b}
+        then: the name of {a} is not the name of {b}
+      names under $defs differ
+        for each: {a: definition}, {b: definition}
+        when: it is not so that {a} is the whole document
+        when: it is not so that {b} is the whole document
+        when: {a} is not {b}
+        then: the name of {a} is not the name of {b}
+      there is a whole document
+        then: some {definition} is the whole document
+      there is one whole document
+        for each: {a: definition}, {b: definition}
+        when: {a} is the whole document
+        when: {b} is the whole document
+        then: {a} is {b}
+
+It leaves out whole numbers, which `data-model` does not have, limits on values, enums,
+choices between schemas, and `additionalProperties`: as JSON Schema has it, a property that
+the schema does not mention is allowed.
+
+### 10.4 The first transformation
+
+    transformation: json schema from records
+    from: data-model
+    to: json-schema
+
+    choices:
+      the document is called {text}
+        about: Its title.
+        exactly one {text}
+      {r: record type} is listed as {text}
+        about: The document has a list of them, of this name.
+        at most one {text}
+      {f: field} is embedded as {text}
+        about: The record is kept within the one pointed to, under this name.
+        at most one {text}
+
+    defines:
+      something other than {f: field} identifies its record
+        about: So the field alone does not tell one record from another.
+        when: {f} is in {r: record type}
+        when: {o: field} is in {r}
+        when: {o} is not {f}
+        when: {o} identifies its record
+      {f: field} alone identifies {r: record type}
+        about: One value of it is one record.
+        when: {f} is in {r}
+        when: {f} identifies its record
+        when: it is not so that something other than {f} identifies its record
+      {a: record type} is identified through {b: record type}
+        about: The key of the one has the key of the other in it.
+        no circles
+        when: {f: field} is in {a}
+        when: {f} identifies its record
+        when: {f} points to {b}
+      {a: record type} is kept within {b: record type}
+        about: It is not listed itself.
+        no circles
+        when: {f: field} is in {a}
+        when: {f} is embedded as {n: text}
+        when: {f} points to {b}
+
+    requires:
+      only a pointer is embedded, and one that is never missing
+        for each: {f: field}
+        when: {f} is embedded as {n: text}
+        then: {f} points to some {record type}
+        then: it is not so that {f} may be missing
+      a record type is embedded through one field
+        for each: {a: field}, {b: field}, {r: record type}
+        when: {a} is in {r}
+        when: {b} is in {r}
+        when: {a} is embedded as {x: text}
+        when: {b} is embedded as {y: text}
+        then: {a} is {b}
+      a record type is listed or embedded
+        for each: {r: record type}
+        either: {r} is listed as some {text}
+        or: {r} is kept within some {record type}
+        not both
+
+    rules:
+      the document: a definition
+        when: the document is called {n: text}
+        named: {n} in PascalCase
+        so that:
+          it is the whole document
+
+      the listing of {r: record type}: a property
+        when: {r} is listed as {n: text}
+        named: {n} in camelCase
+        so that:
+          it is in the document
+          it refers to the object of {r}
+          it is a list
+          it is required
+
+      the object of {r: record type}: a definition
+        named: the name of {r} in PascalCase
+
+      the property of {f: field}: a property
+        when: {f} is in {r: record type}
+        when: {f} is embedded as no {text}
+        named: the name of {f} in camelCase
+        so that:
+          it is in the object of {r}
+          it holds string
+            when: {f} holds text
+          it holds number
+            when: {f} holds number
+          it holds boolean
+            when: {f} holds yes/no
+          it holds date
+            when: {f} holds date
+          it refers to the key of {target}
+            when: {f} points to {target: record type}
+          it is required
+            when: it is not so that {f} may be missing
+
+      the place of {f: field}: a property
+        when: {f} is embedded as {n: text}
+        when: {f} is in {r: record type}
+        when: {f} points to {target: record type}
+        named: {n} in camelCase
+        so that:
+          it is in the object of {target}
+          it refers to the object of {r}
+          it is a list
+            when: it is not so that {f} alone identifies {r}
+          it is required
+            when: it is not so that {f} alone identifies {r}
+
+      the key of {r: record type}: a definition
+        when: {f: field} points to {r}
+        named: the name of {r} " key" in PascalCase
+        so that:
+          it holds string
+            when: {i: field} alone identifies {r}
+            when: {i} holds text
+          it holds number
+            when: {i: field} alone identifies {r}
+            when: {i} holds number
+          it holds boolean
+            when: {i: field} alone identifies {r}
+            when: {i} holds yes/no
+          it holds date
+            when: {i: field} alone identifies {r}
+            when: {i} holds date
+          it stands for the key of {target}
+            when: {i: field} alone identifies {r}
+            when: {i} points to {target: record type}
+
+      the key part of {f: field}: a property
+        when: {f} is in {r: record type}
+        when: {f} identifies its record
+        when: something other than {f} identifies its record
+        when: {o: field} points to {r}
+        named: the name of {f} in camelCase
+        so that:
+          it is in the key of {r}
+          it is required
+          it holds string
+            when: {f} holds text
+          it holds number
+            when: {f} holds number
+          it holds boolean
+            when: {f} holds yes/no
+          it holds date
+            when: {f} holds date
+          it refers to the key of {target}
+            when: {f} points to {target: record type}
+
+Applied to `library-records` with these choices, it gives 10 definitions and 15 properties:
+
+    the document is called "library"
+    member is listed as "members"
+    title is listed as "titles"
+    copy is listed as "copies"
+    loan / copy is embedded as "loan"
+    hold / member is embedded as "holds"
+    reminder / member is embedded as "reminders"
+
+It was also tried on a data model made to be hard: a shelf known by its shop and a code, a
+slot by its shelf and a place, and a badge by its slot. `BadgeKey` stands for `SlotKey`,
+which has `ShelfKey` in it, which has `ShopKey` in it. `ajv` accepts a document with such
+keys, and refuses one with half a key.
+
+### 10.5 JSON, and the way to it
+
+    domain: json
+    about: one JSON text
+    nameless kinds: value
+    facts:
+      {value} is the whole
+      {a: value} is in {b: value}
+        at most one {b}
+        no circles
+      {value} has the key {text}
+        at most one {text}
+      {value} is an object
+      {value} is a list
+      {value} says {text}
+        at most one {text}
+      {value} counts {number}
+        at most one {number}
+      {value} is true
+      {value} is false
+      {value} is null
+
+Constraints say that a value has one sort, that it is in another or is the whole, that
+there is one whole, and that members have keys that differ.
+
+**The order of a list is the order in which the model lists its values.** It is not a fact.
+`transform same` does not compare it, and no rule can speak of it. That is right for JSON
+Schema, where no list has a meaningful order. It is not right for JSON in general.
+
+The second transformation has 16 rules and no choices, about one for each key that is
+written. The library becomes 89 values. Three of the rules:
+
+    the target of {p: property}: a value
+      when: {p} refers to {d: definition}
+      so that:
+        it is in the content of {p}
+          when: it is not so that {p} is a list
+        it is in the items of {p}
+          when: {p} is a list
+        it has the key "$ref"
+        it says "#/$defs/" the name of {d}
+
+    the required list of {d: definition}: a value
+      when: {p: property} is in {d}
+      when: {p} is required
+      so that:
+        it is a list
+        it is in the schema of {d}
+        it has the key "required"
+
+    the requirement of {p: property}: a value
+      when: {p} is required
+      when: {p} is in {d: definition}
+      so that:
+        it is in the required list of {d}
+        it says the name of {p}
+
+### 10.6 What the language needs
+
+| # | Addition | Why | What stood in for it |
+|---|---|---|---|
+| E8 | **Joined text**: `the name of {r} " key" in PascalCase`, `"#/$defs/" the name of {d}`. Pieces follow each other with nothing between, as in a grammar, and a style is put on the whole | The names of keys, and `$ref` | A choice for each key's name. The prefix was added after the run |
+| E9 | **`no circles`** under a fact or a definition that relates a kind to itself: following it never leads back | See below | Nothing. A data model in which `a` and `b` identify each other was turned into a schema with no sense, and no check failed |
+| E10 | **`nameless kinds:`** Their things have a label in the document and no name. `same` and printing do not ask for one | A JSON value is not called anything | Each value was named by its label |
+| E11 | **A grammar's part may come round to itself**, if on the way it follows a fact with `no circles` | A value has values in it | Not tried |
+| E12 | **`{t: text} in double quotes`** in a grammar: written and read as JSON writes a string, with its escapes | Strings. It is also the only place where a double quote has to be written | Not tried |
+| E13 | **Two layouts at once**: `, on a line of its own, with "," between` | The usual layout of JSON | Not tried |
+
+E9 is one line used in three places. A model is checked against it. A transformation is
+stopped by it before it runs, when a definition has it. And a grammar needs it to be sure
+that printing ends.
+
+A transformation needs no recursion for any of this. §7.1 said that it would.
+
+### 10.7 The grammar
+
+    grammar: json
+    of: json
+
+    words:
+      name: a letter, then letters or digits
+
+    skip: spaces, line ends
+
+    text:
+      the text:
+        each {v: value}: the value {v}
+          when: {v} is the whole
+
+      the value {v: value}:
+        either: "{" the members of {v} "}"
+          when: {v} is an object
+        or: "[" the items of {v} "]"
+          when: {v} is a list
+        or: {t: text} in double quotes
+          when: {v} says {t}
+        or: {n: number}
+          when: {v} counts {n}
+        or: "true"
+          when: {v} is true
+        or: "false"
+          when: {v} is false
+        or: "null"
+          when: {v} is null
+
+      the members of {o: value}:
+        each {v: value}, on a line of its own, with "," between: the member {v}
+          when: {v} is in {o}
+
+      the member {v: value}:
+        {k: text} in double quotes ": " the value {v}
+          when: {v} has the key {k}
+
+      the items of {l: value}:
+        each {v: value}, on a line of its own, with "," between: the value {v}
+          when: {v} is in {l}
+
+There are no names here. `name` only says where a word such as `true` ends.
+
+### 10.8 Limits to know of
+
+- A text in a model cannot hold a double quote or a line end today. A JSON string with
+  one is refused when parsed, until models can write it.
+- A number is read without an exponent, and kept to 12 figures.
+- Applying the second transformation takes about 2 seconds for the 89 values of the
+  library. That is too slow for a large schema. The cause has not been looked for.
+- `ajv` reads `format: date` as a check only if it is given one.
+
+### 10.9 Rulings
+
+Ruled by the maintainer 2026-12-24. Each was accepted as proposed:
+
+| # | Question | Ruling |
+|---|---|---|
+| Q13 | Does the text go through a model of JSON, with one grammar for all of JSON? | Yes. The cost is that a JSON Schema is parsed to the JSON model and no further |
+| Q14 | Is a pointer written as the key of the other record, each key a definition of its own? | Yes |
+| Q15 | May a transformation join texts (E8)? This widens Q8, which allowed a style and nothing else | Yes, joining only: no cutting and no replacing |
+| Q16 | Is `no circles` declared with the fact (E9)? | Yes. The alternative is a general recursive constraint, which nothing needs yet |
+| Q17 | Are there kinds without names (E10)? | Yes, declared in the metamodel |
+| Q18 | Is JSON's way of writing a string built into grammars (E12)? | Yes, one built-in. Escapes could be described in a grammar, at the cost of a second notation for characters |
+| Q19 | Is the order of a list left out of the facts for now? | Yes, until a target gives it meaning. Types in a language may |
+
+### 10.10 Building it
+
+8. E8, E9 and E10, in metamodels, transformations and `transform same`, with broken
+   examples. *Done when* two record types that identify each other are refused.
+9. The metamodels `json-schema` and `json`, and both transformations. *Done when* the
+   library gives a JSON Schema model and a JSON model written by hand.
+10. E11, E12 and E13, and `json.grammar`. *Done when* that JSON model prints as
+    `library.schema.json`, the text parses back to it, and other JSON files, in any
+    layout, parse to what a JSON reader makes of them.

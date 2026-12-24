@@ -1,0 +1,134 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Library",
+  "type": "object",
+  "properties": {
+    "members": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Member"
+      }
+    },
+    "titles": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Title"
+      }
+    },
+    "copies": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Copy"
+      }
+    }
+  },
+  "required": [
+    "members",
+    "titles",
+    "copies"
+  ],
+  "$defs": {
+    "Member": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "holds": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Hold"
+          }
+        },
+        "reminders": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Reminder"
+          }
+        }
+      },
+      "required": [
+        "name",
+        "holds",
+        "reminders"
+      ]
+    },
+    "Title": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "name"
+      ]
+    },
+    "Copy": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "title": {
+          "$ref": "#/$defs/TitleKey"
+        },
+        "onTheShelf": {
+          "type": "boolean"
+        },
+        "setAsideFor": {
+          "$ref": "#/$defs/MemberKey"
+        },
+        "loan": {
+          "$ref": "#/$defs/Loan"
+        }
+      },
+      "required": [
+        "name",
+        "onTheShelf"
+      ]
+    },
+    "Loan": {
+      "type": "object",
+      "properties": {
+        "member": {
+          "$ref": "#/$defs/MemberKey"
+        }
+      },
+      "required": [
+        "member"
+      ]
+    },
+    "Hold": {
+      "type": "object",
+      "properties": {
+        "title": {
+          "$ref": "#/$defs/TitleKey"
+        }
+      },
+      "required": [
+        "title"
+      ]
+    },
+    "Reminder": {
+      "type": "object",
+      "properties": {
+        "copy": {
+          "$ref": "#/$defs/CopyKey"
+        }
+      },
+      "required": [
+        "copy"
+      ]
+    },
+    "MemberKey": {
+      "type": "string"
+    },
+    "TitleKey": {
+      "type": "string"
+    },
+    "CopyKey": {
+      "type": "string"
+    }
+  }
+}

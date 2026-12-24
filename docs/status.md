@@ -156,8 +156,10 @@ Opinion on guarantees, which Q1 asks the project to form: stated in
 
 ## Next steps
 
-**The build order of proposal §9 is done.** What comes next is for the maintainer to
-choose, and is proposed in proposal.md before it is built.
+**The build order of proposal §9 is done.** Next is JSON Schema, §10 of
+proposal.md, ruled 2026-12-24 (Q13 to Q19). **Step 8 is next** (§10.10): joined text,
+`no circles` and nameless kinds.
+`examples/library/library.schema.json` is its text, written by hand.
 
 **The direction** (the maintainer, 2026-12-23): several schema metamodels, not only SQL;
 later, types and database clients in various languages; and one grammar model for both
