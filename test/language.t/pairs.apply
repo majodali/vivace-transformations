@@ -1,0 +1,5 @@
+apply: pairs
+to: house
+choices:
+  hall opens to house
+  house opens to hall

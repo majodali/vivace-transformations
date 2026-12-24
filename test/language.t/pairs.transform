@@ -1,0 +1,14 @@
+# No choice and no fact goes round, but what is defined from them does.
+transformation: pairs
+from: tree
+to: signs
+choices:
+  {place} opens to {other: place}
+    about: Through a door.
+defines:
+  {a: place} leans on {b: place}
+    about: Its door is in the other.
+    no circles
+    when: {a} opens to {b}
+rules:
+  the sign of {p: place}: a sign

@@ -26,7 +26,7 @@ Faults outside the rules. What speaks of the choices waits until they can be rea
     - `default:` fills the slot that has `at most one` or `exactly one`. It needs one such slot, for a kind of value. [line 23]
     - "{s: slot} takes {k: kind}" reads the same as a fact of domain-model. Reword it. [line 24]
     - "{fact form} goes under {heading}" has a slot for "heading", which is not a kind of thing (kind, value kind, fact form, slot) nor a kind of value (date, number, text, shape, slot). [line 26]
-    - I don't understand "defalt: no" under a choice. A choice can have `about:`, `not so:`, `at most one {SLOT}`, `exactly one {SLOT}`, `default:` and `called:`. [line 29]
+    - I don't understand "defalt: no" under a choice. A choice can have `about:`, `not so:`, `at most one {SLOT}`, `exactly one {SLOT}`, `no circles`, `default:` and `called:`. [line 29]
     - `default:` is worked out for each thing in the other slots, and one of them holds a value. [line 33]
     - This and what follows were not read, because of the problems above. [line 36]
   
@@ -92,7 +92,7 @@ Faults in what rules say.
     - In "the name field of {k} may be missing": A rule speaks of what it makes. Say this of "it", or move the line to the rule that makes the thing it speaks of. [line 29]
     - In "it sits in the record of {k}": This is not a fact of data-model. Closest: `{field} is in {record type}`; `{field} identifies its record`. [line 30]
     - In "it is in it": "it", a field, stands where the fact has a record type. [line 31]
-    - In `named: the name given to {f}`: This is not a name. A name is a text in double quotes, `the name of {k}`, or a text found under `when:`, as {n}. The last two can end with a style: `in camelCase`, `in PascalCase` or `in snake_case`. [line 33]
+    - In `named: the name given to {f}`: This is not a name. A name is a text in double quotes, `the name of {k}`, a text found under `when:`, as {n}, or several of these one after another. It can end with a style: `in camelCase`, `in PascalCase` or `in snake_case`. [line 33]
     - Each fact goes on its own line, indented under `so that:`. [line 34]
     - `when:` comes before `named:` and `so that:`, so that they can use its names. [line 35]
     - I don't understand "colour: blue" in a rule. It can have `about:`, `when:`, `named:` and `so that:`. [line 36]

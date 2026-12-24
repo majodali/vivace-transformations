@@ -73,7 +73,7 @@ Faults in definitions: one uses only those above it.
   faults in styles (a transformation from data-model to graphql-schema): 0 choices, 0 requirements, 2 rules
   
   Problems (2)
-    - In `named: the name of {r} in SHOUTING`: This is not a name. A name is a text in double quotes, `the name of {k}`, or a text found under `when:`, as {n}. The last two can end with a style: `in camelCase`, `in PascalCase` or `in snake_case`. [line 6]
+    - In `named: the name of {r} in SHOUTING`: This is not a name. A name is a text in double quotes, `the name of {k}`, a text found under `when:`, as {n}, or several of these one after another. It can end with a style: `in camelCase`, `in PascalCase` or `in snake_case`. [line 6]
     - In `named: {r} in camelCase`: Nothing here is called {r}. Nothing has a name here yet. [line 8]
   
   Not sound: 2 problems to fix.

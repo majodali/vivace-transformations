@@ -30,6 +30,7 @@ belongs to what, and `#` starts a comment.
 | `domain: NAME` | Its name. Required |
 | `about: ...` | What it covers |
 | `kinds: bed, person (people)` | The kinds of thing, each with its plural if that is not the name with an s |
+| `nameless kinds: note` | **New.** Kinds whose things have no name. A model still calls each something, to speak of it, and `transform same` tells two apart by what is said of them. `the name of` one is refused, and so is `named` |
 | `values:` | Kinds of value that are one of a list of words: `size: small, large`. `date`, `number` and `text` are built in |
 | `facts:` | The forms of fact, one to a line |
 | `must hold:` | **New.** The constraints |
@@ -43,6 +44,7 @@ A fact is a sentence with slots: `{field} is in {record type}`. A slot may be na
 | `not so: ...` | How it is denied. Optional (**new**): `it is not so that ...` always works |
 | `at most one {SLOT}` | For the other slots as filled, at most one |
 | `exactly one {SLOT}` | **New.** One for every thing in the other slot. The fact has no other slot, or one that is a kind of thing |
+| `no circles` | **New.** Following the fact never leads back: not from `a` to `a`, nor by way of others. For a fact with two slots, both for one kind of thing |
 | `called: ...` | Accepted, so that Vivace's documents can be read. Nothing uses it yet |
 
 ## Constraints
@@ -162,7 +164,8 @@ input only, not of other choices.
 
 A defined fact holds when all its `when:` lines do, for some choice of the things they
 name. It gives a name to several conditions, so that a rule can use them in one line, or
-deny them. Its slots are for things of the input. A definition uses only those above it,
+deny them. Its slots are for things of the input. It can have `no circles`, which is then
+checked with the requirements. A definition uses only those above it,
 and not itself. It cannot be stated as a choice.
 
 ### Rules
@@ -185,7 +188,7 @@ same words, even if their slots differ in kind.
 |---|---|
 | `about: ...` | What it is for |
 | `when:` | A condition. All must hold for the thing to be made. They come first |
-| `named:` | Its name: `"a text"`, `the name of {k}`, or a text found by a condition, `{n}`. The last two can end with a style: `in camelCase`, `in PascalCase` or `in snake_case`. Several are tried in order, each with its `when:` lines beneath. With none, its name is its label |
+| `named:` | Its name: `"a text"`, `the name of {k}`, a text found by a condition, `{n}`, or several of these joined: `the name of {r} " key"`. It can end with a style, put on the whole: `in camelCase`, `in PascalCase` or `in snake_case`. Several are tried in order, each with its `when:` lines beneath. With none, its name is its label |
 | `so that:` | The facts that hold of it, one to a line, each with its `when:` lines beneath |
 
 A style cuts a name into words at whatever is not a letter or a digit, and where a small
@@ -194,7 +197,8 @@ style: `ISBN number` is `isbnNumber`. Letters outside ASCII are kept as they are
 
 A fact under `so that:` is one of the output metamodel's and speaks of `it`, the
 thing made. Its other slots hold what a rule makes, a value as written, a value
-found by a condition, or `the name of {k}` for a text. What no rule says is not so,
+found by a condition, or `the name of {k}` for a text. Texts are joined by writing them
+one after another, with nothing put between: `it says "#/$defs/" the name of {d}`. What no rule says is not so,
 so a denial is refused.
 
 ## Applying a transformation
@@ -220,9 +224,9 @@ What is stated wins over a default. Then, in this order, and stopping at the fir
 that fails:
 
 1. The transformation is sound, and the input is valid.
-2. The choices keep their limits: an `exactly one` with neither a statement nor a
+2. The choices keep their limits, and have no circles where that is asked: an `exactly one` with neither a statement nor a
    default is still to be made.
-3. The requirements hold.
+3. The requirements hold, and definitions with `no circles` have none.
 4. The rules run. A rule that speaks of a thing that was not made, or gives a thing
    two names or none, is a failure.
 5. What was made is a valid model of the output metamodel. Two rules that give two

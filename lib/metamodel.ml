@@ -1,7 +1,11 @@
 (** A metamodel: the kinds of thing its models are made of, and the forms of
     fact that can hold of them. What must hold of the facts is in [Rule]. *)
 
-type kind = { singular : string; plural : string }
+type kind = {
+  singular : string;
+  plural : string;
+  nameless : bool;  (** its things have a label in a document, and no name *)
+}
 
 type slot = { var : string; kind : string }
 (** [{a: field}] has the name [a]; [{field}] has the name [field]. *)
@@ -16,6 +20,8 @@ type form = {
   slots : slot list;
   about : string;
   limits : (limit * int) list;  (** by the place of the slot *)
+  no_circles : bool;
+      (** of two slots of one kind: following it never leads back *)
   called : string option;  (** read and kept; not used yet *)
 }
 
@@ -38,6 +44,20 @@ let value_of m s =
   List.find_opt (Words.same s) (Value.built_in @ List.map fst m.values)
 
 let is_value m k = value_of m k <> None
+
+let nameless m k =
+  List.exists (fun x -> x.nameless && Words.same x.singular k) m.kinds
+
+(** Why [the name of {v}] cannot be asked for, if it cannot. *)
+let no_name m v k =
+  if kind_of m k = None then
+    Some (Printf.sprintf "{%s} is %s, a value, and has no name." v (Words.a k))
+  else if nameless m k then
+    Some
+      (Printf.sprintf "{%s} is %s, and %s is among the nameless kinds of %s." v
+         (Words.a k) k m.name)
+  else None
+
 let words_of m k = List.assoc_opt k m.values
 
 (** What is written between the braces of a slot: a name, if it has one, and a

@@ -123,10 +123,12 @@ let compare_models (mm : Metamodel.t) (a : Model.t) (b : Model.t) : verdict =
        (List.map
           (fun ((i, k, l) as t) ->
             let name =
-              (List.find
-                 (fun (t : Model.thing) -> t.kind = k && t.label = l)
-                 (List.nth ms i : Model.t).things)
-                .name
+              if Metamodel.nameless mm k then ""
+              else
+                (List.find
+                   (fun (t : Model.thing) -> t.kind = k && t.label = l)
+                   (List.nth ms i : Model.t).things)
+                  .name
             in
             (t, (k, name)))
           all))

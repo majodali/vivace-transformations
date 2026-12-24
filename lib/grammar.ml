@@ -232,10 +232,11 @@ let read_items (m : Metamodel.t) headings scope text :
     else if Phrase.has_at ~lower ~at name_of then
       match braces (at + String.length name_of) with
       | None -> Error "`the name of` is followed by a name in braces: {t}."
-      | Some (inside, j) ->
+      | Some (inside, j) -> (
           let* v, k, binds = named binds inside in
-          if is_thing k then go j (Name_of v :: items) binds
-          else Error (sprintf "{%s} is a %s, a value, and has no name." v k)
+          match Metamodel.no_name m v k with
+          | None -> go j (Name_of v :: items) binds
+          | Some why -> Error why)
     else
       match braces at with
       | Some (inside, j) ->
@@ -657,7 +658,7 @@ let read ~(of_ : Metamodel.t) text : (checked, int * string) result =
                              | _ -> false)
                            line.items
                     in
-                    if not named then
+                    if not (named || Metamodel.nameless of_ kind) then
                       problem line.at
                         (sprintf
                            "The name of each %s is not written, so parsing \

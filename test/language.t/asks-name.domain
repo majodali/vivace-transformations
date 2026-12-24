@@ -1,0 +1,11 @@
+domain: asks name
+nameless kinds: note
+facts:
+  {note} says {text}
+    about: Its words.
+must hold:
+  notes are called what they say
+    for each: {n: note}
+    when: {n} says {t: text}
+    then: the name of {n} is {t}
+    then: the name of {t} is "x"

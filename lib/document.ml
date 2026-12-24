@@ -127,7 +127,7 @@ let form_reader ?(what = "fact") ?(also = "") base ~problem ~suggest =
   in
   let form (n : Source.node) =
     let about = ref None and no = ref None and called = ref None in
-    let limits = ref [] in
+    let limits = ref [] and no_circles = ref false in
     let body = sentence n.line n.text in
     List.iter
       (fun (c : Source.node) ->
@@ -193,12 +193,28 @@ let form_reader ?(what = "fact") ?(also = "") base ~problem ~suggest =
             limit At_most "at most one "
         | _ when Words.starts "exactly one " c.text ->
             limit Exactly "exactly one "
+        | _ when Words.same c.text "no circles" -> (
+            if !no_circles then
+              problem c.line "`no circles` is said twice. It is said once.";
+            no_circles := true;
+            match body with
+            | Some (_, [ a; b ])
+              when a.kind = b.kind && not (is_value base a.kind) ->
+                ()
+            | None -> ()
+            | Some _ ->
+                problem c.line
+                  (sprintf
+                     "`no circles` is for a %s that leads from a thing to \
+                      another of its kind: two slots, both for one kind of \
+                      thing. %s is not like that."
+                     what (quoted n.text)))
         | _ ->
             problem c.line
               (sprintf
                  "I don't understand %s under a %s. A %s can have `about:`, \
-                  `not so:`, `at most one {SLOT}`, `exactly one {SLOT}`%s and \
-                  `called:`."
+                  `not so:`, `at most one {SLOT}`, `exactly one {SLOT}`, `no \
+                  circles`%s and `called:`."
                  (quoted c.text) what what also))
       n.children;
     match body with
@@ -232,6 +248,7 @@ let form_reader ?(what = "fact") ?(also = "") base ~problem ~suggest =
             slots;
             about = Option.value !about ~default:"";
             limits = !limits;
+            no_circles = !no_circles;
             called = !called;
           }
   in
@@ -251,7 +268,7 @@ let read text : (checked, int * string) result =
           problem line (sprintf "`%s:` is said twice. It is said once." what);
         r := Some v
       in
-      let kind line s =
+      let kind ~nameless line s =
         let s = Phrase.normalise s in
         let n = String.length s in
         let singular, plural =
@@ -291,7 +308,7 @@ let read text : (checked, int * string) result =
                   `%s:` begins another line of a model. Give the kind %s \
                   another plural."
                  plural (quoted singular));
-          kinds := !kinds @ [ { singular; plural } ])
+          kinds := !kinds @ [ { singular; plural; nameless } ])
       in
       List.iter
         (fun (n : Source.node) ->
@@ -307,7 +324,8 @@ let read text : (checked, int * string) result =
           | Some ("about", v) ->
               leaf ();
               once n.line "about" about v
-          | Some ("kinds", v) ->
+          | Some ((("kinds" | "nameless kinds") as key), v) ->
+              let kind = kind ~nameless:(key = "nameless kinds") in
               List.iter (kind n.line) (Words.commas v);
               List.iter
                 (fun (c : Source.node) ->
@@ -324,8 +342,8 @@ let read text : (checked, int * string) result =
               problem n.line
                 (sprintf
                    "I don't understand %s at the top of a metamodel. The top \
-                    can hold: `domain:`, `about:`, `kinds:`, `values:`, \
-                    `facts:`, `must hold:`."
+                    can hold: `domain:`, `about:`, `kinds:`, `nameless \
+                    kinds:`, `values:`, `facts:`, `must hold:`."
                    (quoted n.text)))
         nodes;
       if !name = None then

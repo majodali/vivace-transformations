@@ -1,0 +1,15 @@
+grammar: signs
+of: signs
+words:
+  name: letters
+skip: spaces, line ends
+text:
+  the board:
+    each {s: sign}, on a line of its own: the sign {s}
+  the sign {s: sign}:
+    the name of {s} ":"
+    each {l: line}: the line {l}
+      when: {l} is on {s}
+  the line {l: line}:
+    " " the name of {l}
+      when: {l} reads {t}

@@ -185,14 +185,6 @@ type failure = { env : Condition.env; both_ways : bool; why : string list }
 (** Every choice of things for which the constraint does not hold. Two failures
     that differ only in which name has which thing are one. *)
 let failures (s : Condition.store) (r : t) : failure list =
-  let starts =
-    List.fold_left
-      (fun envs (v, k) ->
-        List.concat_map
-          (fun e -> List.map (fun t -> e @ [ (v, t) ]) (s.things k))
-          envs)
-      [ [] ] r.each
-  in
   let line e (c : Condition.t) = Condition.render e c.text in
   let failed e =
     match r.must with
@@ -220,7 +212,7 @@ let failures (s : Condition.store) (r : t) : failure list =
         | _ -> None)
   in
   let all =
-    List.concat_map (fun e -> Condition.solve_all s e r.whens) starts
+    Condition.solve_each s r.each r.whens
     |> List.sort_uniq compare
     |> List.filter_map (fun e -> Option.map (fun w -> (e, w)) (failed e))
   in

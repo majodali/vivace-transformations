@@ -1,6 +1,6 @@
 # Transformation metamodel: proposal
 
-> **Status: proposed 2026-12-20; ruled the same day (§8). Steps 1 to 4 of §9 are built ([reference](reference.md)). §7 is built. §10 is ruled and not built.** The example in §5 was
+> **Status: proposed 2026-12-20; ruled the same day (§8). Steps 1 to 4 of §9 are built ([reference](reference.md)). §7 is built. §10 is ruled, and its step 8 is built.** The example in §5 was
 > worked by hand. §8 records the rulings.
 
 ## 1. Purpose and scope
@@ -748,7 +748,8 @@ clients in one language.
 
 ## 10. JSON Schema
 
-> **Status: proposed and ruled 2026-12-24 (§10.9); nothing is built.** The text
+> **Status: proposed and ruled 2026-12-24 (§10.9). Step 8 of §10.10 is
+> built, so §10.4 can be read by the tool as written.** The text
 > of §10.2 was written first, by hand. The metamodels and both transformations were tried
 > on the tool as it stands, and give that text. Where they lean on something new, §10.6
 > says what stood in for it. The grammar has not been tried.
@@ -1206,8 +1207,6 @@ There are no names here. `name` only says where a word such as `true` ends.
 - A text in a model cannot hold a double quote or a line end today. A JSON string with
   one is refused when parsed, until models can write it.
 - A number is read without an exponent, and kept to 12 figures.
-- Applying the second transformation takes about 2 seconds for the 89 values of the
-  library. That is too slow for a large schema. The cause has not been looked for.
 - `ajv` reads `format: date` as a check only if it is given one.
 
 ### 10.9 Rulings
@@ -1228,6 +1227,8 @@ Ruled by the maintainer 2026-12-24. Each was accepted as proposed:
 
 8. E8, E9 and E10, in metamodels, transformations and `transform same`, with broken
    examples. *Done when* two record types that identify each other are refused.
+   *Built 2026-12-24.* With them the drafts of §10.3 to §10.5 give the JSON Schema by
+   hand with nothing standing in.
 9. The metamodels `json-schema` and `json`, and both transformations. *Done when* the
    library gives a JSON Schema model and a JSON model written by hand.
 10. E11, E12 and E13, and `json.grammar`. *Done when* that JSON model prints as

@@ -23,6 +23,7 @@ type term =
   | Value of string  (** as written *)
   | Held of string  (** a value found by a condition *)
   | Name_of of string * string  (** a name and its kind *)
+  | Joined of term list  (** texts, with nothing between them *)
 
 type naming = {
   line : int;
@@ -114,6 +115,7 @@ type raw =
   | R_value of string
   | R_held of string
   | R_name of string
+  | R_joined of raw list
 
 (** What is between the braces that open at [at], and where they end. *)
 let braces_at text at =
@@ -124,6 +126,27 @@ let braces_at text at =
   else None
 
 let name_of = "the name of "
+
+(** Every way to read a text at [at], and where it ends: one piece, or several
+    that follow each other. *)
+let rec texts text at : (raw list * int) list =
+  let len = String.length text in
+  let piece =
+    if Phrase.has_at ~lower:(Words.lower text) ~at name_of then
+      Option.map
+        (fun (v, j) -> (R_name v, j))
+        (braces_at text (at + String.length name_of))
+    else
+      match (braces_at text at, Value.scan_text text at) with
+      | Some (v, j), _ -> Some (R_held v, j)
+      | None, Some j -> Some (R_value (String.sub text at (j - at)), j)
+      | None, None -> None
+  in
+  match piece with
+  | None -> []
+  | Some (r, stop) ->
+      let next = if stop < len && text.[stop] = ' ' then stop + 1 else stop in
+      ([ r ], stop) :: List.map (fun (rs, j) -> (r :: rs, j)) (texts text next)
 
 (** Every way to read what fills a slot of [kind] at [at], and where it ends. *)
 let fillings (to_ : Metamodel.t) headings kind text at : (raw * int) list =
@@ -178,7 +201,13 @@ let fillings (to_ : Metamodel.t) headings kind text at : (raw * int) list =
       headings
     |> List.filter_map Fun.id
   in
-  it @ held @ named @ value @ made
+  if kind = "text" then
+    it
+    @ List.map
+        (function [ r ], j -> (r, j) | rs, j -> (R_joined rs, j))
+        (texts text at)
+    @ made
+  else it @ held @ named @ value @ made
 
 (** Every way a text fits a sentence of the output metamodel. *)
 let fits to_ headings (phrase : Phrase.t) text : raw list list =
@@ -225,8 +254,8 @@ let rules_make headings kind =
         (String.concat "; " (List.map (fun h -> "`" ^ h.written ^ "`") hs))
 
 (** One slot of a statement, its names looked up and its kind checked. *)
-let term (from : Metamodel.t) (to_ : Metamodel.t) headings ~makes scope kind raw
-    : (term, string) result =
+let rec term (from : Metamodel.t) (to_ : Metamodel.t) headings ~makes scope kind
+    raw : (term, string) result =
   let ( let* ) = Result.bind in
   let value = Metamodel.is_value to_ kind in
   let wrong what =
@@ -234,14 +263,25 @@ let term (from : Metamodel.t) (to_ : Metamodel.t) headings ~makes scope kind raw
   in
   match raw with
   | R_value w -> Ok (Value w)
+  | R_joined rs ->
+      let* ts =
+        List.fold_left
+          (fun acc r ->
+            let* ts = acc in
+            let* t = term from to_ headings ~makes scope "text" r in
+            Ok (t :: ts))
+          (Ok []) rs
+      in
+      Ok (Joined (List.rev ts))
   | R_it ->
       if makes = kind then Ok It else wrong (sprintf "\"it\", a %s," makes)
-  | R_name v ->
+  | R_name v -> (
       let* v, k = look scope v in
-      if Metamodel.kind_of from k = None then
-        Error (sprintf "{%s} is a %s, a value, and has no name." v k)
-      else if kind <> "text" then wrong (sprintf "the name of {%s}, a text," v)
-      else Ok (Name_of (v, k))
+      match Metamodel.no_name from v k with
+      | Some why -> Error why
+      | None ->
+          if kind <> "text" then wrong (sprintf "the name of {%s}, a text," v)
+          else Ok (Name_of (v, k)))
   | R_held v ->
       let* v, k = look scope v in
       let input = Metamodel.kind_of from k <> None in
@@ -347,36 +387,39 @@ let read_statement from to_ headings ~makes scope text :
       | None -> Error (no_fit to_ headings text))
 
 let read_name (from : Metamodel.t) scope text : (term, string) result =
-  let whole = function
-    | Some (v, j) when j = String.length text -> Some v
-    | _ -> None
+  let piece = function
+    | R_value w -> Ok (Value w)
+    | R_held v ->
+        Result.bind (look scope v) (fun (v, k) ->
+            if k = "text" then Ok (Held v)
+            else if Metamodel.no_name from v k = None then
+              Error
+                (sprintf "{%s} is a %s, not a text. Write `the name of {%s}`." v
+                   k v)
+            else Error (sprintf "{%s} is a %s, not a text." v k))
+    | R_name v ->
+        Result.bind (look scope v) (fun (v, k) ->
+            match Metamodel.no_name from v k with
+            | Some why -> Error why
+            | None -> Ok (Name_of (v, k)))
+    | _ -> assert false
   in
-  let braces = whole (braces_at text 0) in
-  let of_ =
-    if Words.starts name_of text then
-      whole (braces_at text (String.length name_of))
-    else None
-  in
-  let is_text = Value.scan_text text 0 = Some (String.length text) in
-  match (braces, of_) with
-  | _ when is_text -> Ok (Value text)
-  | Some v, _ ->
-      Result.bind (look scope v) (fun (v, k) ->
-          if k = "text" then Ok (Held v)
-          else if Metamodel.kind_of from k <> None then
-            Error
-              (sprintf "{%s} is a %s, not a text. Write `the name of {%s}`." v k
-                 v)
-          else Error (sprintf "{%s} is a %s, not a text." v k))
-  | _, Some v ->
-      Result.bind (look scope v) (fun (v, k) ->
-          if Metamodel.kind_of from k <> None then Ok (Name_of (v, k))
-          else Error (sprintf "{%s} is a %s, a value, and has no name." v k))
-  | None, None ->
+  match
+    List.find_opt (fun (_, stop) -> stop = String.length text) (texts text 0)
+  with
+  | Some ([ r ], _) -> piece r
+  | Some (rs, _) ->
+      List.fold_left
+        (fun acc r ->
+          Result.bind acc (fun ts -> Result.map (fun t -> ts @ [ t ]) (piece r)))
+        (Ok []) rs
+      |> Result.map (fun ts -> Joined ts)
+  | None ->
       Error
         "This is not a name. A name is a text in double quotes, `the name of \
-         {k}`, or a text found under `when:`, as {n}. The last two can end \
-         with a style: `in camelCase`, `in PascalCase` or `in snake_case`."
+         {k}`, a text found under `when:`, as {n}, or several of these one \
+         after another. It can end with a style: `in camelCase`, `in \
+         PascalCase` or `in snake_case`."
 
 (** {1 The document} *)
 
@@ -790,6 +833,12 @@ let read ~(from : Metamodel.t) ~(to_ : Metamodel.t) text :
                 scope := s
             | Some ("named", v) -> (
                 later := true;
+                if Metamodel.nameless to_ h.kind then
+                  problem c.line
+                    (sprintf
+                       "%s is among the nameless kinds of %s, so what this \
+                        rule makes is not named. Leave `named:` out."
+                       h.kind to_.name);
                 if !always then unreachable c.line "named";
                 if c.children = [] then always := true;
                 let whens, scope = conditions matching !scope c.children in

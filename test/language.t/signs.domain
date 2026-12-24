@@ -1,0 +1,10 @@
+domain: signs
+kinds: sign
+nameless kinds: line
+facts:
+  {line} is on {sign}
+    about: It is painted there.
+    exactly one {sign}
+  {line} reads {text}
+    about: Its words.
+    at most one {text}

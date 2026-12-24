@@ -239,7 +239,8 @@ let sentence m place ~denied ~outer scope i (f : form) raws =
 
 type side = Typed of term * string | Word of string
 
-let side scope s : (side, string) result option =
+(** An error is what to say. *)
+let side m scope s : (side, string) result option =
   let n = String.length s in
   let braces s =
     let n = String.length s in
@@ -249,16 +250,20 @@ let side scope s : (side, string) result option =
   in
   let var v k =
     match find_var scope v with
-    | Some (v, vk) -> Some (Ok (k v vk))
-    | None -> Some (Error v)
+    | Some (v, vk) -> Some (k v vk)
+    | None -> Some (Error (unknown_name m scope v))
   in
   let name_of = "the name of " in
   match braces s with
-  | Some v -> var v (fun v k -> Typed (Var v, k))
+  | Some v -> var v (fun v k -> Ok (Typed (Var v, k)))
   | None -> (
       let rest = if Words.starts name_of s then Words.after name_of s else "" in
       match braces rest with
-      | Some v -> var v (fun v k -> Typed (Name_of (v, k), "text"))
+      | Some v ->
+          var v (fun v k ->
+              match no_name m v k with
+              | Some why -> Error why
+              | None -> Ok (Typed (Name_of (v, k), "text")))
       | None ->
           if n = 0 || String.contains s '{' then None
           else
@@ -303,10 +308,9 @@ let compare_readings m scope text =
     (fun w ->
       List.filter_map
         (fun (l, r) ->
-          match (side scope l, side scope r) with
+          match (side m scope l, side m scope r) with
           | None, _ | _, None -> None
-          | Some (Error v), _ | _, Some (Error v) ->
-              Some (Error (unknown_name m scope v))
+          | Some (Error e), _ | _, Some (Error e) -> Some (Error e)
           | Some (Ok l), Some (Ok r) -> (
               let make k l r =
                 match
@@ -478,6 +482,57 @@ let solve_all s env cs =
   List.fold_left
     (fun envs c -> List.concat_map (fun e -> solve s e c) envs)
     [ env ] cs
+
+(** Every way the conditions hold, over every choice of things for [each]. A
+    fact is looked up first and says which things to try, so that few are tried
+    in vain. The names of [each] come first in what is found, in their order. *)
+let solve_each s (each : scope) cs : env list =
+  let choose envs v =
+    let things = s.things (List.assoc v each) in
+    List.concat_map (fun e -> List.map (fun t -> e @ [ (v, t) ]) things) envs
+  in
+  let unbound bound vs =
+    List.filter (fun (v, _) -> List.mem v vs && not (List.mem v bound)) each
+    |> List.map fst
+  in
+  let refs = List.filter_map (function Ref v -> Some v | _ -> None) in
+  let step (envs, bound) c =
+    match c.body with
+    | Fact (i, args) ->
+        (* The first mention of a thing not chosen yet is what chooses it. *)
+        let fresh = ref (unbound bound (refs args)) in
+        let chosen = !fresh in
+        let args =
+          List.map
+            (function
+              | Ref v when List.mem v !fresh ->
+                  fresh := List.filter (( <> ) v) !fresh;
+                  Bind v
+              | a -> a)
+            args
+        in
+        let c = { c with body = Fact (i, args) } in
+        (List.concat_map (fun e -> solve s e c) envs, bound @ chosen)
+    | body ->
+        let vs =
+          match body with
+          | Fact (_, args) | No_fact (_, args) | Only (_, _, args) -> refs args
+          | Compare (_, l, _, _, r) ->
+              List.filter_map
+                (function Var v | Name_of (v, _) -> Some v | Const _ -> None)
+                [ l; r ]
+        in
+        let chosen = unbound bound vs in
+        ( List.concat_map
+            (fun e -> solve s e c)
+            (List.fold_left choose envs chosen),
+          bound @ chosen )
+  in
+  let envs, bound = List.fold_left step ([ [] ], []) cs in
+  List.fold_left choose envs (unbound bound (List.map fst each))
+  |> List.map (fun e ->
+      List.map (fun (v, _) -> (v, List.assoc v e)) each
+      @ List.filter (fun (v, _) -> not (List.mem_assoc v each)) e)
 
 (** A thing in quotes; a value as it is written. *)
 let shown w =

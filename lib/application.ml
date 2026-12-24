@@ -343,11 +343,13 @@ let run (t : Transformation.t) (to_ : Document.checked) (all : Model.t) settled
       (fun acc x -> if List.mem x acc then acc else acc @ [ x ])
       [] l
   in
-  let text (term : Transformation.term) env =
+  let rec text (term : Transformation.term) env =
     match term with
     | Value w -> w
     | Held v -> List.assoc v env
     | Name_of (v, k) -> quoted (s.name_of k (List.assoc v env))
+    | Joined ts ->
+        quoted (String.concat "" (List.map (fun t -> unquote (text t env)) ts))
     | It | Made _ -> assert false
   in
   let name m =
@@ -529,11 +531,18 @@ let apply (t : Transformation.t) ~(to_ : Document.checked) (input : Model.t)
         in
         let says = List.map (fun (f : Model.failure) -> f.says) in
         (* The input holds already, so what fails here is a choice. *)
-        match Model.limit_failures t.matching all with
+        match
+          Model.limit_failures t.matching all
+          @ Model.circle_failures t.matching all
+        with
         | _ :: _ as broken -> refused "Choices to settle" (says broken)
         | [] -> (
             let all = define t all in
-            match Model.rule_failures t.requires all with
+            (* The facts and the choices had no circles, so these are defined. *)
+            match
+              Model.circle_failures t.matching all
+              @ Model.rule_failures t.requires all
+            with
             | _ :: _ as broken -> refused "Requirements not met" (says broken)
             | [] -> Ok (run t to_ all settled)))
 

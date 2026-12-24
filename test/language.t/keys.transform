@@ -1,0 +1,12 @@
+transformation: keys
+from: data-model
+to: signs
+defines:
+  {a: record type} is identified through {b: record type}
+    about: The key of the one has the key of the other in it.
+    no circles
+    when: {f: field} is in {a}
+    when: {f} identifies its record
+    when: {f} points to {b}
+rules:
+  the sign of {r: record type}: a sign

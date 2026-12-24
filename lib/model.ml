@@ -195,7 +195,14 @@ let read (mm : Metamodel.t) text :
             if List.exists (Words.same label) (labels !things kind) then
               problem line
                 (sprintf "The %s %s is listed twice." kind (quoted label))
-            else things := !things @ [ { kind; label; name } ]
+            else (
+              if nameless mm kind && name <> label then
+                problem line
+                  (sprintf
+                     "%s is given a name, and %s is among the nameless kinds \
+                      of %s. Leave out `named`."
+                     (quoted label) kind mm.name);
+              things := !things @ [ { kind; label; name } ])
       in
       let sentences = ref [] in
       List.iter
@@ -355,6 +362,58 @@ let limit_failures (mm : Metamodel.t) (m : t) : failure list =
            f.limits)
        mm.forms)
 
+(** The circles in facts that have `no circles`, each told once. *)
+let circle_failures (mm : Metamodel.t) (m : t) : failure list =
+  let s = store m in
+  let circles f rows =
+    let next = Hashtbl.create 64 and state = Hashtbl.create 64 in
+    List.iter
+      (function
+        | [ a; b ] ->
+            Hashtbl.replace next a
+              (Option.value (Hashtbl.find_opt next a) ~default:[] @ [ b ])
+        | _ -> ())
+      rows;
+    let found = ref [] in
+    let rec since x = function
+      | [] -> []
+      | y :: _ when y = x -> [ y ]
+      | y :: path -> y :: since x path
+    in
+    (* [path] is how we came to [x], the last first. *)
+    let rec visit path x =
+      match Hashtbl.find_opt state x with
+      | Some `Done -> ()
+      | Some `Open -> found := !found @ [ List.rev (since x path) ]
+      | None ->
+          Hashtbl.replace state x `Open;
+          List.iter
+            (visit (x :: path))
+            (Option.value (Hashtbl.find_opt next x) ~default:[]);
+          Hashtbl.replace state x `Done
+    in
+    List.iter (function a :: _ -> visit [] a | [] -> ()) rows;
+    List.map
+      (fun circle ->
+        let steps =
+          List.map2
+            (fun a b -> Phrase.render f.yes [ a; b ])
+            circle
+            (List.tl circle @ [ List.hd circle ])
+        in
+        {
+          of_what = circle;
+          says =
+            sprintf "`%s` has no circles, and here one leads back: %s."
+              f.written (String.concat "; " steps);
+        })
+      !found
+  in
+  List.concat
+    (List.mapi
+       (fun i f -> if f.no_circles then circles f (s.rows i) else [])
+       mm.forms)
+
 (** What breaks the constraints, each with the things that break it. *)
 let rule_failures (rules : Rule.t list) (m : t) : failure list =
   let s = store m in
@@ -380,4 +439,4 @@ let rule_failures (rules : Rule.t list) (m : t) : failure list =
     rules
 
 let failures (c : Metamodel.t) (rules : Rule.t list) (m : t) : failure list =
-  limit_failures c m @ rule_failures rules m
+  limit_failures c m @ circle_failures c m @ rule_failures rules m

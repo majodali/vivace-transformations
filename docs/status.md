@@ -1,7 +1,7 @@
 # Status and next steps
 
 For a new session picking this project up. Last updated 2026-12-24, at the end of
-step 7 of the build order in [proposal.md §9](proposal.md#9-building-it).
+step 8, the first of JSON Schema ([proposal.md §10.10](proposal.md#1010-building-it)).
 
 ## What the project is
 
@@ -13,7 +13,8 @@ to integrate with Vivace. Reusing Vivace's OCaml is worthwhile; if copying becom
 problem, the fallback is to look at standardising a shared library.
 
 First cases, in order: **domain model → data model** (done), then
-**data model → GraphQL schema → text** (done, and back from text). Only one-way derivations for now.
+**data model → GraphQL schema → text** (done, and back from text), then
+**data model → JSON Schema → JSON → text** (begun). Only one-way derivations for now.
 
 Read next: [proposal.md](proposal.md) (design, worked example, rulings, order) and
 [reference.md](reference.md) (the notation that is built).
@@ -23,7 +24,7 @@ Read next: [proposal.md](proposal.md) (design, worked example, rulings, order) a
 Work is on branch `first-case`; cloud sessions work on a `claude/...` branch
 starting from it. There is no `main` branch yet.
 
-| Step (§9) | State |
+| Step (§9, and §10.10 from 8) | State |
 |---|---|
 | 1. `.domain` with constraints (E1–E5); a `.model` checked against a metamodel | Built, tested |
 | 2. The two metamodels of §5; a `.domain` read as a model of `domain-model` | Built, tested |
@@ -32,6 +33,9 @@ starting from it. There is no `main` branch yet.
 | 5. Definitions, name styles, data model → GraphQL | Built, tested |
 | 6. A grammar, and models printed with it (§7.6) | Built, tested |
 | 7. Text parsed with the same grammar | Built, tested |
+| 8. Joined text, `no circles`, nameless kinds (E8–E10) | Built, tested |
+| 9. JSON Schema and JSON metamodels, both transformations | **Next** |
+| 10. Recursive grammars, strings, `json.grammar` (E11–E13) | Not started |
 
 The CLI (`bin/main.ml`) has six commands:
 
@@ -71,8 +75,8 @@ opam install -y --switch=5.3.0 dune alcotest ocamlformat.0.30.0
 ```
 
 Tests are cram tests (`run.t` in `test/check.t`, `test/describe.t`,
-`test/transform.t`, `test/apply.t`, `test/graphql.t`, `test/grammar.t` and
-`test/parse.t`). Each step ends
+`test/transform.t`, `test/apply.t`, `test/graphql.t`, `test/grammar.t`,
+`test/parse.t` and `test/language.t`). Each step ends
 with examples whose output is pinned, broken ones included. The describe test
 round-trips six domains (library, trip, website, both metamodels, and a test domain):
 describe, read the output back, check it.
@@ -137,7 +141,7 @@ Opinion on guarantees, which Q1 asks the project to form: stated in
 ## Known limits
 
 - `domain-model` cannot yet carry a domain's constraints, the word lists of value
-  kinds, `not so:`, `called:`, a fact's `about:`, or slot order. `describe` prints a
+  kinds, `no circles`, which kinds are nameless, `not so:`, `called:`, a fact's `about:`, or slot order. `describe` prints a
   count of what it dropped (except slot order). The library case needs none of them.
 - The model reader refuses commas in things listed one per line, so a domain whose
   fact sentence contains a comma would not read back from its described form.
@@ -156,10 +160,14 @@ Opinion on guarantees, which Q1 asks the project to form: stated in
 
 ## Next steps
 
-**The build order of proposal §9 is done.** Next is JSON Schema, §10 of
-proposal.md, ruled 2026-12-24 (Q13 to Q19). **Step 8 is next** (§10.10): joined text,
-`no circles` and nameless kinds.
-`examples/library/library.schema.json` is its text, written by hand.
+**The build order of proposal §9 is done.** JSON Schema is under way, §10 of
+proposal.md, ruled 2026-12-24 (Q13 to Q19).
+
+**Step 9 – the metamodels `json-schema` and `json`, and both transformations.** Done when
+the library gives a JSON Schema model and a JSON model written by hand. §10.3 and §10.4
+are the first pair in full, and were run as written. Of the second transformation §10.5
+has 3 of 16 rules. `no circles` goes under `{a: value} is in {b: value}`.
+`examples/library/library.schema.json` is the text to reach, written by hand.
 
 **The direction** (the maintainer, 2026-12-23): several schema metamodels, not only SQL;
 later, types and database clients in various languages; and one grammar model for both

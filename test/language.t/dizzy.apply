@@ -1,0 +1,7 @@
+apply: signs from places
+to: house
+choices:
+  signs begin with "This is"
+  hall is after house
+  back door is after hall
+  house is after back door
