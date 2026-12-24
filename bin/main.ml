@@ -10,7 +10,8 @@ let usage =
   \  transform apply FILE   apply a transformation as NAME.apply says, and write\n\
   \                         the model it makes\n\
   \  transform print FILE GRAMMAR\n\
-  \                         write a model as text, by a grammar: graphql, or the\n\
+  \                         write a model as text, by a grammar: graphql, \
+   json, or the\n\
   \                         file GRAMMAR.grammar beside it\n\
   \  transform parse FILE GRAMMAR\n\
   \                         read a text as a model, by the same grammar\n\

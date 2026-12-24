@@ -13,7 +13,7 @@ as `NAME.grammar` and names one.
 | `transform check FILE` | Says what is wrong with a metamodel, a model, a transformation or a grammar |
 | `transform describe NAME.domain` | Writes a metamodel as a model of `domain-model` |
 | `transform apply NAME.apply` | Applies a transformation, and writes the model it makes |
-| `transform print NAME.model GRAMMAR` | Writes a model as text, by `GRAMMAR.grammar` beside it or one that the tool carries (`graphql`) |
+| `transform print NAME.model GRAMMAR` | Writes a model as text, by `GRAMMAR.grammar` beside it or one that the tool carries (`graphql` and `json`) |
 | `transform parse FILE GRAMMAR` | Reads a text as a model, by the same grammar |
 | `transform same A.model B.model` | Says whether two models are the same but for the labels of their things |
 
@@ -245,8 +245,9 @@ with the things of the input in its slots, as `the part for copy of {copy} is le
 ## A grammar
 
 A grammar says how the models of one metamodel are written as text. It is
-read both ways, to print and to parse. The whole of the first one is in
-[`graphql.grammar`](../grammars/graphql.grammar).
+read both ways, to print and to parse. The two that the tool carries are
+[`graphql.grammar`](../grammars/graphql.grammar) and
+[`json.grammar`](../grammars/json.grammar), which serves every JSON file.
 
 | Line | Meaning |
 |---|---|
@@ -280,14 +281,20 @@ A part writes one thing, named at the end of its first line. Its lines are:
 
 After `each {f: field}`, and before the colon, there can be `, on a line of its own` (each
 further in by two spaces, and what follows on a new line), `, with a blank line between`,
-or `, with ", " between`.
+`, with ", " between`, or `, on a line of its own, with "," between`.
 
-The pieces of a line are texts in double quotes, `the name of {t}`, values as `{s}`, and
-other parts, as `the field {f}`. They follow each other with nothing between. A name with
+The pieces of a line are texts in double quotes, `the name of {t}`, values as `{s}`, a text
+as JSON writes one, with its escapes, `{t} in double quotes`, and other parts, as `the
+field {f}`. They follow each other with nothing between. A name with
 its kind, `{t: object type}`, is first given there, and a `when:` beneath finds it.
 
 A `when:` is a plain fact of the metamodel, for parsing to state: no denial, comparison,
 `some` or `only`.
+
+**A part may come round to itself**, as a value in JSON has values in it. Each turn then
+passes one `each {x: ...}` whose `when:` is a fact with `no circles`, between `{x}` and
+what the part writes, and the same fact in the same direction every time. So printing
+ends. The part must also write something before it comes round, or parsing would not.
 
 **A text says the whole model.** A grammar in which some kind, name or fact has no place
 is not sound. Printing is refused when a name does not fit, when a thing would be left out
@@ -307,4 +314,5 @@ fits states the facts beneath it.
 - A text that does not fit is refused, with the line of the furthest place reached and
   what the grammar has there.
 - The model is named after the file. A thing is called by its name, after that of the
-  thing it is written within: `Copy / title`. The model must be valid.
+  thing it is written within: `Copy / title`. One without a name is numbered: `value 1.2`
+  is the second in `value 1`. The model must be valid.

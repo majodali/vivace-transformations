@@ -46,6 +46,8 @@ let read (g : Grammar.t) text : (state, int * string) result =
   let n = String.length text in
   (* The furthest place where something did not fit, and what would have. *)
   let furthest = ref 0 and wanted = ref [] in
+  (* What is there and cannot be taken, where nothing else fits. *)
+  let broken = ref None in
   let want pos what =
     if pos > !furthest then (
       furthest := pos;
@@ -131,6 +133,24 @@ let read (g : Grammar.t) text : (state, int * string) result =
               (scan text pos))
     | None, None -> fun _ -> None
   in
+  let quoted_text =
+    find "a text in double quotes" (fun pos ->
+        match Quote.read text pos with
+        | None -> None
+        | Some (Ok (s, stop))
+          when not (String.exists (fun c -> c = '"' || c < ' ') s) ->
+            Some ("\"" ^ s ^ "\"", stop)
+        | Some r ->
+            let why =
+              match r with
+              | Error why -> why
+              | Ok _ ->
+                  "This text has a double quote, a line end or another control \
+                   character in it, and a text of a model cannot hold one yet."
+            in
+            broken := Some (pos, why);
+            None)
+  in
   let ( let* ) = Option.bind in
   let rec item (l : Grammar.line) (st, env) = function
     | Grammar.Fixed s ->
@@ -138,6 +158,9 @@ let read (g : Grammar.t) text : (state, int * string) result =
         Some ({ st with pos }, env)
     | Value v ->
         let* w, pos = value (List.assoc v l.binds) st.pos in
+        given v (Word w) ({ st with pos }, env)
+    | Quoted v ->
+        let* w, pos = quoted_text st.pos in
         given v (Word w) ({ st with pos }, env)
     | Part (i, v) ->
         let p = List.nth g.parts i in
@@ -212,10 +235,10 @@ let read (g : Grammar.t) text : (state, int * string) result =
         in
         let between st =
           match layout with
-          | Between b ->
+          | (Between b | Own_line b) when b <> "" ->
               let* pos = fixed b st.pos in
               Some { st with pos }
-          | Joined | Own_line -> Some st
+          | _ -> Some st
         in
         let rec more st =
           match Option.bind (between st) one with
@@ -230,26 +253,46 @@ let read (g : Grammar.t) text : (state, int * string) result =
   in
   match Option.bind (part (List.hd g.parts) [] start) ended with
   | Some st -> Ok st
-  | None ->
-      Error
-        ( line_of text !furthest,
-          sprintf "Here %s, where the grammar has %s." (found g text !furthest)
-            (match List.rev !wanted with
-            | [] -> "nothing"
-            | [ w ] -> w
-            | w :: ws -> String.concat ", " (List.rev ws) ^ " or " ^ w) )
+  | None -> (
+      match !broken with
+      | Some (pos, why) when pos >= !furthest -> Error (line_of text pos, why)
+      | _ ->
+          Error
+            ( line_of text !furthest,
+              sprintf "Here %s, where the grammar has %s."
+                (found g text !furthest)
+                (match List.rev !wanted with
+                | [] -> "nothing"
+                | [ w ] -> w
+                | w :: ws -> String.concat ", " (List.rev ws) ^ " or " ^ w) ))
 
 (** What each thing is called in the model: its name, after that of the thing it
-    is written within. *)
-let labels st =
-  let used = Hashtbl.create 64 in
-  Ints.fold
-    (fun i (t : thing) labels ->
-      let name = Option.value t.name ~default:t.kind in
+    is written within. One without a name is numbered instead: [value 1.2] is
+    the second within [value 1]. *)
+let labels (g : Grammar.t) st =
+  let used = Hashtbl.create 64 and count = Hashtbl.create 64 in
+  let labels = Hashtbl.create 64 in
+  Ints.iter
+    (fun i (t : thing) ->
       let label =
-        match t.within with
-        | Some j -> Ints.find j labels ^ " / " ^ name
-        | None -> name
+        if Metamodel.nameless g.of_ t.kind then (
+          let k =
+            1
+            + Option.value
+                (Hashtbl.find_opt count (t.within, t.kind))
+                ~default:0
+          in
+          Hashtbl.replace count (t.within, t.kind) k;
+          match t.within with
+          | None -> sprintf "%s %d" t.kind k
+          | Some j when (Ints.find j st.things).kind = t.kind ->
+              sprintf "%s.%d" (Hashtbl.find labels j) k
+          | Some j -> sprintf "%s / %s %d" (Hashtbl.find labels j) t.kind k)
+        else
+          let name = Option.value t.name ~default:t.kind in
+          match t.within with
+          | Some j -> Hashtbl.find labels j ^ " / " ^ name
+          | None -> name
       in
       let rec free k =
         let l = if k = 1 then label else sprintf "%s (%d)" label k in
@@ -257,8 +300,9 @@ let labels st =
       in
       let label = free 1 in
       Hashtbl.replace used (t.kind, Words.lower label) ();
-      Ints.add i label labels)
-    st.things Ints.empty
+      Hashtbl.replace labels i label)
+    st.things;
+  labels
 
 (** The model that a text says, with a problem for each name that is not the
     name of one thing. [Error] when the text does not fit the grammar. *)
@@ -266,7 +310,7 @@ let model (g : Grammar.t) ~name text :
     (Model.t * (int * string) list, int * string) result =
   Result.map
     (fun st ->
-      let labels = labels st in
+      let labels = labels g st in
       let problems = ref [] in
       let named = Hashtbl.create 64 in
       Ints.iter
@@ -275,7 +319,7 @@ let model (g : Grammar.t) ~name text :
         st.things;
       let arg = function
         | Word w -> Some w
-        | Thing i -> Some (Ints.find i labels)
+        | Thing i -> Some (Hashtbl.find labels i)
         | Named { kind; name; at } -> (
             let problem s =
               let p = (line_of text at, s) in
@@ -283,7 +327,7 @@ let model (g : Grammar.t) ~name text :
               None
             in
             match Hashtbl.find_all named (kind, name) with
-            | [ i ] -> Some (Ints.find i labels)
+            | [ i ] -> Some (Hashtbl.find labels i)
             | [] ->
                 problem
                   (sprintf "%s is not the name of %s in this text."
@@ -310,7 +354,7 @@ let model (g : Grammar.t) ~name text :
       let things =
         List.map
           (fun (i, (t : thing)) ->
-            let label = Ints.find i labels in
+            let label = Hashtbl.find labels i in
             Model.
               {
                 kind = t.kind;

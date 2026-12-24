@@ -1,0 +1,11 @@
+domain: places
+kinds: place
+facts:
+  {a: place} is within {b: place}
+    about: Directly.
+    at most one {b}
+    no circles
+  {place} is outermost
+    about: It is within no other.
+  {a: place} is beside {b: place}
+    about: It can be reached from there.

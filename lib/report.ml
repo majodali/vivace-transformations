@@ -424,10 +424,10 @@ let print ~read_file ~exists path name =
                     in
                     match Print.model g m with
                     | Error problems -> refused problems
-                    | Ok text -> (
+                    | Ok (text, order) -> (
                         match Parse.model g ~name:m.name text with
                         | Ok (back, [])
-                          when Same.compare_models d.metamodel m back = Same ->
+                          when Print.is_back d.metamodel m order back ->
                             (0, text)
                         | back ->
                             let why =

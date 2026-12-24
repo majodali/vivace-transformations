@@ -25,7 +25,7 @@ That schema as JSON: what a JSON reader other than this tool's makes of the text
   $ transform check json.model
   library json schema (a model of json): 89 things, 254 facts
   
-  Valid: every limit and all 7 constraints of json hold.
+  Valid: every limit and all 8 constraints of json hold.
   $ transform same json.model $E/library-json.model
   The same, but for what things are called here.
   $ sed -n '/facts/,$p' json.model | grep 'setAside\|set aside'
@@ -71,7 +71,7 @@ through another record.
   $ transform check shop-json.model
   shop (a model of json): 104 things, 294 facts
   
-  Valid: every limit and all 7 constraints of json hold.
+  Valid: every limit and all 8 constraints of json hold.
   $ grep '\$defs/' shop-json.model
     the reference of the key of badge says "#/$defs/SlotKey"
     the target of the listing of shop says "#/$defs/Shop"

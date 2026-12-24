@@ -429,6 +429,8 @@ type store = {
   things : string -> string list;  (** the labels of a kind *)
   name_of : string -> string -> string;  (** kind, label *)
   rows : int -> string list list;  (** the facts stated of a form *)
+  rows_with : int -> int -> string -> string list list;
+      (** those with a given thing or value in a given slot *)
 }
 
 type env = (string * string) list
@@ -446,12 +448,27 @@ let fit (env : env) args row : env option =
   in
   go env args row
 
+(** The facts of a form that could fit: looked up by the first slot whose
+    filling is known, if there is one. *)
+let candidates (s : store) (env : env) i args =
+  let rec known at = function
+    | [] -> s.rows i
+    | Lit w :: _ -> s.rows_with i at w
+    | Ref x :: rest -> (
+        match List.assoc_opt x env with
+        | Some w -> s.rows_with i at w
+        | None -> known (at + 1) rest)
+    | _ :: rest -> known (at + 1) rest
+  in
+  known 0 args
+
 (** Every way a condition holds, each with the names it gives. *)
 let solve (s : store) (env : env) (c : t) : env list =
   match c.body with
-  | Fact (i, args) -> List.filter_map (fit env args) (s.rows i)
+  | Fact (i, args) -> List.filter_map (fit env args) (candidates s env i args)
   | No_fact (i, args) ->
-      if List.exists (fun r -> fit env args r <> None) (s.rows i) then []
+      if List.exists (fun r -> fit env args r <> None) (candidates s env i args)
+      then []
       else [ env ]
   | Only (i, at, args) ->
       let rows = s.rows i in

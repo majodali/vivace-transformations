@@ -33,6 +33,18 @@ let compare_models (mm : Metamodel.t) (a : Model.t) (b : Model.t) : verdict =
       (List.nth mm.forms i : Metamodel.form).slots
   in
   let is_thing k = not (Metamodel.is_value mm k) in
+  (* The facts that speak of each thing. *)
+  let about = Hashtbl.create 64 in
+  List.iteri
+    (fun i (m : Model.t) ->
+      List.iter
+        (fun ((f, args) as fact) ->
+          List.map2 (fun k v -> (k, v)) (kinds f) args
+          |> List.filter (fun (k, _) -> is_thing k)
+          |> List.sort_uniq compare
+          |> List.iter (fun (k, v) -> Hashtbl.add about (i, k, v) fact))
+        m.facts)
+    ms;
   (* A fact with each thing given by its class. *)
   let classed colour i (f, args) =
     ( f,
@@ -55,16 +67,12 @@ let compare_models (mm : Metamodel.t) (a : Model.t) (b : Model.t) : verdict =
     number
       (List.map
          (fun ((i, k, l) as t) ->
-           let m = List.nth ms i in
            let said =
-             List.filter_map
+             List.map
                (fun (f, args) ->
-                 let at =
-                   List.map2 (fun k' v -> k' = k && v = l) (kinds f) args
-                 in
-                 if List.mem true at then Some (at, classed colour i (f, args))
-                 else None)
-               m.facts
+                 ( List.map2 (fun k' v -> k' = k && v = l) (kinds f) args,
+                   classed colour i (f, args) ))
+               (Hashtbl.find_all about t)
              |> List.sort compare
            in
            (t, (Hashtbl.find colour t, said)))
@@ -73,11 +81,18 @@ let compare_models (mm : Metamodel.t) (a : Model.t) (b : Model.t) : verdict =
   let members colour i c =
     List.filter (fun ((j, _, _) as t) -> i = j && Hashtbl.find colour t = c) all
   in
-  let uneven colour n =
-    List.filter
-      (fun c ->
-        List.length (members colour 0 c) <> List.length (members colour 1 c))
-      (List.init n Fun.id)
+  (* How many of each model are in each class. *)
+  let counts colour n =
+    let c = Array.make_matrix 2 n 0 in
+    List.iter
+      (fun ((i, _, _) as t) ->
+        let k = Hashtbl.find colour t in
+        c.(i).(k) <- c.(i).(k) + 1)
+      all;
+    c
+  in
+  let uneven c n =
+    List.filter (fun k -> c.(0).(k) <> c.(1).(k)) (List.init n Fun.id)
   in
   let things i colour cs =
     List.concat_map (members colour i) cs
@@ -87,17 +102,14 @@ let compare_models (mm : Metamodel.t) (a : Model.t) (b : Model.t) : verdict =
           (List.nth ms i : Model.t).things)
   in
   let rec settle (colour, n) =
-    match uneven colour n with
+    let c = counts colour n in
+    match uneven c n with
     | _ :: _ as cs -> Unmatched (things 0 colour cs, things 1 colour cs)
     | [] -> (
         let colour', n' = refine colour in
         if n' > n then settle (colour', n')
         else
-          match
-            List.find_opt
-              (fun c -> List.length (members colour 0 c) > 1)
-              (List.init n Fun.id)
-          with
+          match List.find_opt (fun k -> c.(0).(k) > 1) (List.init n Fun.id) with
           | None ->
               let facts i =
                 List.sort compare
@@ -106,16 +118,13 @@ let compare_models (mm : Metamodel.t) (a : Model.t) (b : Model.t) : verdict =
               if facts 0 = facts 1 then Same else Facts_differ
           | Some c ->
               let one = List.hd (members colour 0 c) in
-              let tries =
-                List.map
-                  (fun other ->
-                    let colour = Hashtbl.copy colour in
-                    Hashtbl.replace colour one n;
-                    Hashtbl.replace colour other n;
-                    settle (colour, n + 1))
-                  (members colour 1 c)
+              let fits other =
+                let colour = Hashtbl.copy colour in
+                Hashtbl.replace colour one n;
+                Hashtbl.replace colour other n;
+                settle (colour, n + 1) = Same
               in
-              if List.mem Same tries then Same
+              if List.exists fits (members colour 1 c) then Same
               else No_pairing (things 0 colour [ c ]))
   in
   settle

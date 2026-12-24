@@ -1,7 +1,7 @@
 # Status and next steps
 
 For a new session picking this project up. Last updated 2026-12-24, at the end of
-step 9, the second of JSON Schema ([proposal.md §10.10](proposal.md#1010-building-it)).
+step 10, the last of JSON Schema ([proposal.md §10.10](proposal.md#1010-building-it)).
 
 ## What the project is
 
@@ -14,7 +14,7 @@ problem, the fallback is to look at standardising a shared library.
 
 First cases, in order: **domain model → data model** (done), then
 **data model → GraphQL schema → text** (done, and back from text), then
-**data model → JSON Schema → JSON → text** (done as far as the JSON model). Only one-way derivations for now.
+**data model → JSON Schema → JSON → text** (done; text is parsed back as far as the JSON model). Only one-way derivations for now.
 
 Read next: [proposal.md](proposal.md) (design, worked example, rulings, order) and
 [reference.md](reference.md) (the notation that is built).
@@ -35,7 +35,7 @@ starting from it. There is no `main` branch yet.
 | 7. Text parsed with the same grammar | Built, tested |
 | 8. Joined text, `no circles`, nameless kinds (E8–E10) | Built, tested |
 | 9. JSON Schema and JSON metamodels, both transformations | Built, tested |
-| 10. Recursive grammars, strings, `json.grammar` (E11–E13) | **Next** |
+| 10. Recursive grammars, strings, `json.grammar` (E11–E13) | Built, tested |
 
 The CLI (`bin/main.ml`) has six commands:
 
@@ -76,7 +76,7 @@ opam install -y --switch=5.3.0 dune alcotest ocamlformat.0.30.0
 
 Tests are cram tests (`run.t` in `test/check.t`, `test/describe.t`,
 `test/transform.t`, `test/apply.t`, `test/graphql.t`, `test/grammar.t`,
-`test/parse.t`, `test/language.t` and `test/json.t`). Each step ends
+`test/parse.t`, `test/language.t`, `test/json.t` and `test/json-text.t`). Each step ends
 with examples whose output is pinned, broken ones included. The describe test
 round-trips six domains (library, trip, website, both metamodels, and a test domain):
 describe, read the output back, check it.
@@ -85,7 +85,8 @@ describe, read the output back, check it.
 
 | Path | What |
 |---|---|
-| `lib/source.ml`, `lib/phrase.ml` | Copied unchanged from Vivace at 2bd2a46 (header says so): outline reader, sentences with slots |
+| `lib/source.ml`, `lib/phrase.ml` | Copied from Vivace at 2bd2a46 (header says so): outline reader, sentences with slots. One change: `Phrase.normalise` keeps the spaces inside double quotes |
+| `lib/quote.ml` | Text in double quotes as JSON writes it |
 | `lib/value.ml` | Value scanners and comparisons copied from Vivace's `lib/model.ml` |
 | `lib/words.ml` | Small text helpers |
 | `lib/metamodel.ml` | Types: kind, slot, limit (`At_most`/`Exactly`), fact form, metamodel |
@@ -103,7 +104,7 @@ describe, read the output back, check it.
 | `lib/describe.ml` | A metamodel as a model of `domain-model`; counts what it leaves out |
 | `lib/report.ml` | `check`, `describe`; finds a model's metamodel (beside the file first, then shipped) |
 | `metamodels/*.domain` | `domain-model`, `data-model`, `graphql-schema`, `json-schema` and `json`, embedded in the binary via `lib/dune` → `shipped.ml` |
-| `grammars/graphql.grammar` | The first grammar, embedded in the same way |
+| `grammars/graphql.grammar`, `grammars/json.grammar` | The grammars, embedded in the same way |
 | `examples/library/library.graphql` | The text of §7.5, written by hand: the acceptance test for steps 6 and 7 |
 | `examples/library/library.domain` | Vivace's library domain: the input of the first case |
 | `examples/library/records-from-facts.transform` | The first transformation, §5.3 |
@@ -151,8 +152,10 @@ Opinion on guarantees, which Q1 asks the project to form: stated in
 - Labels of described slots and facts are unambiguous but long, e.g.
   `member of {copy} is lent to {member} is in {copy} is lent to {member}`. Left as is;
   it is evidence for the open question of sentence versus terse notation (Q5).
-- A grammar has no recursion, no way to write a double quote, no layout that carries
-  meaning, and one sort of name. Comments are lost in parsing. JSON needs the first two.
+- A grammar has no layout that carries meaning, and one sort of name. Comments are lost in
+  parsing.
+- A text in a model cannot hold a double quote or a line end, so JSON with one is refused.
+  More limits of JSON are in proposal §10.8.
 - The first transformation cannot take a fact with `at most one` on both its slots: it
   is refused as a field and as a record. No example has one yet.
 - The labels of an output are as long as its input's, and a second transformation nests
@@ -163,21 +166,13 @@ Opinion on guarantees, which Q1 asks the project to form: stated in
 
 ## Next steps
 
-**The build order of proposal §9 is done.** JSON Schema is under way, §10 of
-proposal.md, ruled 2026-12-24 (Q13 to Q19).
-
-**Step 10 – grammars that come round to themselves (E11), `{t: text} in double quotes`
-(E12), two layouts at once (E13), and `json.grammar`** (§10.6, §10.7). Done when
-`library-json.model` prints as `library.schema.json`, the text parses back to it, and
-other JSON files, in any layout, parse to what a JSON reader makes of them. `circle` in
-`lib/grammar.ml` refuses a part that comes round: allow it when each turn passes an
-`each` whose `when:` has a form with `no_circles`. A nameless thing is labelled by its
-kind in `lib/parse.ml`, so nested labels get long and need a thought. A text in a model
-cannot hold a double quote.
+**The build order of proposal §9 is done.** So is that of §10.10, JSON Schema.
+What comes next is for the maintainer to choose, and is proposed in proposal.md before it
+is built.
 
 **The direction** (the maintainer, 2026-12-23): several schema metamodels, not only SQL;
 later, types and database clients in various languages; and one grammar model for both
-parsing and serializing. Order from here: JSON Schema, SQL, property graphs, types
+parsing and serializing. Order from here: SQL, property graphs, types
 and clients in one language, each proposed first.
 
 ## Working conventions

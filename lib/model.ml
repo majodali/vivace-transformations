@@ -31,15 +31,30 @@ let store (m : t) : Condition.store =
       Hashtbl.replace rows i
         (r :: Option.value (Hashtbl.find_opt rows i) ~default:[]))
     (List.rev m.facts);
+  let by_slot = Hashtbl.create 16 and names = Hashtbl.create 64 in
+  List.iter
+    (fun (t : thing) -> Hashtbl.replace names (t.kind, t.label) t.name)
+    m.things;
+  let slot i at =
+    match Hashtbl.find_opt by_slot (i, at) with
+    | Some table -> table
+    | None ->
+        let table = Hashtbl.create 64 in
+        List.iter
+          (fun r ->
+            let v = List.nth r at in
+            Hashtbl.replace table v
+              (r :: Option.value (Hashtbl.find_opt table v) ~default:[]))
+          (List.rev (Option.value (Hashtbl.find_opt rows i) ~default:[]));
+        Hashtbl.replace by_slot (i, at) table;
+        table
+  in
   {
     things = labels m.things;
-    name_of =
-      (fun kind label ->
-        (List.find
-           (fun (t : thing) -> t.kind = kind && t.label = label)
-           m.things)
-          .name);
+    name_of = (fun kind label -> Hashtbl.find names (kind, label));
     rows = (fun i -> Option.value (Hashtbl.find_opt rows i) ~default:[]);
+    rows_with =
+      (fun i at v -> Option.value (Hashtbl.find_opt (slot i at) v) ~default:[]);
   }
 
 (** {1 Reading} *)
@@ -60,9 +75,72 @@ let metamodel_named text =
       | Some v -> Ok v
       | None -> Error (1, "A model names its metamodel: `metamodel: NAME`."))
 
+type index = {
+  labelled : (string * string, string) Hashtbl.t;
+      (** by kind, and label in small letters *)
+  before : char list;  (** what can stand just before a slot, *)
+  after : char list;  (** and just after one *)
+  longest : int;  (** of the labels *)
+}
+(** The labels of some things, for finding those that a sentence speaks of
+    without trying each. *)
+
+let index (mm : Metamodel.t) things =
+  let labelled = Hashtbl.create 64 in
+  List.iter
+    (fun (t : thing) ->
+      Hashtbl.add labelled (t.kind, Words.lower t.label) t.label)
+    things;
+  let rec around (before, after) = function
+    | Phrase.Text t :: (Phrase.Slot _ :: _ as rest) ->
+        around
+          (Char.lowercase_ascii t.[String.length t - 1] :: before, after)
+          rest
+    | Phrase.Slot _ :: (Phrase.Text t :: _ as rest) ->
+        around (before, Char.lowercase_ascii t.[0] :: after) rest
+    | _ :: rest -> around (before, after) rest
+    | [] -> (before, after)
+  in
+  let before, after =
+    List.fold_left
+      (fun acc f -> List.fold_left around acc (f.yes :: Option.to_list f.no))
+      ([], []) mm.forms
+  in
+  {
+    labelled;
+    before = List.sort_uniq compare before;
+    after = List.sort_uniq compare after;
+    longest =
+      List.fold_left
+        (fun n (t : thing) -> max n (String.length t.label))
+        0 things;
+  }
+
+(** The labels of a kind that stand in a text where a slot could be. *)
+let labels_in index text =
+  let lower = Words.lower text in
+  let n = String.length text in
+  let places p = List.filter p (List.init (n + 1) Fun.id) in
+  let starts = places (fun i -> i = 0 || List.mem lower.[i - 1] index.before) in
+  let stops = places (fun i -> i = n || List.mem lower.[i] index.after) in
+  let pieces =
+    List.concat_map
+      (fun i ->
+        List.filter_map
+          (fun j ->
+            if j > i && j - i <= index.longest then
+              Some (String.sub lower i (j - i))
+            else None)
+          stops)
+      starts
+    |> List.sort_uniq compare
+  in
+  fun kind ->
+    List.concat_map (fun p -> Hashtbl.find_all index.labelled (kind, p)) pieces
+
 (** One fact, of things that are listed. [it] is a kind and a label: the thing
     that the word stands for. *)
-let read_fact ?it (mm : Metamodel.t) things text :
+let read_fact ?it ?index:i (mm : Metamodel.t) things text :
     (int * string list, string) result =
   let names k =
     match words_of mm k with
@@ -77,7 +155,15 @@ let read_fact ?it (mm : Metamodel.t) things text :
     | None -> List.exists (Words.same w) (names k)
   in
   let text = Phrase.normalise text in
-  let matches p = Phrase.match_all ~scan:Value.scan p ~names text in
+  let index = match i with Some i -> i | None -> index mm things in
+  let here = labels_in index text in
+  let here k =
+    match words_of mm k with
+    | Some ws -> ws
+    | None -> (
+        here k @ match it with Some (k', _) when k' = k -> [ "it" ] | _ -> [])
+  in
+  let matches p = Phrase.match_all ~scan:Value.scan p ~names:here text in
   let readings =
     List.concat
       (List.mapi
@@ -158,6 +244,7 @@ let read (mm : Metamodel.t) text :
       let problem line s = problems := !problems @ [ (line, s) ] in
       let name = ref None and about = ref None and of_ = ref None in
       let things = ref [] and facts = ref [] in
+      let listed = Hashtbl.create 64 and stated = Hashtbl.create 64 in
       let once line what r v =
         if !r <> None then
           problem line (sprintf "`%s:` is said twice. It is said once." what);
@@ -192,7 +279,7 @@ let read (mm : Metamodel.t) text :
                   \"title\"`."
                  (quoted s))
         | Some (label, name) ->
-            if List.exists (Words.same label) (labels !things kind) then
+            if Hashtbl.mem listed (kind, Words.lower label) then
               problem line
                 (sprintf "The %s %s is listed twice." kind (quoted label))
             else (
@@ -202,7 +289,8 @@ let read (mm : Metamodel.t) text :
                      "%s is given a name, and %s is among the nameless kinds \
                       of %s. Leave out `named`."
                      (quoted label) kind mm.name);
-              things := !things @ [ { kind; label; name } ])
+              Hashtbl.replace listed (kind, Words.lower label) ();
+              things := { kind; label; name } :: !things)
       in
       let sentences = ref [] in
       List.iter
@@ -247,16 +335,20 @@ let read (mm : Metamodel.t) text :
         nodes;
       if !name = None then
         problem 1 "A model starts with its name: `model: NAME`.";
+      let things = List.rev !things in
+      let index = index mm things in
       let fact (n : Source.node) =
         (match n.children with
         | g :: _ -> problem g.line "Nothing belongs under this line."
         | [] -> ());
-        match read_fact mm !things n.text with
+        match read_fact ~index mm things n.text with
         | Error e -> problem n.line e
-        | Ok r when List.mem r !facts ->
+        | Ok r when Hashtbl.mem stated r ->
             problem n.line
               (sprintf "%s is stated twice." (quoted (Phrase.normalise n.text)))
-        | Ok r -> facts := !facts @ [ r ]
+        | Ok r ->
+            Hashtbl.replace stated r ();
+            facts := r :: !facts
       in
       List.iter fact !sentences;
       Ok
@@ -264,8 +356,8 @@ let read (mm : Metamodel.t) text :
             name = Option.value !name ~default:"";
             of_ = mm.name;
             about = Option.value !about ~default:"";
-            things = !things;
-            facts = !facts;
+            things;
+            facts = List.rev !facts;
           },
           !problems )
 

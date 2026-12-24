@@ -72,15 +72,19 @@ let scan_days s at =
   if stop = at || (stop < n && (s.[stop] = '.' || s.[stop] = ',')) then None
   else Some stop
 
-(** A number is its value: `1`, `1.0` and `01` are one number, written `1`. *)
+(** A number is its value: `1`, `1.0` and `01` are one number, written `1`. It
+    is worked out on the figures, so none is lost however many there are. *)
 let canon_number w =
-  match float_of_string_opt w with
-  | None -> w
-  | Some f ->
-      if Float.is_integer f && Float.abs f < 1e15 then Printf.sprintf "%.0f" f
-      else
-        let t = Printf.sprintf "%.12g" f in
-        t
+  let n = String.length w in
+  let minus = n > 0 && w.[0] = '-' in
+  let start = if minus then 1 else 0 in
+  let dot = Option.value (String.index_opt w '.') ~default:n in
+  let rec first i = if i < dot - 1 && w.[i] = '0' then first (i + 1) else i in
+  let rec last i = if i > dot && w.[i] = '0' then last (i - 1) else i in
+  let start = first start and stop = last (n - 1) in
+  let stop = if stop <= dot then dot else stop + 1 in
+  let figures = String.sub w start (stop - start) in
+  if minus && figures <> "0" then "-" ^ figures else figures
 
 let scan_text s at =
   let n = String.length s in

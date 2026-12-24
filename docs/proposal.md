@@ -1,6 +1,6 @@
 # Transformation metamodel: proposal
 
-> **Status: proposed 2026-12-20; ruled the same day (§8). Steps 1 to 4 of §9 are built ([reference](reference.md)). §7 is built. §10 is ruled, and its steps 8 and 9 are built.** The example in §5 was
+> **Status: proposed 2026-12-20; ruled the same day (§8). Steps 1 to 4 of §9 are built ([reference](reference.md)). §7 is built. §10 is ruled and built.** The example in §5 was
 > worked by hand. §8 records the rulings.
 
 ## 1. Purpose and scope
@@ -748,11 +748,11 @@ clients in one language.
 
 ## 10. JSON Schema
 
-> **Status: proposed and ruled 2026-12-24 (§10.9). Steps 8 and 9 of
-> §10.10 are built.** The text
+> **Status: proposed and ruled 2026-12-24 (§10.9). All of it is
+> built.** The text
 > of §10.2 was written first, by hand. The metamodels and both transformations were tried
 > on the tool as it then stood, and gave that text. Where they leaned on something new,
-> §10.6 says what stood in for it. The grammar has not been tried.
+> §10.6 says what stood in for it. The grammar was tried only when it was built.
 
 ### 10.1 Two models on the way to the text
 
@@ -1140,8 +1140,8 @@ keys, and refuses one with half a key.
       {value} is null
         about: It is the word null.
 
-Constraints say that a value has one sort (`only one`, see §10.10), that it is in another or is the whole, that
-there is one whole, and that members have keys that differ.
+Constraints say that a value has one sort (`only one`, see §10.10), that it is in another
+or is the whole, that there is one whole, and that members have keys that differ.
 
 **The order of a list is the order in which the model lists its values.** It is not a fact.
 `transform same` does not compare it, and no rule can speak of it. That is right for JSON
@@ -1243,8 +1243,10 @@ There are no names here. `name` only says where a word such as `true` ends.
 ### 10.8 Limits to know of
 
 - A text in a model cannot hold a double quote or a line end today. A JSON string with
-  one is refused when parsed, until models can write it.
-- A number is read without an exponent, and kept to 12 figures.
+  one is refused when parsed, until models can write it. Files with prose in them often
+  have one.
+- A number with an exponent is refused. All the figures of a number are kept. `01` is read
+  as 1, where JSON refuses it.
 - A name with letters outside ASCII goes into a `$ref` as it is, where a strict reader
   wants it escaped. No case has one yet.
 - `ajv` reads `format: date` as a check only if it is given one.
@@ -1279,3 +1281,8 @@ Ruled by the maintainer 2026-12-24. Each was accepted as proposed:
 10. E11, E12 and E13, and `json.grammar`. *Done when* that JSON model prints as
     `library.schema.json`, the text parses back to it, and other JSON files, in any
     layout, parse to what a JSON reader makes of them.
+    *Built 2026-12-24.* Of the last, 850 random files with every sort of layout and escape
+    were compared with what Python reads, and printed again. 1500 spoiled ones were refused
+    where Python refuses them, but for the limits of §10.8. An empty file passed at first:
+    `json` now says that there is a whole. A text in quotes keeps its spaces, which reading
+    a model used to run together.

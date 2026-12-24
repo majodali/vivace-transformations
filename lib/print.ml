@@ -24,7 +24,8 @@ let solve (s : Condition.store) env (l : Grammar.line) : Condition.env list =
       match w.body with
       | Fact (i, args) ->
           List.concat_map
-            (fun env -> List.filter_map (fit env args) (s.rows i))
+            (fun env ->
+              List.filter_map (fit env args) (Condition.candidates s env i args))
             envs
       | _ -> [])
     [ env ] l.whens
@@ -35,14 +36,17 @@ let indent s =
   |> List.map (fun l -> if l = "" then l else "  " ^ l)
   |> String.concat "\n"
 
-(** The text of a valid model, or why there is none. *)
-let model (g : Grammar.t) (m : Model.t) : (string, string list) result =
+(** The text of a valid model, with its things in the order in which they are
+    written; or why there is none. *)
+let model (g : Grammar.t) (m : Model.t) :
+    (string * (string * string) list, string list) result =
   let s = Model.store m in
   let problems = ref [] in
   let problem p =
     if not (List.mem p !problems) then problems := !problems @ [ p ]
   in
   let said = Hashtbl.create 64 and written = Hashtbl.create 64 in
+  let order = ref [] in
   let things = Hashtbl.create 64 and names = Hashtbl.create 64 in
   List.iter
     (fun (t : Model.thing) ->
@@ -72,6 +76,9 @@ let model (g : Grammar.t) (m : Model.t) : (string, string list) result =
     let item = function
       | Grammar.Fixed s -> s
       | Value v -> List.assoc v env
+      | Quoted v ->
+          let w = List.assoc v env in
+          Quote.write (String.sub w 1 (String.length w - 2))
       | Name_of v ->
           let kind = List.assoc v scope in
           let t = Hashtbl.find things (kind, List.assoc v env) in
@@ -101,12 +108,25 @@ let model (g : Grammar.t) (m : Model.t) : (string, string list) result =
   and piece p env = function
     | Each { var; kind; layout; line } -> (
         let scope = Option.to_list p.slot @ [ (var, kind) ] in
+        (* What the facts give, by thing; then the things as they are listed. *)
+        let found = Hashtbl.create 16 in
+        if line.whens <> [] then
+          List.iter
+            (fun e -> Hashtbl.replace found (List.assoc_opt var e) e)
+            (List.rev (solve s env line));
         let texts =
           List.filter_map
             (fun label ->
-              match solve s (env @ [ (var, label) ]) line with
-              | [] -> None
-              | env :: _ ->
+              let env' =
+                match Hashtbl.find_opt found (Some label) with
+                | Some e -> Some e
+                | None when line.whens = [] || Hashtbl.mem found None ->
+                    Some (env @ [ (var, label) ])
+                | None -> None
+              in
+              match env' with
+              | None -> None
+              | Some env ->
                   let key = (kind, label) in
                   if Hashtbl.mem written key then (
                     problem
@@ -117,15 +137,16 @@ let model (g : Grammar.t) (m : Model.t) : (string, string list) result =
                     None)
                   else (
                     Hashtbl.replace written key ();
+                    order := key :: !order;
                     Some (write scope env line)))
             (s.things kind)
         in
         match layout with
         | Joined -> String.concat "" texts
         | Between b -> String.concat b texts
-        | Own_line when texts = [] -> ""
-        | Own_line ->
-            String.concat "" (List.map (fun t -> "\n" ^ indent t) texts) ^ "\n")
+        | Own_line _ when texts = [] -> ""
+        | Own_line b ->
+            "\n" ^ String.concat (b ^ "\n") (List.map indent texts) ^ "\n")
     | Write l -> one p env [ l ] ~must:true
     | Maybe l -> one p env [ l ] ~must:false
     | Either ls -> one p env ls ~must:true
@@ -174,4 +195,29 @@ let model (g : Grammar.t) (m : Model.t) : (string, string list) result =
               (sprintf "The text would not say that %s."
                  (Phrase.render (List.nth g.of_.forms i).yes args)))
         m.facts);
-  if !problems = [] then Ok text else Error !problems
+  if !problems = [] then Ok (text, List.rev !order) else Error !problems
+
+(** Whether what was parsed from a text is the model it was printed from, taking
+    the things in the order in which they were written. *)
+let is_back (mm : Metamodel.t) (m : Model.t) order (back : Model.t) =
+  List.length order = List.length back.things
+  &&
+  let label = Hashtbl.create 64 and name = Hashtbl.create 64 in
+  List.iter
+    (fun (t : Model.thing) -> Hashtbl.replace name (t.kind, t.label) t.name)
+    m.things;
+  List.for_all2
+    (fun (kind, l) (t : Model.thing) ->
+      Hashtbl.replace label (kind, l) t.label;
+      kind = t.kind
+      && (Metamodel.nameless mm kind || Hashtbl.find name (kind, l) = t.name))
+    order back.things
+  &&
+  let moved (i, args) =
+    ( i,
+      List.map2
+        (fun (s : Metamodel.slot) v ->
+          Option.value (Hashtbl.find_opt label (s.kind, v)) ~default:v)
+        (List.nth mm.forms i : Metamodel.form).slots args )
+  in
+  List.sort compare (List.map moved m.facts) = List.sort compare back.facts

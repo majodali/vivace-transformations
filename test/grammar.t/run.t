@@ -117,7 +117,7 @@ Faults in a grammar.
     - I can't read "runes" as a sort of character. There are letters, digits, and characters in double quotes: `a letter or "_", then letters, digits or "_"`. [line 5]
     - Under `words:` there is `name:`, which says what a name can be. [line 6]
     - I can't read "tabs" as something to skip. There are `spaces`, `line ends`, `commas`, and `"#" to the end of its line`. [line 7]
-    - I can't read this line. It is `each {f: field}`, then nothing, `, on a line of its own`, `, with a blank line between` or `, with ", " between`, then a colon and what to write. [line 10]
+    - I can't read this line. It is `each {f: field}`, then nothing, `, on a line of its own`, `, with a blank line between`, `, with ", " between` or `, on a line of its own, with "," between`, then a colon and what to write. [line 10]
     - "plate" is not a kind of thing in menu. [line 11]
     - `the sauce {s: sauce}` writes a sauce, and {d} is a dish. [line 12]
     - Nothing here is called {q}. To give a name on this line, add its kind, as in `{x: q}`, and a `when:` that finds it. [line 13]
@@ -157,7 +157,7 @@ Faults in a grammar.
     - Nothing says `{dish} comes with {sauce}`, so a text could not say it and parsing would lose it. [line 7]
     - Nothing says `{dish} costs {number}`, so a text could not say it and parsing would lose it. [line 7]
     - The name of each dish is not written, so parsing would lose it. [line 8]
-    - "the leftover {d: dish}" comes round to itself. That needs a relation that the metamodel declares free of circles, which is not built. [line 13]
+    - "the leftover {d: dish}" comes round to itself, and printing might never end. Each turn has to pass one `each {x: ...}` whose `when:` is a fact with `no circles`, from {x} to what the part writes, and the same one every time. [line 13]
   
   Not sound: 5 problems to fix.
   [1]
@@ -178,7 +178,7 @@ A grammar that is not sound, of another metamodel, or not there.
     - Nothing says `{dish} comes with {sauce}`, so a text could not say it and parsing would lose it. [line 7]
     - Nothing says `{dish} costs {number}`, so a text could not say it and parsing would lose it. [line 7]
     - The name of each dish is not written, so parsing would lose it. [line 8]
-    - "the leftover {d: dish}" comes round to itself. That needs a relation that the metamodel declares free of circles, which is not built. [line 13]
+    - "the leftover {d: dish}" comes round to itself, and printing might never end. Each turn has to pass one `each {x: ...}` whose `when:` is a fact with `no circles`, from {x} to what the part writes, and the same one every time. [line 13]
   
   Not sound: 5 problems to fix.
   [1]
@@ -186,5 +186,5 @@ A grammar that is not sound, of another metamodel, or not there.
   good.model is not printed: it is a model of menu, and graphql is a grammar of graphql-schema.
   [1]
   $ transform print good.model french
-  There is no grammar "french": no file ./french.grammar, and the tool carries only graphql.
+  There is no grammar "french": no file ./french.grammar, and the tool carries only graphql and json.
   [2]

@@ -10,6 +10,7 @@ type item =
   | Fixed of string
   | Name_of of string  (** the name of the thing so called here *)
   | Value of string
+  | Quoted of string  (** a text, as JSON writes one *)
   | Part of int * string  (** another part, of the thing so called here *)
 
 type line = {
@@ -22,7 +23,8 @@ type line = {
 
 type layout =
   | Joined
-  | Own_line  (** each on a line of its own, further in *)
+  | Own_line of string
+      (** each on a line of its own, further in, with this between *)
   | Between of string
 
 type piece =
@@ -247,7 +249,15 @@ let read_items (m : Metamodel.t) headings scope text :
                  "{%s} is a %s. Write `the name of {%s}`, or a part that \
                   writes it."
                  v k v)
-          else go j (Value v :: items) binds
+          else
+            let as_json = " in double quotes" in
+            if not (Phrase.has_at ~lower ~at:j as_json) then
+              go j (Value v :: items) binds
+            else if k <> "text" then
+              Error
+                (sprintf "{%s} is %s. Only a text is written in double quotes."
+                   v (Words.a k))
+            else go (j + String.length as_json) (Quoted v :: items) binds
       | None -> (
           let mention i h =
             match (h.form, h.gives) with
@@ -263,7 +273,8 @@ let read_items (m : Metamodel.t) headings scope text :
               Error
                 (sprintf
                    "I can't read %s. A line has texts in double quotes, `the \
-                    name of {t}`, values as {s}, and other parts (%s)."
+                    name of {t}`, values as {s}, `{s} in double quotes`, and \
+                    other parts (%s)."
                    (quoted (String.sub text at (n - at)))
                    (String.concat ", "
                       (List.filter_map
@@ -488,8 +499,8 @@ let read ~(of_ : Metamodel.t) text : (checked, int * string) result =
       let each scope (n : Source.node) =
         let shape =
           "`each {f: field}`, then nothing, `, on a line of its own`, `, with \
-           a blank line between` or `, with \", \" between`, then a colon and \
-           what to write"
+           a blank line between`, `, with \", \" between` or `, on a line of \
+           its own, with \",\" between`, then a colon and what to write"
         in
         let bad () =
           problem n.line (sprintf "I can't read this line. It is %s." shape);
@@ -506,21 +517,29 @@ let read ~(of_ : Metamodel.t) text : (checked, int * string) result =
                   String.trim
                     (String.sub head (j + 1) (String.length head - j - 1))
                 in
+                let own = ", on a line of its own" in
+                let between how =
+                  let before = ", with " and after = " between" in
+                  if
+                    String.starts_with ~prefix:before how
+                    && String.ends_with ~suffix:after how
+                  then
+                    let k = String.length before in
+                    unquote
+                      (String.sub how k
+                         (String.length how - k - String.length after))
+                  else None
+                in
                 let layout =
-                  match how with
-                  | "" -> Some Joined
-                  | ", on a line of its own" -> Some Own_line
-                  | ", with a blank line between" -> Some (Between "\n\n")
-                  | how
-                    when String.starts_with ~prefix:", with " how
-                         && String.ends_with ~suffix:" between" how ->
-                      let k = String.length ", with " in
-                      Option.map
-                        (fun s -> Between s)
-                        (unquote
-                           (String.sub how k
-                              (String.length how - k - String.length " between")))
-                  | _ -> None
+                  if how = "" then Some Joined
+                  else if how = own then Some (Own_line "")
+                  else if how = ", with a blank line between" then
+                    Some (Between "\n\n")
+                  else if String.starts_with ~prefix:own how then
+                    let k = String.length own in
+                    between (String.sub how k (String.length how - k))
+                    |> Option.map (fun s -> Own_line s)
+                  else Option.map (fun s -> Between s) (between how)
                 in
                 let var, k = Metamodel.cut_slot inside in
                 let var = Option.value var ~default:k in
@@ -625,17 +644,131 @@ let read ~(of_ : Metamodel.t) text : (checked, int * string) result =
       in
       if !problems = [] then (
         let nth = List.nth parts in
-        let rec circle seen i =
-          List.mem i seen || List.exists (circle (i :: seen)) (mentions (nth i))
+        (* A part that comes round to itself must end. In printing it does if
+           each turn goes down one fact that has no circles; in parsing, if each
+           turn takes something from the text. *)
+        let steps =
+          List.concat
+            (List.mapi
+               (fun i p ->
+                 let own = Option.map fst p.slot in
+                 let of_line down (l : line) =
+                   List.filter_map
+                     (function Part (j, v) -> Some (i, j, down v) | _ -> None)
+                     l.items
+                 in
+                 List.concat_map
+                   (function
+                     | Write l | Maybe l -> of_line (fun _ -> `Same) l
+                     | Either ls ->
+                         List.concat_map (of_line (fun _ -> `Same)) ls
+                     | Each { var; line = l; _ } ->
+                         let down v =
+                           if v <> var then `Same
+                           else
+                             List.find_map
+                               (fun (w : Condition.t) ->
+                                 match w.body with
+                                 | Fact (f, [ Ref a; Ref b ])
+                                   when (List.nth of_.forms f).no_circles ->
+                                     if a = var && Some b = own then
+                                       Some (`Down (f, true))
+                                     else if b = var && Some a = own then
+                                       Some (`Down (f, false))
+                                     else None
+                                 | _ -> None)
+                               l.whens
+                             |> Option.value ~default:`Other
+                         in
+                         of_line down l)
+                   p.body)
+               parts)
+        in
+        let rec reaches seen steps i j =
+          List.exists
+            (fun (a, b, _) ->
+              a = i
+              && (b = j
+                 || ((not (List.mem b seen)) && reaches (b :: seen) steps b j)))
+            steps
+        in
+        let round i =
+          List.filter
+            (fun (a, b, _) ->
+              (a = i || reaches [] steps i a) && (b = i || reaches [] steps b i))
+            steps
+        in
+        (* What can fit without taking anything from the text. *)
+        let rec takes_line seen (l : line) =
+          List.exists
+            (function
+              | Part (j, _) -> (not (List.mem j seen)) && takes (j :: seen) j
+              | Fixed s -> String.trim s <> ""
+              | _ -> true)
+            l.items
+        and takes seen i =
+          List.exists
+            (function
+              | Write l -> takes_line seen l
+              | Either ls -> List.for_all (takes_line seen) ls
+              | Maybe _ | Each _ -> false)
+            (nth i).body
+        in
+        let first =
+          let rec items i = function
+            | Part (j, _) :: rest ->
+                (i, j, ()) :: (if takes [ j ] j then [] else items i rest)
+            | Fixed s :: rest when String.trim s = "" -> items i rest
+            | _ -> []
+          in
+          let rec pieces i = function
+            | [] -> []
+            | p :: rest ->
+                let ls =
+                  match p with
+                  | Write l | Maybe l -> [ l ]
+                  | Each e -> [ e.line ]
+                  | Either ls -> ls
+                in
+                List.concat_map (fun (l : line) -> items i l.items) ls
+                @
+                let stops =
+                  match p with
+                  | Write l -> takes_line [] l
+                  | Either ls -> List.for_all (takes_line []) ls
+                  | Maybe _ | Each _ -> false
+                in
+                if stops then [] else pieces i rest
+          in
+          List.concat (List.mapi (fun i p -> pieces i p.body) parts)
         in
         List.iteri
           (fun i p ->
-            if List.exists (circle [ i ]) (mentions p) then
-              problem p.at
-                (sprintf
-                   "%s comes round to itself. That needs a relation that the \
-                    metamodel declares free of circles, which is not built."
-                   (quoted p.heading));
+            (if reaches [] steps i i then
+               let mine = round i in
+               let level = List.filter (fun (_, _, d) -> d = `Same) mine in
+               let downs =
+                 List.filter_map
+                   (fun (_, _, d) -> if d = `Same then None else Some d)
+                   mine
+                 |> List.sort_uniq compare
+               in
+               match downs with
+               | [ `Down _ ] when not (reaches [] level i i) ->
+                   if reaches [] first i i then
+                     problem p.at
+                       (sprintf
+                          "%s begins with itself, so parsing would never get \
+                           past it. Write something before it."
+                          (quoted p.heading))
+               | _ ->
+                   problem p.at
+                     (sprintf
+                        "%s comes round to itself, and printing might never \
+                         end. Each turn has to pass one `each {x: ...}` whose \
+                         `when:` is a fact with `no circles`, from {x} to what \
+                         the part writes, and the same one every time."
+                        (quoted p.heading)));
             if
               i > 0
               && not (List.exists (fun p -> List.mem i (mentions p)) parts)

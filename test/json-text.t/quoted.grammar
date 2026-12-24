@@ -1,0 +1,12 @@
+grammar: quoted
+of: json
+words:
+  name: letters
+skip: spaces, line ends
+text:
+  the text:
+    each {v: value}: the value {v}
+      when: {v} is the whole
+  the value {v: value}:
+    {n: number} in double quotes
+      when: {v} counts {n}

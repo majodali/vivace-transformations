@@ -57,6 +57,9 @@ must hold:
     or: {v} is in some {value}
     not both
 
+  there is a whole
+    then: some {value} is the whole
+
   there is one whole
     for each: {a: value}, {b: value}
     when: {a} is the whole

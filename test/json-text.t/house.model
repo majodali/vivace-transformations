@@ -1,0 +1,10 @@
+model: house
+metamodel: places
+places: House, Hall, Kitchen, Larder, Garden
+facts:
+  House is outermost
+  Garden is outermost
+  Hall is within House
+  Kitchen is within House
+  Larder is within Kitchen
+  Garden is beside Kitchen

@@ -7,6 +7,7 @@
  (targets shipped.ml)
  (deps
   ../grammars/graphql.grammar
+  ../grammars/json.grammar
   ../metamodels/domain-model.domain
   ../metamodels/data-model.domain
   ../metamodels/graphql-schema.domain
@@ -28,4 +29,6 @@
     (cat ../metamodels/json.domain)
     (echo "|domain}) ]\nlet grammars = [ (\"graphql\", {grammar|")
     (cat ../grammars/graphql.grammar)
+    (echo "|grammar}); (\"json\", {grammar|")
+    (cat ../grammars/json.grammar)
     (echo "|grammar}) ]\n")))))
