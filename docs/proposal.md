@@ -1247,6 +1247,8 @@ There are no names here. `name` only says where a word such as `true` ends.
   have one.
 - A number with an exponent is refused. All the figures of a number are kept. `01` is read
   as 1, where JSON refuses it.
+- Half of a character on its own (`"\ud83d"`) is refused. It stands for no text, though some
+  JSON readers let it by.
 - A name with letters outside ASCII goes into a `$ref` as it is, where a strict reader
   wants it escaped. No case has one yet.
 - `ajv` reads `format: date` as a check only if it is given one.
