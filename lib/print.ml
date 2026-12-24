@@ -79,8 +79,7 @@ let model (g : Grammar.t) (m : Model.t) : (string, string list) result =
             problem
               (sprintf
                  "The %s %s has a name that %s cannot write. A name is %s." kind
-                 (quoted t.name) g.name
-                 (if g.word = None then "not empty" else g.word_written));
+                 (quoted t.name) g.name g.word_written);
           (* A name first given on the line speaks of a thing written
              elsewhere, and is all there is to find it by. *)
           if

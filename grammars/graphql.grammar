@@ -21,7 +21,7 @@ text:
 
   the field {f: field}:
     the name of {f} ": "
-    either: "[" the name of {t: object type} "!]"
+    either: "[" the name of {t: object type} "!" "]"
       when: {f} leads to {t}
       when: {f} is a list
     or: {s: scalar}

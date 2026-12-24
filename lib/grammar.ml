@@ -51,7 +51,7 @@ type t = {
   name : string;
   about : string;
   of_ : Metamodel.t;
-  word : word option;  (** what a name can be *)
+  word : word;  (** what a name can be *)
   word_written : string;
   skip : skip list;
   parts : part list;
@@ -64,14 +64,14 @@ let quoted = Words.quoted
 
 (** Whether a name can be written, and so be read again. *)
 let fits (g : t) name =
-  match g.word with
-  | None -> name <> ""
-  | Some w ->
-      name <> ""
-      && w.first name.[0]
-      && String.for_all
-           (Option.value w.rest ~default:w.first)
-           (String.sub name 1 (String.length name - 1))
+  name <> ""
+  && g.word.first name.[0]
+  && String.for_all
+       (Option.value g.word.rest ~default:g.word.first)
+       (String.sub name 1 (String.length name - 1))
+
+(** Whether a name can go on with a character. *)
+let in_name (g : t) c = (Option.value g.word.rest ~default:g.word.first) c
 
 let grammar_of text : (string, int * string) result =
   match Source.parse text with
@@ -362,6 +362,16 @@ let read ~(of_ : Metamodel.t) text : (checked, int * string) result =
       if !name = None then
         problem 1 "A grammar starts with its name: `grammar: NAME`.";
       if !text = [] then problem 1 "A grammar has `text:`, which says it all.";
+
+      if !word = None then
+        problem 1
+          "A grammar says what a name can be, or a text could not be parsed: \
+           under `words:`, `name: a letter, then letters or digits`.";
+      let skipped c = List.mem (One c) (Option.value !skip ~default:[]) in
+      if not (skipped ' ' && skipped '\n') then
+        problem 1
+          "A grammar has `skip: spaces, line ends`, and more if need be. \
+           Printing lays a text out with them, and parsing passes over them.";
 
       (* The parts: every heading, then every body. *)
       let heading i (n : Source.node) =
@@ -700,7 +710,10 @@ let read ~(of_ : Metamodel.t) text : (checked, int * string) result =
               name = Option.value !name ~default:"";
               about = Option.value !about ~default:"";
               of_;
-              word = Option.map fst !word;
+              word =
+                Option.fold !word
+                  ~none:{ first = (fun _ -> false); rest = None }
+                  ~some:fst;
               word_written = Option.fold !word ~none:"" ~some:snd;
               skip = Option.value !skip ~default:[];
               parts;

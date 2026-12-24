@@ -1,0 +1,6 @@
+model: plain words
+metamodel: menu
+dishs: Soup, with, Mint, Curry
+sauces: Mint
+facts:
+  Curry is hot

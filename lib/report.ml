@@ -366,17 +366,35 @@ let same ~read_file ~exists a b =
                 show b y ys;
                 (1, Buffer.contents b')))
 
-(** A model written as text, by a grammar: the file NAME.grammar beside the
-    model, or one that the tool carries. *)
-let print ~read_file ~exists path name =
+(** A sound grammar by its name, with its metamodel: the file NAME.grammar
+    beside [path], or one that the tool carries. [undone] says what is not done
+    if it is not sound. *)
+let named_grammar ~read_file ~exists path name ~undone f =
   let beside = Filename.concat (Filename.dirname path) (name ^ ".grammar") in
-  let go (c : Grammar.checked) (d : Document.checked) =
-    if c.problems <> [] then
-      ( 1,
-        sprintf "%s is not printed, because the grammar is not sound.\n\n%s"
-          path
-          (snd (grammar c)) )
+  let sound (c : Grammar.checked) d =
+    if c.problems = [] then f c.grammar d
     else
+      ( 1,
+        sprintf "%s is not %s, because the grammar is not sound.\n\n%s" path
+          undone
+          (snd (grammar c)) )
+  in
+  if exists beside then with_grammar ~read_file ~exists beside sound
+  else
+    match List.assoc_opt name Shipped.grammars with
+    | Some text -> with_grammar_text ~read_file ~exists path text sound
+    | None ->
+        ( 2,
+          sprintf
+            "There is no grammar %s: no file %s, and the tool carries only %s.\n"
+            (Words.quoted name) beside
+            (Words.and_list (List.map fst Shipped.grammars)) )
+
+(** A model written as text, by a grammar. The text is parsed again, and must
+    give the same model. *)
+let print ~read_file ~exists path name =
+  named_grammar ~read_file ~exists path name ~undone:"printed"
+    (fun g (d : Document.checked) ->
       with_file read_file path (fun text ->
           match Model.metamodel_named text with
           | Error e -> unread path e
@@ -385,7 +403,7 @@ let print ~read_file ~exists path name =
                 sprintf
                   "%s is not printed: it is a model of %s, and %s is a grammar \
                    of %s.\n"
-                  path of_ c.grammar.name d.metamodel.name )
+                  path of_ g.name d.metamodel.name )
           | Ok _ -> (
               match Model.read d.metamodel text with
               | Error e -> unread path e
@@ -398,21 +416,54 @@ let print ~read_file ~exists path name =
                         "%s is not printed, because it is not valid.\n\n%s" path
                         (snd (model d r)) )
                   else
-                    match Print.model c.grammar m with
-                    | Ok text -> (0, text)
-                    | Error problems ->
-                        let b = Buffer.create 256 in
-                        Printf.bprintf b "%s as %s\n" m.name c.grammar.name;
-                        section b "Cannot be printed" problems;
-                        (1, Buffer.contents b))))
-  in
-  if exists beside then with_grammar ~read_file ~exists beside go
-  else
-    match List.assoc_opt name Shipped.grammars with
-    | Some text -> with_grammar_text ~read_file ~exists path text go
-    | None ->
-        ( 2,
-          sprintf
-            "There is no grammar %s: no file %s, and the tool carries only %s.\n"
-            (Words.quoted name) beside
-            (Words.and_list (List.map fst Shipped.grammars)) )
+                    let refused problems =
+                      let b = Buffer.create 256 in
+                      Printf.bprintf b "%s as %s\n" m.name g.name;
+                      section b "Cannot be printed" problems;
+                      (1, Buffer.contents b)
+                    in
+                    match Print.model g m with
+                    | Error problems -> refused problems
+                    | Ok text -> (
+                        match Parse.model g ~name:m.name text with
+                        | Ok (back, [])
+                          when Same.compare_models d.metamodel m back = Same ->
+                            (0, text)
+                        | back ->
+                            let why =
+                              match back with
+                              | Error e | Ok (_, e :: _) -> " " ^ at e
+                              | Ok (_, []) ->
+                                  " It would be parsed as another model."
+                            in
+                            refused
+                              [
+                                sprintf
+                                  "The text does not say this model to one who \
+                                   parses it with the same grammar.%s The text \
+                                   is:\n\n\
+                                   %s"
+                                  why text;
+                              ])))))
+
+(** A text read as a model, by a grammar. *)
+let parse ~read_file ~exists path name =
+  named_grammar ~read_file ~exists path name ~undone:"parsed"
+    (fun g (d : Document.checked) ->
+      with_file read_file path (fun text ->
+          let name = Filename.remove_extension (Filename.basename path) in
+          match Parse.model g ~name text with
+          | Error e -> unread path e
+          | Ok (m, problems) -> (
+              let refused heading lines =
+                let b = Buffer.create 256 in
+                Printf.bprintf b "%s as %s\n" path g.name;
+                section b heading lines;
+                Printf.bprintf b "\nNot a valid model of %s.\n" m.of_;
+                (1, Buffer.contents b)
+              in
+              if problems <> [] then refused "Problems" (List.map at problems)
+              else
+                match Model.failures d.metamodel d.rules m with
+                | [] -> (0, Model.print d.metamodel m)
+                | broken -> refused "Does not hold" (says broken))))

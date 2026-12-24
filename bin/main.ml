@@ -12,6 +12,8 @@ let usage =
   \  transform print FILE GRAMMAR\n\
   \                         write a model as text, by a grammar: graphql, or the\n\
   \                         file GRAMMAR.grammar beside it\n\
+  \  transform parse FILE GRAMMAR\n\
+  \                         read a text as a model, by the same grammar\n\
   \  transform same FILE FILE\n\
   \                         whether two models say the same, whatever they call\n\
   \                         their things\n\n\
@@ -40,6 +42,9 @@ let () =
   | [ "print"; file; grammar ] ->
       finish
         (Transform.Report.print ~read_file ~exists:Sys.file_exists file grammar)
+  | [ "parse"; file; grammar ] ->
+      finish
+        (Transform.Report.parse ~read_file ~exists:Sys.file_exists file grammar)
   | [ "same"; a; b ] ->
       finish (Transform.Report.same ~read_file ~exists:Sys.file_exists a b)
   | [] | [ "help" ] | [ "--help" ] -> print_string usage

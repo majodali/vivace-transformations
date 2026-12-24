@@ -1,6 +1,6 @@
 # Transformation metamodel: proposal
 
-> **Status: proposed 2026-12-20; ruled the same day (§8). Steps 1 to 4 of §9 are built ([reference](reference.md)). Of §7, steps 5 and 6 are built.** The example in §5 was
+> **Status: proposed 2026-12-20; ruled the same day (§8). Steps 1 to 4 of §9 are built ([reference](reference.md)). §7 is built.** The example in §5 was
 > worked by hand. §8 records the rulings.
 
 ## 1. Purpose and scope
@@ -366,8 +366,8 @@ input and the choices. They can only be checked on a result, so they are reporte
 
 ## 7. Schemas and their text
 
-> **Status: proposed and ruled 2026-12-23 (Q6 to Q12 in §8). E6 and E7 and the
-> transformation are built. The grammar prints; it does not parse yet.** It replaces "data model to schema",
+> **Status: proposed and ruled 2026-12-23 (Q6 to Q12 in §8). All of it is
+> built.** It replaces "data model to schema",
 > which meant SQL.
 
 ### 7.1 Many targets, two layers
@@ -605,7 +605,8 @@ type Query {
 
 `graphql-js` finds no fault in it. As a model it is
 [`library-graphql.model`](../examples/library/library-graphql.model), set down from the
-text, and the transformation makes that model. The grammar below prints it as this text.
+text, and the transformation makes that model. The grammar below prints it as this text, and
+parses this text back to it.
 
 This input is the model written by hand, whose labels are short. In the model that step
 4 makes, `copy / title` is `the pointer of {copy} is a copy of {title}`, and each choice
@@ -635,7 +636,7 @@ A grammar belongs to one metamodel, and says how each kind of thing is written.
 
       the field {f: field}:
         the name of {f} ": "
-        either: "[" the name of {t: object type} "!]"
+        either: "[" the name of {t: object type} "!" "]"
           when: {f} leads to {t}
           when: {f} is a list
         or: {s: scalar}
@@ -666,12 +667,15 @@ Each line reads both ways:
 - **A text says the whole model.** If the text chosen for a thing leaves out one of its
   facts, printing is refused, because parsing would lose it. A fact that no line of the
   grammar mentions is found when the grammar is read.
-- What is printed is to be parsed again and compared with the model (`transform same`),
-  as an output is checked after a run: tested, not proved. This waits for step 7.
+- What is printed is parsed again and compared with the model, as an output is checked
+  after a run: tested, not proved. Two models can have one text in a grammar that is
+  sound: if a dish may be named `with`, `Soup with Mint` is three dishes or one.
 
 **What building it settled**, open to change: a part writes one thing, named at the end
 of its first line; a line's pieces follow each other with nothing between, so a space is
-written in quotes; and a part may not come round to itself, until a metamodel can declare
+written in quotes; a quoted text is broken by space only where it has a space itself, so
+`"!" "]"` allows one between and `"!]"` does not; every grammar says what a name can
+be, and skips at least spaces and line ends; and a part may not come round to itself, until a metamodel can declare
 a relation free of circles. JSON will ask for that, and for a way to write a double quote.
 
 The other way, a text that is parsed and printed again may change its spacing, and loses
@@ -737,6 +741,7 @@ Ruled 2026-12-23, on §7. Each was accepted as proposed:
    *Built 2026-12-23.*
 7. Texts parsed with the same grammar. The text of §7.5 is to give back the model it was
    printed from.
+   *Built 2026-12-24.*
 
 Then, each to be proposed in its turn: JSON Schema, SQL, property graphs, and types and
 clients in one language.

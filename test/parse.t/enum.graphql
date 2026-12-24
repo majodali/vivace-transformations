@@ -1,0 +1,7 @@
+type Query {
+  shelf: String
+}
+
+enum Size {
+  SMALL
+}

@@ -13,6 +13,7 @@ as `NAME.grammar` and names one.
 | `transform describe NAME.domain` | Writes a metamodel as a model of `domain-model` |
 | `transform apply NAME.apply` | Applies a transformation, and writes the model it makes |
 | `transform print NAME.model GRAMMAR` | Writes a model as text, by `GRAMMAR.grammar` beside it or one that the tool carries (`graphql`) |
+| `transform parse FILE GRAMMAR` | Reads a text as a model, by the same grammar |
 | `transform same A.model B.model` | Says whether two models are the same but for the labels of their things |
 
 The exit code is 0 when the document is sound, the model is made or the two are the
@@ -237,8 +238,8 @@ with the things of the input in its slots, as `the part for copy of {copy} is le
 
 ## A grammar
 
-A grammar says how the models of one metamodel are written as text. It is made to be
-read both ways. Printing is built, and parsing is not. The whole of the first one is in
+A grammar says how the models of one metamodel are written as text. It is
+read both ways, to print and to parse. The whole of the first one is in
 [`graphql.grammar`](../grammars/graphql.grammar).
 
 | Line | Meaning |
@@ -246,13 +247,13 @@ read both ways. Printing is built, and parsing is not. The whole of the first on
 | `grammar: NAME` | Its name. Required |
 | `of: NAME` | Its metamodel. Required |
 | `about: ...` | What it covers |
-| `words:` | `name:` says what a name can be: `a letter or "_", then letters, digits or "_"`. There are letters (of ASCII), digits, and characters in double quotes. Without `then`, a name is one or more of what is listed |
-| `skip:` | What parsing passes over: `spaces`, `line ends`, `commas`, `"#" to the end of its line` |
+| `words:` | Required. `name:` says what a name can be: `a letter or "_", then letters, digits or "_"`. There are letters (of ASCII), digits, and characters in double quotes. Without `then`, a name is one or more of what is listed |
+| `skip:` | What parsing passes over between words. Required: `spaces` (tabs too) and `line ends`. There are also `commas`, `"#" to the end of its line` |
 | `text:` | The parts. The first writes the whole model. Required |
 
     the field {f: field}:
       the name of {f} ": "
-      either: "[" the name of {t: object type} "!]"
+      either: "[" the name of {t: object type} "!" "]"
         when: {f} leads to {t}
         when: {f} is a list
       or: {s: scalar}
@@ -285,4 +286,19 @@ A `when:` is a plain fact of the metamodel, for parsing to state: no denial, com
 **A text says the whole model.** A grammar in which some kind, name or fact has no place
 is not sound. Printing is refused when a name does not fit, when a thing would be left out
 or written twice, when two things are spoken of by one name, or when the text would not
-say one of the facts.
+say one of the facts. What is printed is parsed again, and refused if it gives another
+model.
+
+**Parsing** (`transform parse FILE GRAMMAR`) takes the lines in order. Of `either:` and
+`or:` it takes the first that fits; `maybe:` and `each` take what there is. A line that
+fits states the facts beneath it.
+
+- What is skipped may stand between two pieces, and wherever a quoted text has a space.
+  `"!" "]"` allows a space between the two, and `"!]"` does not. A word ends where a name
+  would: `"type"` does not fit `typed`.
+- A name first given on a line, `{t: object type}`, speaks of a thing written anywhere in
+  the text. It must be the name of exactly one.
+- A text that does not fit is refused, with the line of the furthest place reached and
+  what the grammar has there.
+- The model is named after the file. A thing is called by its name, after that of the
+  thing it is written within: `Copy / title`. The model must be valid.

@@ -1,5 +1,8 @@
 grammar: partial
 of: menu
+words:
+  name: letters
+skip: spaces, line ends
 text:
   the menu:
     each {s: sauce}, with " " between: the name of {s}

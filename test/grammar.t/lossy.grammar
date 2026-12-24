@@ -1,5 +1,8 @@
 grammar: lossy
 of: menu
+words:
+  name: letters
+skip: spaces, line ends
 text:
   the menu:
     each {d: dish}: the dish {d}

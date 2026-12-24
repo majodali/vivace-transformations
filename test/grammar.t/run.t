@@ -110,7 +110,9 @@ Faults in a grammar.
   $ transform check broken.grammar
   broken (a grammar of menu): 3 parts
   
-  Problems (21)
+  Problems (23)
+    - A grammar says what a name can be, or a text could not be parsed: under `words:`, `name: a letter, then letters or digits`. [line 1]
+    - A grammar has `skip: spaces, line ends`, and more if need be. Printing lays a text out with them, and parsing passes over them. [line 1]
     - I don't understand "colour: red" at the top of a grammar. The top can hold: `grammar:`, `of:`, `about:`, `words:`, `skip:`, `text:`. [line 3]
     - I can't read "runes" as a sort of character. There are letters, digits, and characters in double quotes: `a letter or "_", then letters, digits or "_"`. [line 5]
     - Under `words:` there is `name:`, which says what a name can be. [line 6]
@@ -133,17 +135,17 @@ Faults in a grammar.
     - I don't understand "if: {d} is hot" here. Only `when:` goes under this line. [line 31]
     - `either:` has no `or:` after it. [line 32]
   
-  Not sound: 21 problems to fix.
+  Not sound: 23 problems to fix.
   [1]
   $ transform check headings.grammar
   headings (a grammar of menu): 0 parts
   
   Problems (5)
-    - The first part writes the whole model, so it has no slot: `the schema:`. [line 4]
-    - What the parts say was not read, because of problems in their first lines. [line 4]
-    - A part begins with what it writes and a colon: `the type {t: object type}:`. [line 6]
-    - A part writes one thing, named at its end: `the type {t: object type}:`. (`the name of` is taken.) [line 8]
-    - A part writes one thing, named at its end: `the type {t: object type}:`. (`the name of` is taken.) [line 10]
+    - The first part writes the whole model, so it has no slot: `the schema:`. [line 7]
+    - What the parts say was not read, because of problems in their first lines. [line 7]
+    - A part begins with what it writes and a colon: `the type {t: object type}:`. [line 9]
+    - A part writes one thing, named at its end: `the type {t: object type}:`. (`the name of` is taken.) [line 11]
+    - A part writes one thing, named at its end: `the type {t: object type}:`. (`the name of` is taken.) [line 13]
   
   Not sound: 5 problems to fix.
   [1]
@@ -151,11 +153,11 @@ Faults in a grammar.
   lossy (a grammar of menu): 3 parts
   
   Problems (5)
-    - No `each` writes the sauces of menu. [line 4]
-    - Nothing says `{dish} comes with {sauce}`, so a text could not say it and parsing would lose it. [line 4]
-    - Nothing says `{dish} costs {number}`, so a text could not say it and parsing would lose it. [line 4]
-    - The name of each dish is not written, so parsing would lose it. [line 5]
-    - "the leftover {d: dish}" comes round to itself. That needs a relation that the metamodel declares free of circles, which is not built. [line 10]
+    - No `each` writes the sauces of menu. [line 7]
+    - Nothing says `{dish} comes with {sauce}`, so a text could not say it and parsing would lose it. [line 7]
+    - Nothing says `{dish} costs {number}`, so a text could not say it and parsing would lose it. [line 7]
+    - The name of each dish is not written, so parsing would lose it. [line 8]
+    - "the leftover {d: dish}" comes round to itself. That needs a relation that the metamodel declares free of circles, which is not built. [line 13]
   
   Not sound: 5 problems to fix.
   [1]
@@ -172,11 +174,11 @@ A grammar that is not sound, of another metamodel, or not there.
   lossy (a grammar of menu): 3 parts
   
   Problems (5)
-    - No `each` writes the sauces of menu. [line 4]
-    - Nothing says `{dish} comes with {sauce}`, so a text could not say it and parsing would lose it. [line 4]
-    - Nothing says `{dish} costs {number}`, so a text could not say it and parsing would lose it. [line 4]
-    - The name of each dish is not written, so parsing would lose it. [line 5]
-    - "the leftover {d: dish}" comes round to itself. That needs a relation that the metamodel declares free of circles, which is not built. [line 10]
+    - No `each` writes the sauces of menu. [line 7]
+    - Nothing says `{dish} comes with {sauce}`, so a text could not say it and parsing would lose it. [line 7]
+    - Nothing says `{dish} costs {number}`, so a text could not say it and parsing would lose it. [line 7]
+    - The name of each dish is not written, so parsing would lose it. [line 8]
+    - "the leftover {d: dish}" comes round to itself. That needs a relation that the metamodel declares free of circles, which is not built. [line 13]
   
   Not sound: 5 problems to fix.
   [1]

@@ -1,7 +1,7 @@
 # Status and next steps
 
-For a new session picking this project up. Last updated 2026-12-23, at the end of
-step 6 of the build order in [proposal.md §9](proposal.md#9-building-it).
+For a new session picking this project up. Last updated 2026-12-24, at the end of
+step 7 of the build order in [proposal.md §9](proposal.md#9-building-it).
 
 ## What the project is
 
@@ -13,7 +13,7 @@ to integrate with Vivace. Reusing Vivace's OCaml is worthwhile; if copying becom
 problem, the fallback is to look at standardising a shared library.
 
 First cases, in order: **domain model → data model** (done), then
-**data model → GraphQL schema → text** (printed; parsing is next). Only one-way derivations for now.
+**data model → GraphQL schema → text** (done, and back from text). Only one-way derivations for now.
 
 Read next: [proposal.md](proposal.md) (design, worked example, rulings, order) and
 [reference.md](reference.md) (the notation that is built).
@@ -31,9 +31,9 @@ starting from it. There is no `main` branch yet.
 | 4. Application, with trace; §5.4 is the acceptance test | Built, tested |
 | 5. Definitions, name styles, data model → GraphQL | Built, tested |
 | 6. A grammar, and models printed with it (§7.6) | Built, tested |
-| 7. Text parsed with the same grammar | **Next** |
+| 7. Text parsed with the same grammar | Built, tested |
 
-The CLI (`bin/main.ml`) has five commands:
+The CLI (`bin/main.ml`) has six commands:
 
 - `transform check FILE` – a `.domain` (checks the metamodel), a `.model`
   (checks it against the metamodel it names, its limits and constraints) or a
@@ -43,6 +43,7 @@ The CLI (`bin/main.ml`) has five commands:
 - `transform apply FILE.apply` – applies a transformation to an input with its choices
   settled, and writes the output model or why there is none.
 - `transform print FILE.model GRAMMAR` – writes a model as text, by a grammar.
+- `transform parse FILE GRAMMAR` – reads a text as a model, by the same grammar.
 - `transform same A B` – whether two models say the same, whatever they call their
   things. The acceptance test uses it.
 
@@ -70,7 +71,8 @@ opam install -y --switch=5.3.0 dune alcotest ocamlformat.0.30.0
 ```
 
 Tests are cram tests (`run.t` in `test/check.t`, `test/describe.t`,
-`test/transform.t`, `test/apply.t`, `test/graphql.t` and `test/grammar.t`). Each step ends
+`test/transform.t`, `test/apply.t`, `test/graphql.t`, `test/grammar.t` and
+`test/parse.t`). Each step ends
 with examples whose output is pinned, broken ones included. The describe test
 round-trips six domains (library, trip, website, both metamodels, and a test domain):
 describe, read the output back, check it.
@@ -92,6 +94,7 @@ describe, read the output back, check it.
 | `lib/style.ml` | Names in camelCase, PascalCase and snake_case |
 | `lib/grammar.ml` | The `.grammar` reader, and its checks that a text can say the whole model |
 | `lib/print.ml` | A model printed by a grammar |
+| `lib/parse.ml` | A text parsed by a grammar: ordered choice, names looked up at the end |
 | `lib/same.ml` | Compares two models but for their labels |
 | `lib/describe.ml` | A metamodel as a model of `domain-model`; counts what it leaves out |
 | `lib/report.ml` | `check`, `describe`; finds a model's metamodel (beside the file first, then shipped) |
@@ -141,6 +144,8 @@ Opinion on guarantees, which Q1 asks the project to form: stated in
 - Labels of described slots and facts are unambiguous but long, e.g.
   `member of {copy} is lent to {member} is in {copy} is lent to {member}`. Left as is;
   it is evidence for the open question of sentence versus terse notation (Q5).
+- A grammar has no recursion, no way to write a double quote, no layout that carries
+  meaning, and one sort of name. Comments are lost in parsing. JSON needs the first two.
 - The first transformation cannot take a fact with `at most one` on both its slots: it
   is refused as a field and as a record. No example has one yet.
 - The labels of an output are as long as its input's, and a second transformation nests
@@ -151,16 +156,12 @@ Opinion on guarantees, which Q1 asks the project to form: stated in
 
 ## Next steps
 
-**Step 7 – texts parsed with the same grammar.** Done when `library.graphql` gives back a
-model that is the same as `library-graphql.model`, and a text outside the subset is
-refused with its line. Use `skip` and `word` of `lib/grammar.ml`, read but not used yet.
-A line's `whens` become facts; a name in `binds` is found among all things of its kind,
-so names are resolved after the whole text is read; labels are to be made up. Then have
-`transform print` parse its text back and compare.
+**The build order of proposal §9 is done.** What comes next is for the maintainer to
+choose, and is proposed in proposal.md before it is built.
 
 **The direction** (the maintainer, 2026-12-23): several schema metamodels, not only SQL;
 later, types and database clients in various languages; and one grammar model for both
-parsing and serializing. Order after step 7: JSON Schema, SQL, property graphs, types
+parsing and serializing. Order from here: JSON Schema, SQL, property graphs, types
 and clients in one language, each proposed first.
 
 ## Working conventions

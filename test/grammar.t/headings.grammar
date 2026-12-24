@@ -1,5 +1,8 @@
 grammar: headings
 of: menu
+words:
+  name: letters
+skip: spaces, line ends
 text:
   the menu of {d: dish}:
     "x"
