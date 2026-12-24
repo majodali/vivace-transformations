@@ -1,0 +1,28 @@
+model: bad json
+metamodel: json
+values: whole, twin, one, other, item, nothing, both, inside, x, y
+facts:
+  whole is the whole
+  whole is an object
+  twin is the whole
+  twin is a list
+  one is in whole
+  one has the key "a"
+  one says "1"
+  other is in whole
+  other has the key "a"
+  other counts 1
+  nothing is in whole
+  nothing is null
+  item is in twin
+  item has the key "b"
+  item is true
+  both is in twin
+  both is true
+  both is false
+  inside is in one
+  inside is null
+  x is in y
+  x is a list
+  y is in x
+  y is a list

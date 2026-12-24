@@ -1,0 +1,4 @@
+# The library's JSON Schema as JSON (docs/proposal.md, 10.5).
+
+apply: json from json schema
+to: library-json-schema

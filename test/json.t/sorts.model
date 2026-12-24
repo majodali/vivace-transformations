@@ -1,0 +1,32 @@
+model: sorts
+metamodel: json-schema
+definitions: Sorts, Day, Flag, Size, Alias, Nothing
+properties:
+  its days named "days"
+  its day named "day"
+  its sizes named "sizes"
+  its flag named "flag"
+  its alias named "alias"
+  its self named "self"
+
+facts:
+  Sorts is the whole document
+  Day holds date
+  Flag holds boolean
+  Size holds number
+  Alias stands for Day
+  its days is in Sorts
+  its days holds date
+  its days is a list
+  its day is in Sorts
+  its day holds date
+  its sizes is in Sorts
+  its sizes refers to Size
+  its sizes is a list
+  its flag is in Sorts
+  its flag holds boolean
+  its flag is required
+  its alias is in Sorts
+  its alias refers to Alias
+  its self is in Sorts
+  its self refers to Sorts

@@ -1,0 +1,28 @@
+domain: count
+kinds: lamp
+facts:
+  {lamp} is on
+    about: x
+  {lamp} is off
+    about: x
+  {lamp} is broken
+    about: x
+must hold:
+  two
+    for each: {l: lamp}
+    either: {l} is on
+    or: {l} is off
+    only one
+  three
+    for each: {l: lamp}
+    either: {l} is on
+    or: {l} is off
+    or: {l} is broken
+    not both
+  twice
+    for each: {l: lamp}
+    either: {l} is on
+    or: {l} is off
+    or: {l} is broken
+    only one
+    only one

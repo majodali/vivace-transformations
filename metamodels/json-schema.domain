@@ -1,0 +1,79 @@
+domain: json-schema
+about: the object schemas of one JSON Schema document (draft 2020-12)
+
+kinds: definition, property (properties)
+
+values:
+  plain: string, number, boolean, date
+
+facts:
+  {definition} is the whole document
+    about: The others are kept under $defs.
+
+  {property} is in {definition}
+    about: Objects of the definition have it.
+    exactly one {definition}
+
+  {definition} holds {plain}
+    about: It is a plain value, not an object.
+    at most one {plain}
+
+  {a: definition} stands for {b: definition}
+    about: It is another name for the other.
+    at most one {b}
+    no circles
+
+  {property} holds {plain}
+    about: Its value is plain.
+    at most one {plain}
+
+  {property} refers to {definition}
+    about: Its value is as the definition says.
+    at most one {definition}
+
+  {property} is a list
+    about: Its value is a list of such values.
+
+  {property} is required
+    about: It is always there.
+
+must hold:
+  a property has one sort of content
+    for each: {p: property}
+    either: {p} holds some {plain}
+    or: {p} refers to some {definition}
+    not both
+
+  what has properties is an object
+    for each: {p: property}, {d: definition}
+    when: {p} is in {d}
+    then: {d} holds no {plain}
+    then: {d} stands for no {definition}
+
+  a definition does not both hold and stand for something
+    for each: {a: definition}, {b: definition}
+    when: {a} stands for {b}
+    then: {a} holds no {plain}
+
+  property names differ within a definition
+    for each: {a: property}, {b: property}, {d: definition}
+    when: {a} is in {d}
+    when: {b} is in {d}
+    when: {a} is not {b}
+    then: the name of {a} is not the name of {b}
+
+  names under $defs differ
+    for each: {a: definition}, {b: definition}
+    when: it is not so that {a} is the whole document
+    when: it is not so that {b} is the whole document
+    when: {a} is not {b}
+    then: the name of {a} is not the name of {b}
+
+  there is a whole document
+    then: some {definition} is the whole document
+
+  there is one whole document
+    for each: {a: definition}, {b: definition}
+    when: {a} is the whole document
+    when: {b} is the whole document
+    then: {a} is {b}

@@ -1,0 +1,90 @@
+domain: json
+about: one JSON text. The order of a list is the order in which a model lists its values
+
+nameless kinds: value
+
+facts:
+  {value} is the whole
+    about: It is the text, and in no other value.
+
+  {a: value} is in {b: value}
+    about: It is a member of an object, or an item of a list.
+    at most one {b}
+    no circles
+
+  {value} has the key {text}
+    about: What an object calls it.
+    at most one {text}
+
+  {value} is an object
+    about: It has members.
+
+  {value} is a list
+    about: It has items.
+
+  {value} says {text}
+    about: It is this text.
+    at most one {text}
+
+  {value} counts {number}
+    about: It is this number.
+    at most one {number}
+
+  {value} is true
+    about: It is the word true.
+
+  {value} is false
+    about: It is the word false.
+
+  {value} is null
+    about: It is the word null.
+
+must hold:
+  a value has one sort
+    for each: {v: value}
+    either: {v} is an object
+    or: {v} is a list
+    or: {v} says some {text}
+    or: {v} counts some {number}
+    or: {v} is true
+    or: {v} is false
+    or: {v} is null
+    only one
+
+  a value is in another or is the whole
+    for each: {v: value}
+    either: {v} is the whole
+    or: {v} is in some {value}
+    not both
+
+  there is one whole
+    for each: {a: value}, {b: value}
+    when: {a} is the whole
+    when: {b} is the whole
+    then: {a} is {b}
+
+  what is in an object has a key
+    for each: {a: value}, {b: value}
+    when: {a} is in {b}
+    when: {b} is an object
+    then: {a} has the key some {text}
+
+  what has a key is in an object
+    for each: {a: value}
+    when: {a} has the key {k: text}
+    then: {a} is in some {b: value}
+    then: {b} is an object
+
+  keys differ within an object
+    for each: {a: value}, {b: value}, {o: value}
+    when: {a} is in {o}
+    when: {b} is in {o}
+    when: {a} has the key {k: text}
+    when: {b} has the key {k}
+    then: {a} is {b}
+
+  only an object or a list has something in it
+    for each: {a: value}, {b: value}
+    when: {a} is in {b}
+    either: {b} is an object
+    or: {b} is a list

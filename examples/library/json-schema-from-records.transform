@@ -1,0 +1,152 @@
+# From a data model to a JSON Schema (docs/proposal.md, 10.4).
+
+transformation: json schema from records
+about: one document that holds every record, listed or embedded in the one it points to
+from: data-model
+to: json-schema
+
+choices:
+  the document is called {text}
+    about: Its title.
+    exactly one {text}
+  {r: record type} is listed as {text}
+    about: The document has a list of them, of this name.
+    at most one {text}
+  {f: field} is embedded as {text}
+    about: The record is kept within the one pointed to, under this name.
+    at most one {text}
+
+defines:
+  something other than {f: field} identifies its record
+    about: So the field alone does not tell one record from another.
+    when: {f} is in {r: record type}
+    when: {o: field} is in {r}
+    when: {o} is not {f}
+    when: {o} identifies its record
+  {f: field} alone identifies {r: record type}
+    about: One value of it is one record.
+    when: {f} is in {r}
+    when: {f} identifies its record
+    when: it is not so that something other than {f} identifies its record
+  {a: record type} is identified through {b: record type}
+    about: The key of the one has the key of the other in it.
+    no circles
+    when: {f: field} is in {a}
+    when: {f} identifies its record
+    when: {f} points to {b}
+  {a: record type} is kept within {b: record type}
+    about: It is not listed itself.
+    no circles
+    when: {f: field} is in {a}
+    when: {f} is embedded as {n: text}
+    when: {f} points to {b}
+
+requires:
+  only a pointer is embedded, and one that is never missing
+    for each: {f: field}
+    when: {f} is embedded as {n: text}
+    then: {f} points to some {record type}
+    then: it is not so that {f} may be missing
+  a record type is embedded through one field
+    for each: {a: field}, {b: field}, {r: record type}
+    when: {a} is in {r}
+    when: {b} is in {r}
+    when: {a} is embedded as {x: text}
+    when: {b} is embedded as {y: text}
+    then: {a} is {b}
+  a record type is listed or embedded
+    for each: {r: record type}
+    either: {r} is listed as some {text}
+    or: {r} is kept within some {record type}
+    not both
+
+rules:
+  the document: a definition
+    when: the document is called {n: text}
+    named: {n} in PascalCase
+    so that:
+      it is the whole document
+
+  the listing of {r: record type}: a property
+    when: {r} is listed as {n: text}
+    named: {n} in camelCase
+    so that:
+      it is in the document
+      it refers to the object of {r}
+      it is a list
+      it is required
+
+  the object of {r: record type}: a definition
+    named: the name of {r} in PascalCase
+
+  the property of {f: field}: a property
+    when: {f} is in {r: record type}
+    when: {f} is embedded as no {text}
+    named: the name of {f} in camelCase
+    so that:
+      it is in the object of {r}
+      it holds string
+        when: {f} holds text
+      it holds number
+        when: {f} holds number
+      it holds boolean
+        when: {f} holds yes/no
+      it holds date
+        when: {f} holds date
+      it refers to the key of {target}
+        when: {f} points to {target: record type}
+      it is required
+        when: it is not so that {f} may be missing
+
+  the place of {f: field}: a property
+    when: {f} is embedded as {n: text}
+    when: {f} is in {r: record type}
+    when: {f} points to {target: record type}
+    named: {n} in camelCase
+    so that:
+      it is in the object of {target}
+      it refers to the object of {r}
+      it is a list
+        when: it is not so that {f} alone identifies {r}
+      it is required
+        when: it is not so that {f} alone identifies {r}
+
+  the key of {r: record type}: a definition
+    when: {f: field} points to {r}
+    named: the name of {r} " key" in PascalCase
+    so that:
+      it holds string
+        when: {i: field} alone identifies {r}
+        when: {i} holds text
+      it holds number
+        when: {i: field} alone identifies {r}
+        when: {i} holds number
+      it holds boolean
+        when: {i: field} alone identifies {r}
+        when: {i} holds yes/no
+      it holds date
+        when: {i: field} alone identifies {r}
+        when: {i} holds date
+      it stands for the key of {target}
+        when: {i: field} alone identifies {r}
+        when: {i} points to {target: record type}
+
+  the key part of {f: field}: a property
+    when: {f} is in {r: record type}
+    when: {f} identifies its record
+    when: something other than {f} identifies its record
+    when: {o: field} points to {r}
+    named: the name of {f} in camelCase
+    so that:
+      it is in the key of {r}
+      it is required
+      it holds string
+        when: {f} holds text
+      it holds number
+        when: {f} holds number
+      it holds boolean
+        when: {f} holds yes/no
+      it holds date
+        when: {f} holds date
+      it refers to the key of {target}
+        when: {f} points to {target: record type}

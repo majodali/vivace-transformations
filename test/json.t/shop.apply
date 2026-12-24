@@ -1,0 +1,9 @@
+apply: json schema from records
+to: shop
+choices:
+  the document is called "shop records"
+  shop is listed as "shops"
+  shelf is listed as "shelves"
+  slot is listed as "slots"
+  badge is listed as "badges"
+  visit is listed as "visits"

@@ -1,0 +1,6 @@
+apply: json schema from records
+to: library-records
+choices:
+  member is listed as "members"
+  title is listed as "titles"
+  copy is listed as "copies"

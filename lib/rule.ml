@@ -142,17 +142,25 @@ let read (m : Metamodel.t) ~(problem : int -> string -> unit) (n : Source.node)
       | Some ("or", v) ->
           if not (has "either") then problem c.line "`or:` follows `either:`."
           else alternative c.line v
-      | _ when Words.same c.text "not both" ->
-          if List.length (List.filter (( = ) "or") !said) <> 1 then
+      | _ when Words.same c.text "not both" || Words.same c.text "only one" ->
+          let ors = List.length (List.filter (( = ) "or") !said) in
+          if !not_both then
+            problem c.line "That only one can hold is said twice. Say it once."
+          else if Words.same c.text "not both" && ors <> 1 then
             problem c.line
-              "`not both` speaks of two: one `either:` and one `or:` before it.";
+              "`not both` speaks of two: one `either:` and one `or:` before \
+               it. For more, write `only one`."
+          else if Words.same c.text "only one" && ors < 2 then
+            problem c.line
+              "`only one` comes after an `either:` and two `or:` or more. For \
+               two, write `not both`.";
           not_both := true
       | _ ->
           problem c.line
             (sprintf
                "I don't understand %s in a constraint. It can have `about:`, \
                 `for each:`, `when:`, and then either `then:`, or `either:` \
-                with `or:` and `not both`."
+                with `or:` and `not both` or `only one`."
                (quoted c.text)));
       said := k :: !said)
     n.children;
@@ -203,11 +211,12 @@ let failures (s : Condition.store) (r : t) : failure list =
                 "one of these must hold: "
                 ^ String.concat "; or " (List.map (line e) cs);
               ]
-        | _ :: _ :: _ when exactly ->
+        | _ :: _ :: _ as held when exactly ->
             Some
               [
-                "these must not both hold: "
-                ^ String.concat "; and " (List.map (line e) cs);
+                (if List.length cs = 2 then "these must not both hold: "
+                 else "only one of these can hold: ")
+                ^ String.concat "; and " (List.map (line e) held);
               ]
         | _ -> None)
   in

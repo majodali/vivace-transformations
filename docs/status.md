@@ -1,7 +1,7 @@
 # Status and next steps
 
 For a new session picking this project up. Last updated 2026-12-24, at the end of
-step 8, the first of JSON Schema ([proposal.md §10.10](proposal.md#1010-building-it)).
+step 9, the second of JSON Schema ([proposal.md §10.10](proposal.md#1010-building-it)).
 
 ## What the project is
 
@@ -14,7 +14,7 @@ problem, the fallback is to look at standardising a shared library.
 
 First cases, in order: **domain model → data model** (done), then
 **data model → GraphQL schema → text** (done, and back from text), then
-**data model → JSON Schema → JSON → text** (begun). Only one-way derivations for now.
+**data model → JSON Schema → JSON → text** (done as far as the JSON model). Only one-way derivations for now.
 
 Read next: [proposal.md](proposal.md) (design, worked example, rulings, order) and
 [reference.md](reference.md) (the notation that is built).
@@ -34,8 +34,8 @@ starting from it. There is no `main` branch yet.
 | 6. A grammar, and models printed with it (§7.6) | Built, tested |
 | 7. Text parsed with the same grammar | Built, tested |
 | 8. Joined text, `no circles`, nameless kinds (E8–E10) | Built, tested |
-| 9. JSON Schema and JSON metamodels, both transformations | **Next** |
-| 10. Recursive grammars, strings, `json.grammar` (E11–E13) | Not started |
+| 9. JSON Schema and JSON metamodels, both transformations | Built, tested |
+| 10. Recursive grammars, strings, `json.grammar` (E11–E13) | **Next** |
 
 The CLI (`bin/main.ml`) has six commands:
 
@@ -76,7 +76,7 @@ opam install -y --switch=5.3.0 dune alcotest ocamlformat.0.30.0
 
 Tests are cram tests (`run.t` in `test/check.t`, `test/describe.t`,
 `test/transform.t`, `test/apply.t`, `test/graphql.t`, `test/grammar.t`,
-`test/parse.t` and `test/language.t`). Each step ends
+`test/parse.t`, `test/language.t` and `test/json.t`). Each step ends
 with examples whose output is pinned, broken ones included. The describe test
 round-trips six domains (library, trip, website, both metamodels, and a test domain):
 describe, read the output back, check it.
@@ -102,7 +102,7 @@ describe, read the output back, check it.
 | `lib/same.ml` | Compares two models but for their labels |
 | `lib/describe.ml` | A metamodel as a model of `domain-model`; counts what it leaves out |
 | `lib/report.ml` | `check`, `describe`; finds a model's metamodel (beside the file first, then shipped) |
-| `metamodels/*.domain` | `domain-model`, `data-model` and `graphql-schema`, embedded in the binary via `lib/dune` → `shipped.ml` |
+| `metamodels/*.domain` | `domain-model`, `data-model`, `graphql-schema`, `json-schema` and `json`, embedded in the binary via `lib/dune` → `shipped.ml` |
 | `grammars/graphql.grammar` | The first grammar, embedded in the same way |
 | `examples/library/library.graphql` | The text of §7.5, written by hand: the acceptance test for steps 6 and 7 |
 | `examples/library/library.domain` | Vivace's library domain: the input of the first case |
@@ -110,6 +110,9 @@ describe, read the output back, check it.
 | `examples/library/library-records.apply` | Its application to the library domain, §5.4 |
 | `examples/library/library-records.model` | Hand-written expected output of §5.4: **the acceptance test for step 4** |
 | `examples/library/graphql-from-records.transform`, `library-graphql.apply`, `library-graphql.model` | The second transformation, its application, and its expected output, §7.4 and §7.5 |
+| `examples/library/library.schema.json` | The library's JSON Schema, written by hand: the acceptance test for step 10 |
+| `examples/library/json-schema-from-records.transform`, `library-json-schema.apply`, `library-json-schema.model` | Data model → JSON Schema, §10.4, with the expected output by hand |
+| `examples/library/json-from-json-schema.transform`, `library-json.apply`, `library-json.model` | JSON Schema → JSON, §10.5. The expected output is what Python's JSON reader makes of the text |
 | `examples/vivace/` | Two more Vivace domains, used by the round-trip test |
 
 ## Decisions already made
@@ -163,11 +166,14 @@ Opinion on guarantees, which Q1 asks the project to form: stated in
 **The build order of proposal §9 is done.** JSON Schema is under way, §10 of
 proposal.md, ruled 2026-12-24 (Q13 to Q19).
 
-**Step 9 – the metamodels `json-schema` and `json`, and both transformations.** Done when
-the library gives a JSON Schema model and a JSON model written by hand. §10.3 and §10.4
-are the first pair in full, and were run as written. Of the second transformation §10.5
-has 3 of 16 rules. `no circles` goes under `{a: value} is in {b: value}`.
-`examples/library/library.schema.json` is the text to reach, written by hand.
+**Step 10 – grammars that come round to themselves (E11), `{t: text} in double quotes`
+(E12), two layouts at once (E13), and `json.grammar`** (§10.6, §10.7). Done when
+`library-json.model` prints as `library.schema.json`, the text parses back to it, and
+other JSON files, in any layout, parse to what a JSON reader makes of them. `circle` in
+`lib/grammar.ml` refuses a part that comes round: allow it when each turn passes an
+`each` whose `when:` has a form with `no_circles`. A nameless thing is labelled by its
+kind in `lib/parse.ml`, so nested labels get long and need a thought. A text in a model
+cannot hold a double quote.
 
 **The direction** (the maintainer, 2026-12-23): several schema metamodels, not only SQL;
 later, types and database clients in various languages; and one grammar model for both

@@ -162,5 +162,5 @@ What cannot be described, and a metamodel that is not there.
   orphan.model is not a metamodel (NAME.domain).
   [2]
   $ transform check orphan.model
-  orphan.model names the metamodel "nowhere", and there is none: no file ./nowhere.domain, and the tool carries only domain-model, data-model and graphql-schema.
+  orphan.model names the metamodel "nowhere", and there is none: no file ./nowhere.domain, and the tool carries only domain-model, data-model, graphql-schema, json-schema and json.
   [2]

@@ -1,6 +1,6 @@
 # Transformation metamodel: proposal
 
-> **Status: proposed 2026-12-20; ruled the same day (§8). Steps 1 to 4 of §9 are built ([reference](reference.md)). §7 is built. §10 is ruled, and its step 8 is built.** The example in §5 was
+> **Status: proposed 2026-12-20; ruled the same day (§8). Steps 1 to 4 of §9 are built ([reference](reference.md)). §7 is built. §10 is ruled, and its steps 8 and 9 are built.** The example in §5 was
 > worked by hand. §8 records the rulings.
 
 ## 1. Purpose and scope
@@ -748,11 +748,11 @@ clients in one language.
 
 ## 10. JSON Schema
 
-> **Status: proposed and ruled 2026-12-24 (§10.9). Step 8 of §10.10 is
-> built, so §10.4 can be read by the tool as written.** The text
+> **Status: proposed and ruled 2026-12-24 (§10.9). Steps 8 and 9 of
+> §10.10 are built.** The text
 > of §10.2 was written first, by hand. The metamodels and both transformations were tried
-> on the tool as it stands, and give that text. Where they lean on something new, §10.6
-> says what stood in for it. The grammar has not been tried.
+> on the tool as it then stood, and gave that text. Where they leaned on something new,
+> §10.6 says what stood in for it. The grammar has not been tried.
 
 ### 10.1 Two models on the way to the text
 
@@ -846,7 +846,7 @@ differ. That is lost, as in the GraphQL schema.
 A small subset: objects, lists of one sort of thing, references, and plain values.
 
     domain: json-schema
-    about: the object schemas of one JSON Schema document
+    about: the object schemas of one JSON Schema document (draft 2020-12)
 
     kinds: definition, property (properties)
 
@@ -856,24 +856,31 @@ A small subset: objects, lists of one sort of thing, references, and plain value
     facts:
       {definition} is the whole document
         about: The others are kept under $defs.
+
       {property} is in {definition}
         about: Objects of the definition have it.
         exactly one {definition}
+
       {definition} holds {plain}
         about: It is a plain value, not an object.
         at most one {plain}
+
       {a: definition} stands for {b: definition}
         about: It is another name for the other.
         at most one {b}
         no circles
+
       {property} holds {plain}
         about: Its value is plain.
         at most one {plain}
+
       {property} refers to {definition}
         about: Its value is as the definition says.
         at most one {definition}
+
       {property} is a list
         about: Its value is a list of such values.
+
       {property} is required
         about: It is always there.
 
@@ -883,29 +890,35 @@ A small subset: objects, lists of one sort of thing, references, and plain value
         either: {p} holds some {plain}
         or: {p} refers to some {definition}
         not both
+
       what has properties is an object
         for each: {p: property}, {d: definition}
         when: {p} is in {d}
         then: {d} holds no {plain}
         then: {d} stands for no {definition}
+
       a definition does not both hold and stand for something
         for each: {a: definition}, {b: definition}
         when: {a} stands for {b}
         then: {a} holds no {plain}
+
       property names differ within a definition
         for each: {a: property}, {b: property}, {d: definition}
         when: {a} is in {d}
         when: {b} is in {d}
         when: {a} is not {b}
         then: the name of {a} is not the name of {b}
+
       names under $defs differ
         for each: {a: definition}, {b: definition}
         when: it is not so that {a} is the whole document
         when: it is not so that {b} is the whole document
         when: {a} is not {b}
         then: the name of {a} is not the name of {b}
+
       there is a whole document
         then: some {definition} is the whole document
+
       there is one whole document
         for each: {a: definition}, {b: definition}
         when: {a} is the whole document
@@ -919,6 +932,7 @@ the schema does not mention is allowed.
 ### 10.4 The first transformation
 
     transformation: json schema from records
+    about: one document that holds every record, listed or embedded in the one it points to
     from: data-model
     to: json-schema
 
@@ -1086,26 +1100,47 @@ keys, and refuses one with half a key.
 ### 10.5 JSON, and the way to it
 
     domain: json
-    about: one JSON text
+    about: one JSON text. The order of a list is the order in which a model lists its values
+
     nameless kinds: value
+
     facts:
       {value} is the whole
+        about: It is the text, and in no other value.
+
       {a: value} is in {b: value}
+        about: It is a member of an object, or an item of a list.
         at most one {b}
         no circles
-      {value} has the key {text}
-        at most one {text}
-      {value} is an object
-      {value} is a list
-      {value} says {text}
-        at most one {text}
-      {value} counts {number}
-        at most one {number}
-      {value} is true
-      {value} is false
-      {value} is null
 
-Constraints say that a value has one sort, that it is in another or is the whole, that
+      {value} has the key {text}
+        about: What an object calls it.
+        at most one {text}
+
+      {value} is an object
+        about: It has members.
+
+      {value} is a list
+        about: It has items.
+
+      {value} says {text}
+        about: It is this text.
+        at most one {text}
+
+      {value} counts {number}
+        about: It is this number.
+        at most one {number}
+
+      {value} is true
+        about: It is the word true.
+
+      {value} is false
+        about: It is the word false.
+
+      {value} is null
+        about: It is the word null.
+
+Constraints say that a value has one sort (`only one`, see §10.10), that it is in another or is the whole, that
 there is one whole, and that members have keys that differ.
 
 **The order of a list is the order in which the model lists its values.** It is not a fact.
@@ -1124,6 +1159,9 @@ written. The library becomes 89 values. Three of the rules:
           when: {p} is a list
         it has the key "$ref"
         it says "#/$defs/" the name of {d}
+          when: it is not so that {d} is the whole document
+        it says "#"
+          when: {d} is the whole document
 
     the required list of {d: definition}: a value
       when: {p: property} is in {d}
@@ -1207,6 +1245,8 @@ There are no names here. `name` only says where a word such as `true` ends.
 - A text in a model cannot hold a double quote or a line end today. A JSON string with
   one is refused when parsed, until models can write it.
 - A number is read without an exponent, and kept to 12 figures.
+- A name with letters outside ASCII goes into a `$ref` as it is, where a strict reader
+  wants it escaped. No case has one yet.
 - `ajv` reads `format: date` as a check only if it is given one.
 
 ### 10.9 Rulings
@@ -1231,6 +1271,11 @@ Ruled by the maintainer 2026-12-24. Each was accepted as proposed:
    hand with nothing standing in.
 9. The metamodels `json-schema` and `json`, and both transformations. *Done when* the
    library gives a JSON Schema model and a JSON model written by hand.
+   *Built 2026-12-24.* The JSON Schema model was written by hand. The JSON model is what
+   Python's JSON reader makes of the text by hand. The drafts lacked two things. A value could be
+   both `true` and `false`, since `not both` speaks of two: constraints now have `only
+   one`, for three or more. And a reference to the whole document has to be `#`, which
+   `ajv` found in a schema that refers to itself.
 10. E11, E12 and E13, and `json.grammar`. *Done when* that JSON model prints as
     `library.schema.json`, the text parses back to it, and other JSON files, in any
     layout, parse to what a JSON reader makes of them.

@@ -3,7 +3,8 @@
 A metamodel says what its models are made of and what must hold of them. It is
 written as `NAME.domain`. A model is written as `NAME.model` and names its
 metamodel: the file `NAME.domain` beside it, or else one that the tool carries
-(`domain-model`, `data-model` and `graphql-schema`, from `metamodels/`). A transformation is written as
+(`domain-model`, `data-model`, `graphql-schema`, `json-schema` and `json`, from
+`metamodels/`). A transformation is written as
 `NAME.transform` and names two metamodels, found in the same way. A grammar is written
 as `NAME.grammar` and names one.
 
@@ -64,6 +65,7 @@ A fact is a sentence with slots: `{field} is in {record type}`. A slot may be na
 | `then:` | What must then hold. Several lines hold together, of the same things |
 | `either:`, `or:` | In place of `then:`. At least one must hold |
 | `not both` | After one `either:` and one `or:`. Exactly one must hold |
+| `only one` | **New.** The same after an `either:` and two `or:` or more |
 
 A condition is one of:
 
