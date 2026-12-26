@@ -1,7 +1,7 @@
 # Status and next steps
 
 For a new session picking this project up. Last updated 2026-12-26, at the end of
-step 11, the first of SQL ([proposal.md §10.10](proposal.md#1010-building-it)).
+step 11, the first of SQL ([proposal.md §11.9](proposal.md#119-building-it)).
 
 ## What the project is
 
