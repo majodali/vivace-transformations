@@ -1,0 +1,98 @@
+domain: sql-schema
+about: the tables of one PostgreSQL schema, their columns and their keys
+
+kinds: table, column
+nameless kinds: unique key, foreign key
+
+values:
+  sort: text, numeric, boolean, date, bigint
+
+facts:
+  {column} is in {table}
+    about: The column is one of the table's own.
+    exactly one {table}
+
+  {column} holds {sort}
+    about: Its values are of this type.
+    exactly one {sort}
+
+  {column} is required
+    about: It is never null.
+
+  {column} is numbered
+    about: The database gives each new row the next number.
+
+  {column} is in the primary key
+    about: With the other such columns of its table, it tells one row from another.
+
+  {unique key} is on {table}
+    about: No two rows of the table have the same values in its columns.
+    exactly one {table}
+
+  {column} counts in {unique key}
+    about: It is one of the columns that differ.
+
+  {foreign key} is from {column}
+    about: Each value of the column is the primary key of a row elsewhere.
+    exactly one {column}
+
+  {foreign key} leads to {table}
+    about: That is where the row is.
+    exactly one {table}
+
+must hold:
+  table names differ
+    for each: {a: table}, {b: table}
+    when: {a} is not {b}
+    then: the name of {a} is not the name of {b}
+
+  column names differ within a table
+    for each: {a: column}, {b: column}, {t: table}
+    when: {a} is in {t}
+    when: {b} is in {t}
+    when: {a} is not {b}
+    then: the name of {a} is not the name of {b}
+
+  every table has a primary key
+    for each: {t: table}
+    then: some {c: column} is in {t}
+    then: {c} is in the primary key
+
+  what is in the primary key is required
+    for each: {c: column}
+    when: {c} is in the primary key
+    then: {c} is required
+
+  only a required bigint is numbered
+    for each: {c: column}
+    when: {c} is numbered
+    then: {c} holds bigint
+    then: {c} is required
+
+  a unique key has a column
+    for each: {u: unique key}
+    then: some {column} counts in {u}
+
+  a unique key is of columns of its own table
+    for each: {c: column}, {u: unique key}, {t: table}
+    when: {c} counts in {u}
+    when: {u} is on {t}
+    then: {c} is in {t}
+
+  a foreign key leads to a primary key of one column
+    for each: {k: foreign key}, {t: table}, {a: column}, {b: column}
+    when: {k} leads to {t}
+    when: {a} is in {t}
+    when: {a} is in the primary key
+    when: {b} is in {t}
+    when: {b} is in the primary key
+    then: {a} is {b}
+
+  a foreign key holds what the primary key holds
+    for each: {k: foreign key}, {t: table}, {c: column}, {p: column}
+    when: {k} is from {c}
+    when: {k} leads to {t}
+    when: {p} is in {t}
+    when: {p} is in the primary key
+    when: {p} holds {s: sort}
+    then: {c} holds {s}

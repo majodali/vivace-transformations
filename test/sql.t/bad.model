@@ -1,0 +1,48 @@
+# Every constraint of sql-schema broken.
+
+model: bad
+metamodel: sql-schema
+
+tables:
+  a named "a"
+  another a named "a"
+  bare
+  pair
+
+columns:
+  a1 named "one"
+  a2 named "one"
+  b1 named "x"
+  p1
+  p2
+
+unique keys: empty, strayed
+
+foreign keys: to a pair, of another type
+
+facts:
+  a1 is in a
+  a1 holds bigint
+  a1 is in the primary key
+  a2 is in a
+  a2 holds text
+  a2 is numbered
+  b1 is in another a
+  b1 holds text
+  b1 is required
+  b1 is in the primary key
+  p1 is in pair
+  p1 holds text
+  p1 is required
+  p1 is in the primary key
+  p2 is in pair
+  p2 holds text
+  p2 is required
+  p2 is in the primary key
+  empty is on a
+  strayed is on a
+  b1 counts in strayed
+  to a pair is from a2
+  to a pair leads to pair
+  of another type is from b1
+  of another type leads to a

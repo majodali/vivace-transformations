@@ -3,8 +3,8 @@
 A metamodel says what its models are made of and what must hold of them. It is
 written as `NAME.domain`. A model is written as `NAME.model` and names its
 metamodel: the file `NAME.domain` beside it, or else one that the tool carries
-(`domain-model`, `data-model`, `graphql-schema`, `json-schema` and `json`, from
-`metamodels/`). A transformation is written as
+(`domain-model`, `data-model`, `graphql-schema`, `json-schema`, `json` and
+`sql-schema`, from `metamodels/`). A transformation is written as
 `NAME.transform` and names two metamodels, found in the same way. A grammar is written
 as `NAME.grammar` and names one.
 

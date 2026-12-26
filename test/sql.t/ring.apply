@@ -1,0 +1,8 @@
+# No shop could be added before a shelf, and no shelf before a shop.
+
+apply: sql from records
+to: ring
+
+choices:
+  order is kept in the table "sales order"
+  order / paid is kept in the column "is paid"

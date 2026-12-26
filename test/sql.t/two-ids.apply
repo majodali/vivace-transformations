@@ -1,0 +1,7 @@
+# The number would be a second column id.
+
+apply: sql from records
+to: sorts
+
+choices:
+  size is known by a number

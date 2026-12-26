@@ -12,7 +12,8 @@
   ../metamodels/data-model.domain
   ../metamodels/graphql-schema.domain
   ../metamodels/json-schema.domain
-  ../metamodels/json.domain)
+  ../metamodels/json.domain
+  ../metamodels/sql-schema.domain)
  (action
   (with-stdout-to
    shipped.ml
@@ -27,6 +28,8 @@
     (cat ../metamodels/json-schema.domain)
     (echo "|domain}); (\"json\", {domain|")
     (cat ../metamodels/json.domain)
+    (echo "|domain}); (\"sql-schema\", {domain|")
+    (cat ../metamodels/sql-schema.domain)
     (echo "|domain}) ]\nlet grammars = [ (\"graphql\", {grammar|")
     (cat ../grammars/graphql.grammar)
     (echo "|grammar}); (\"json\", {grammar|")

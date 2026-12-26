@@ -10,7 +10,7 @@ spinoff of [Vivace](https://github.com/majodali/vivace) and reuses some of its O
 | [docs/status.md](docs/status.md) | Where the work stands and what comes next |
 | `grammars/` | How GraphQL schemas and JSON are printed and parsed, carried in the tool |
 | `metamodels/` | The metamodels of the worked cases, carried in the tool |
-| `examples/library/` | Transformations from Vivace's library domain to a data model, and on to a GraphQL schema and a JSON Schema, with the output expected of each |
+| `examples/library/` | Transformations from Vivace's library domain to a data model, and on to a GraphQL schema, a JSON Schema and SQL tables, with the output expected of each |
 
 Built so far: metamodels with constraints, models checked against them, a `.domain`
 document read as a model itself, transformations read, checked and applied, and GraphQL

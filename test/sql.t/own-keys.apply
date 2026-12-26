@@ -1,0 +1,10 @@
+# The shelf and the badge cannot be pointed to by their own keys.
+
+apply: sql from records
+to: shelves
+
+choices:
+  order is kept in the table "sales order"
+  order / paid is kept in the column "is paid"
+  shelf is known by its own key
+  badge is known by its own key

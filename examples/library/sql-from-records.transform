@@ -1,0 +1,140 @@
+# From a data model to the tables of a PostgreSQL schema (docs/proposal.md, 11.5).
+
+transformation: sql from records
+about: a table for each record type, and a foreign key for each pointer
+from: data-model
+to: sql-schema
+
+values:
+  key: its own key, a number
+
+choices:
+  {r: record type} is kept in the table {text}
+    about: The table's name, if it is not that of the record type.
+    at most one {text}
+  {f: field} is kept in the column {text}
+    about: The column's name, if it is not that of the field.
+    at most one {text}
+  {r: record type} is known by {key}
+    about: What the rows of its table are told apart by, and pointed to with.
+    exactly one {key}
+    default: a number
+      when: {f: field} points to {r}
+      when: {i: field} is in {r}
+      when: {i} identifies its record
+      when: {i} points to some {record type}
+    default: a number
+      when: {f: field} points to {r}
+      when: {i: field} is in {r}
+      when: {i} identifies its record
+      when: {j: field} is in {r}
+      when: {j} identifies its record
+      when: {i} is not {j}
+    default: its own key
+
+defines:
+  {a: record type} needs {b: record type}
+    about: There is no record of the one without one of the other.
+    no circles
+    when: {f: field} is in {a}
+    when: {f} points to {b}
+    when: it is not so that {f} may be missing
+
+requires:
+  what is pointed to by its own key has a key of one field
+    for each: {r: record type}, {f: field}, {i: field}, {j: field}
+    when: {r} is known by its own key
+    when: {f} points to {r}
+    when: {i} is in {r}
+    when: {i} identifies its record
+    when: {j} is in {r}
+    when: {j} identifies its record
+    then: {i} is {j}
+  what is pointed to by its own key has a key that is plain
+    for each: {r: record type}, {f: field}, {i: field}
+    when: {r} is known by its own key
+    when: {f} points to {r}
+    when: {i} is in {r}
+    when: {i} identifies its record
+    then: {i} holds some {simple}
+
+rules:
+  the table of {r: record type}: a table
+    named: {n} in snake_case
+      when: {r} is kept in the table {n: text}
+    named: the name of {r} in snake_case
+
+  the number of {r: record type}: a column
+    when: {r} is known by a number
+    named: "id"
+    so that:
+      it is in the table of {r}
+      it holds bigint
+      it is required
+      it is numbered
+      it is in the primary key
+
+  the column of {f: field}: a column
+    when: {f} is in {r: record type}
+    named: {n} in snake_case
+      when: {f} is kept in the column {n: text}
+    named: the name of {f} " id" in snake_case
+      when: {f} points to {target: record type}
+      when: {target} is known by a number
+    named: the name of {f} in snake_case
+    so that:
+      it is in the table of {r}
+      it holds text
+        when: {f} holds text
+      it holds numeric
+        when: {f} holds number
+      it holds boolean
+        when: {f} holds yes/no
+      it holds date
+        when: {f} holds date
+      it holds bigint
+        when: {f} points to {target: record type}
+        when: {target} is known by a number
+      it holds text
+        when: {f} points to {target: record type}
+        when: {target} is known by its own key
+        when: {i: field} is in {target}
+        when: {i} identifies its record
+        when: {i} holds text
+      it holds numeric
+        when: {f} points to {target: record type}
+        when: {target} is known by its own key
+        when: {i: field} is in {target}
+        when: {i} identifies its record
+        when: {i} holds number
+      it holds boolean
+        when: {f} points to {target: record type}
+        when: {target} is known by its own key
+        when: {i: field} is in {target}
+        when: {i} identifies its record
+        when: {i} holds yes/no
+      it holds date
+        when: {f} points to {target: record type}
+        when: {target} is known by its own key
+        when: {i: field} is in {target}
+        when: {i} identifies its record
+        when: {i} holds date
+      it is required
+        when: it is not so that {f} may be missing
+      it is in the primary key
+        when: {f} identifies its record
+        when: {r} is known by its own key
+      it counts in the old key of {r}
+        when: {f} identifies its record
+        when: {r} is known by a number
+
+  the old key of {r: record type}: a unique key
+    when: {r} is known by a number
+    so that:
+      it is on the table of {r}
+
+  the foreign key of {f: field}: a foreign key
+    when: {f} points to {r: record type}
+    so that:
+      it is from the column of {f}
+      it leads to the table of {r}

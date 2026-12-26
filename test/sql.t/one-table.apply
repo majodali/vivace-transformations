@@ -1,0 +1,7 @@
+# Two tables of one name, once both are written in snake_case.
+
+apply: sql from records
+to: sorts
+
+choices:
+  size is kept in the table "Visit"

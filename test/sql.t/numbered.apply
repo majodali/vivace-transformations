@@ -1,0 +1,8 @@
+# Numbers where none is needed, by choice.
+
+apply: sql from records
+to: library-records
+
+choices:
+  copy is known by a number
+  member is known by a number

@@ -1,6 +1,6 @@
 # Transformation metamodel: proposal
 
-> **Status: proposed 2026-12-20; ruled the same day (§8). Steps 1 to 4 of §9 are built ([reference](reference.md)). §7 is built. §10 is ruled and built. §11, SQL, is ruled and not built.** The example in §5 was
+> **Status: proposed 2026-12-20; ruled the same day (§8). Steps 1 to 4 of §9 are built ([reference](reference.md)). §7 is built. §10 is ruled and built. §11, SQL, is ruled, and its step 11 is built.** The example in §5 was
 > worked by hand. §8 records the rulings.
 
 ## 1. Purpose and scope
@@ -1291,7 +1291,8 @@ Ruled by the maintainer 2026-12-24. Each was accepted as proposed:
 
 ## 11. SQL
 
-> **Status: proposed 2026-12-25, ruled 2026-12-26 (§11.8), and not built.** The text of §11.2 was
+> **Status: proposed 2026-12-25, ruled 2026-12-26 (§11.8). Step 11 of
+> §11.9 is built.** The text of §11.2 was
 > written first, by hand. The metamodel and the transformation below were tried on the tool
 > as it stands, and need nothing new from it. A script that writes what the grammar of
 > §11.6 would write gave the text by hand. The grammar itself has not been tried.
@@ -1752,6 +1753,8 @@ Ruled by the maintainer 2026-12-26. Each was accepted as proposed:
 
 11. The metamodel and the transformation, with the library, the hard case and broken ones.
     *Done when* the library gives an SQL schema model written by hand.
+    *Built 2026-12-26*, as drafted. PostgreSQL also loads tables with keys of every sort,
+    and with numbers given by choice. Until step 12 a script writes the SQL for that.
 12. E14 to E17, and `sql.grammar`. *Done when* that model prints as the text of §11.2,
     PostgreSQL loads it and the hard case, and both texts parse back to their models, in
     capitals and in other layouts too.

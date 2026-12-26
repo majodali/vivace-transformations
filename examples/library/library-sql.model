@@ -1,0 +1,96 @@
+# The tables of docs/proposal.md, 11.2, set down by hand from the SQL there.
+
+model: library sql
+metamodel: sql-schema
+
+tables: member, title, copy, loan, hold, reminder
+
+columns:
+  member.name named "name"
+  title.name named "name"
+  copy.name named "name"
+  copy.title named "title"
+  copy.on_the_shelf named "on_the_shelf"
+  copy.set_aside_for named "set_aside_for"
+  loan.copy named "copy"
+  loan.member named "member"
+  hold.member named "member"
+  hold.title named "title"
+  reminder.member named "member"
+  reminder.copy named "copy"
+
+foreign keys:
+  copy to title
+  copy to member
+  loan to copy
+  loan to member
+  hold to member
+  hold to title
+  reminder to member
+  reminder to copy
+
+facts:
+  member.name is in member
+  member.name holds text
+  member.name is required
+  member.name is in the primary key
+
+  title.name is in title
+  title.name holds text
+  title.name is required
+  title.name is in the primary key
+
+  copy.name is in copy
+  copy.name holds text
+  copy.name is required
+  copy.name is in the primary key
+  copy.title is in copy
+  copy.title holds text
+  copy.on_the_shelf is in copy
+  copy.on_the_shelf holds boolean
+  copy.on_the_shelf is required
+  copy.set_aside_for is in copy
+  copy.set_aside_for holds text
+
+  loan.copy is in loan
+  loan.copy holds text
+  loan.copy is required
+  loan.copy is in the primary key
+  loan.member is in loan
+  loan.member holds text
+  loan.member is required
+
+  hold.member is in hold
+  hold.member holds text
+  hold.member is required
+  hold.member is in the primary key
+  hold.title is in hold
+  hold.title holds text
+  hold.title is required
+  hold.title is in the primary key
+
+  reminder.member is in reminder
+  reminder.member holds text
+  reminder.member is required
+  reminder.member is in the primary key
+  reminder.copy is in reminder
+  reminder.copy holds text
+  reminder.copy is required
+  reminder.copy is in the primary key
+
+  copy to title is from copy.title
+  copy to title leads to title
+  copy to member is from copy.set_aside_for
+  copy to member leads to member
+  loan to copy is from loan.copy
+  loan to copy leads to copy
+  loan to member is from loan.member
+  loan to member leads to member
+  hold to member is from hold.member
+  hold to member leads to member
+  hold to title is from hold.title
+  hold to title leads to title
+  reminder to member is from reminder.member
+  reminder to member leads to member
+  reminder to copy is from reminder.copy
+  reminder to copy leads to copy

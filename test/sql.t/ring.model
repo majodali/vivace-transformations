@@ -1,0 +1,45 @@
+# As shelves, but a shop is never without a best shelf.
+
+model: ring
+metamodel: data-model
+record types: shop, shelf, slot, badge, order
+fields:
+  shop / no named "no"
+  shop / best named "best shelf"
+  shelf / shop named "shop"
+  shelf / code named "code"
+  slot / shelf named "shelf"
+  slot / place named "place"
+  badge / slot named "slot"
+  order / day named "day"
+  order / badge named "badge"
+  order / paid named "paid"
+facts:
+  shop / no is in shop
+  shop / no holds number
+  shop / no identifies its record
+  shop / best is in shop
+  shop / best points to shelf
+  shelf / shop is in shelf
+  shelf / shop points to shop
+  shelf / shop identifies its record
+  shelf / code is in shelf
+  shelf / code holds text
+  shelf / code identifies its record
+  slot / shelf is in slot
+  slot / shelf points to shelf
+  slot / shelf identifies its record
+  slot / place is in slot
+  slot / place holds number
+  slot / place identifies its record
+  badge / slot is in badge
+  badge / slot points to slot
+  badge / slot identifies its record
+  order / day is in order
+  order / day holds date
+  order / day identifies its record
+  order / badge is in order
+  order / badge points to badge
+  order / badge identifies its record
+  order / paid is in order
+  order / paid holds yes/no
