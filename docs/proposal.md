@@ -1,6 +1,6 @@
 # Transformation metamodel: proposal
 
-> **Status: proposed 2026-12-20; ruled the same day (§8). Steps 1 to 4 of §9 are built ([reference](reference.md)). §7 is built. §10 is ruled and built.** The example in §5 was
+> **Status: proposed 2026-12-20; ruled the same day (§8). Steps 1 to 4 of §9 are built ([reference](reference.md)). §7 is built. §10 is ruled and built. §11, SQL, is ruled and not built.** The example in §5 was
 > worked by hand. §8 records the rulings.
 
 ## 1. Purpose and scope
@@ -743,7 +743,7 @@ Ruled 2026-12-23, on §7. Each was accepted as proposed:
    printed from.
    *Built 2026-12-24.*
 
-Then, each to be proposed in its turn: JSON Schema (§10), SQL, property graphs, and types and
+Then, each to be proposed in its turn: JSON Schema (§10), SQL (§11), property graphs, and types and
 clients in one language.
 
 ## 10. JSON Schema
@@ -1288,3 +1288,470 @@ Ruled by the maintainer 2026-12-24. Each was accepted as proposed:
     where Python refuses them, but for the limits of §10.8. An empty file passed at first:
     `json` now says that there is a whole. A text in quotes keeps its spaces, which reading
     a model used to run together.
+
+## 11. SQL
+
+> **Status: proposed 2026-12-25, ruled 2026-12-26 (§11.8), and not built.** The text of §11.2 was
+> written first, by hand. The metamodel and the transformation below were tried on the tool
+> as it stands, and need nothing new from it. A script that writes what the grammar of
+> §11.6 would write gave the text by hand. The grammar itself has not been tried.
+
+### 11.1 The way to the text
+
+    data model  ->  SQL schema model  ->  text
+          choices              sql.grammar
+
+It is the way of GraphQL (§7). The SQL is that of PostgreSQL, since there is no one SQL to
+aim at: generated numbers and type names differ from one database to the next. Another
+database would have its own sorts of value and its own grammar.
+
+Only tables, columns and keys are described. Queries and changes to data belong with
+clients, later.
+
+### 11.2 The text to reach
+
+```sql
+create table member (
+  name text not null,
+  primary key (name)
+);
+
+create table title (
+  name text not null,
+  primary key (name)
+);
+
+create table copy (
+  name text not null,
+  title text,
+  on_the_shelf boolean not null,
+  set_aside_for text,
+  primary key (name)
+);
+
+create table loan (
+  copy text not null,
+  member text not null,
+  primary key (copy)
+);
+
+create table hold (
+  member text not null,
+  title text not null,
+  primary key (member, title)
+);
+
+create table reminder (
+  member text not null,
+  copy text not null,
+  primary key (member, copy)
+);
+
+alter table copy add foreign key (title) references title;
+alter table copy add foreign key (set_aside_for) references member;
+alter table loan add foreign key (copy) references copy;
+alter table loan add foreign key (member) references member;
+alter table hold add foreign key (member) references member;
+alter table hold add foreign key (title) references title;
+alter table reminder add foreign key (member) references member;
+alter table reminder add foreign key (copy) references copy;
+```
+
+PostgreSQL 16 loads it. It takes a small library, and refuses a copy that does not say
+whether it is on the shelf, a second loan of a copy, a loan of a copy that is not there, a
+hold made twice, a hold by nobody, and taking out a member who still has a copy set aside.
+
+For the first time every rule of the data model is kept. GraphQL and JSON Schema could say
+neither that keys differ nor that a pointer leads to something.
+
+### 11.3 Pointing to a record with a longer key
+
+A copy is pointed to by its name, in one column. A shelf known by its shop and a code would
+need two columns, a slot known by its shelf and a place three, and so on to any depth.
+
+| Way | For | Against |
+|---|---|---|
+| **Such a record is given a number** (proposed) | A pointer is always one column. Common practice. No transformation has to repeat itself | A column that the data model does not have |
+| The key is copied into each table that points to it | Nothing is added | One pointer makes any number of columns, which needs transformations that repeat themselves, and names for the columns. Keys grow long |
+
+What identified the record is then a unique key, so it still holds:
+
+```sql
+create table shelf (
+  id bigint not null generated always as identity,
+  shop numeric not null,
+  code text not null,
+  unique (shop, code),
+  primary key (id)
+);
+
+create table slot (
+  id bigint not null generated always as identity,
+  shelf_id bigint not null,
+  place numeric not null,
+  unique (shelf_id, place),
+  primary key (id)
+);
+```
+
+The number is given only where it is needed: where something points to a record that has a
+key of several fields, or one that is itself a pointer. A choice can give one to any
+record. The library needs none.
+
+### 11.4 The metamodel
+
+    domain: sql-schema
+    about: the tables of one PostgreSQL schema, their columns and their keys
+
+    kinds: table, column
+    nameless kinds: unique key, foreign key
+
+    values:
+      sort: text, numeric, boolean, date, bigint
+
+    facts:
+      {column} is in {table}
+        about: The column is one of the table's own.
+        exactly one {table}
+
+      {column} holds {sort}
+        about: Its values are of this type.
+        exactly one {sort}
+
+      {column} is required
+        about: It is never null.
+
+      {column} is numbered
+        about: The database gives each new row the next number.
+
+      {column} is in the primary key
+        about: With the other such columns of its table, it tells one row from another.
+
+      {unique key} is on {table}
+        about: No two rows of the table have the same values in its columns.
+        exactly one {table}
+
+      {column} counts in {unique key}
+        about: It is one of the columns that differ.
+
+      {foreign key} is from {column}
+        about: Each value of the column is the primary key of a row elsewhere.
+        exactly one {column}
+
+      {foreign key} leads to {table}
+        about: That is where the row is.
+        exactly one {table}
+
+    must hold:
+      table names differ
+        for each: {a: table}, {b: table}
+        when: {a} is not {b}
+        then: the name of {a} is not the name of {b}
+
+      column names differ within a table
+        for each: {a: column}, {b: column}, {t: table}
+        when: {a} is in {t}
+        when: {b} is in {t}
+        when: {a} is not {b}
+        then: the name of {a} is not the name of {b}
+
+      every table has a primary key
+        for each: {t: table}
+        then: some {c: column} is in {t}
+        then: {c} is in the primary key
+
+      what is in the primary key is required
+        for each: {c: column}
+        when: {c} is in the primary key
+        then: {c} is required
+
+      only a required bigint is numbered
+        for each: {c: column}
+        when: {c} is numbered
+        then: {c} holds bigint
+        then: {c} is required
+
+      a unique key has a column
+        for each: {u: unique key}
+        then: some {column} counts in {u}
+
+      a unique key is of columns of its own table
+        for each: {c: column}, {u: unique key}, {t: table}
+        when: {c} counts in {u}
+        when: {u} is on {t}
+        then: {c} is in {t}
+
+      a foreign key leads to a primary key of one column
+        for each: {k: foreign key}, {t: table}, {a: column}, {b: column}
+        when: {k} leads to {t}
+        when: {a} is in {t}
+        when: {a} is in the primary key
+        when: {b} is in {t}
+        when: {b} is in the primary key
+        then: {a} is {b}
+
+      a foreign key holds what the primary key holds
+        for each: {k: foreign key}, {t: table}, {c: column}, {p: column}
+        when: {k} is from {c}
+        when: {k} leads to {t}
+        when: {p} is in {t}
+        when: {p} is in the primary key
+        when: {p} holds {s: sort}
+        then: {c} holds {s}
+
+A foreign key is a thing of its own, and not a fact of a column, because it is written
+apart from it (§11.6). A table has one primary key, and any number of unique keys.
+
+### 11.5 The transformation
+
+    transformation: sql from records
+    about: a table for each record type, and a foreign key for each pointer
+    from: data-model
+    to: sql-schema
+
+    values:
+      key: its own key, a number
+
+    choices:
+      {r: record type} is kept in the table {text}
+        about: The table's name, if it is not that of the record type.
+        at most one {text}
+      {f: field} is kept in the column {text}
+        about: The column's name, if it is not that of the field.
+        at most one {text}
+      {r: record type} is known by {key}
+        about: What the rows of its table are told apart by, and pointed to with.
+        exactly one {key}
+        default: a number
+          when: {f: field} points to {r}
+          when: {i: field} is in {r}
+          when: {i} identifies its record
+          when: {i} points to some {record type}
+        default: a number
+          when: {f: field} points to {r}
+          when: {i: field} is in {r}
+          when: {i} identifies its record
+          when: {j: field} is in {r}
+          when: {j} identifies its record
+          when: {i} is not {j}
+        default: its own key
+
+    defines:
+      {a: record type} needs {b: record type}
+        about: There is no record of the one without one of the other.
+        no circles
+        when: {f: field} is in {a}
+        when: {f} points to {b}
+        when: it is not so that {f} may be missing
+
+    requires:
+      what is pointed to by its own key has a key of one field
+        for each: {r: record type}, {f: field}, {i: field}, {j: field}
+        when: {r} is known by its own key
+        when: {f} points to {r}
+        when: {i} is in {r}
+        when: {i} identifies its record
+        when: {j} is in {r}
+        when: {j} identifies its record
+        then: {i} is {j}
+      what is pointed to by its own key has a key that is plain
+        for each: {r: record type}, {f: field}, {i: field}
+        when: {r} is known by its own key
+        when: {f} points to {r}
+        when: {i} is in {r}
+        when: {i} identifies its record
+        then: {i} holds some {simple}
+
+    rules:
+      the table of {r: record type}: a table
+        named: {n} in snake_case
+          when: {r} is kept in the table {n: text}
+        named: the name of {r} in snake_case
+
+      the number of {r: record type}: a column
+        when: {r} is known by a number
+        named: "id"
+        so that:
+          it is in the table of {r}
+          it holds bigint
+          it is required
+          it is numbered
+          it is in the primary key
+
+      the column of {f: field}: a column
+        when: {f} is in {r: record type}
+        named: {n} in snake_case
+          when: {f} is kept in the column {n: text}
+        named: the name of {f} " id" in snake_case
+          when: {f} points to {target: record type}
+          when: {target} is known by a number
+        named: the name of {f} in snake_case
+        so that:
+          it is in the table of {r}
+          it holds text
+            when: {f} holds text
+          it holds numeric
+            when: {f} holds number
+          it holds boolean
+            when: {f} holds yes/no
+          it holds date
+            when: {f} holds date
+          it holds bigint
+            when: {f} points to {target: record type}
+            when: {target} is known by a number
+          it holds text
+            when: {f} points to {target: record type}
+            when: {target} is known by its own key
+            when: {i: field} is in {target}
+            when: {i} identifies its record
+            when: {i} holds text
+          it holds numeric
+            when: {f} points to {target: record type}
+            when: {target} is known by its own key
+            when: {i: field} is in {target}
+            when: {i} identifies its record
+            when: {i} holds number
+          it holds boolean
+            when: {f} points to {target: record type}
+            when: {target} is known by its own key
+            when: {i: field} is in {target}
+            when: {i} identifies its record
+            when: {i} holds yes/no
+          it holds date
+            when: {f} points to {target: record type}
+            when: {target} is known by its own key
+            when: {i: field} is in {target}
+            when: {i} identifies its record
+            when: {i} holds date
+          it is required
+            when: it is not so that {f} may be missing
+          it is in the primary key
+            when: {f} identifies its record
+            when: {r} is known by its own key
+          it counts in the old key of {r}
+            when: {f} identifies its record
+            when: {r} is known by a number
+
+      the old key of {r: record type}: a unique key
+        when: {r} is known by a number
+        so that:
+          it is on the table of {r}
+
+      the foreign key of {f: field}: a foreign key
+        when: {f} points to {r: record type}
+        so that:
+          it is from the column of {f}
+          it leads to the table of {r}
+
+With no choices at all, the library gives 6 tables, 12 columns and 8 foreign keys.
+
+It was also tried on a data model made to be hard: a shop that points to its best shelf, a
+shelf known by its shop and a code, a slot by its shelf and a place, a badge by its slot,
+and an order by a day and a badge. PostgreSQL loads what it gives, and refuses a second
+shelf with one code in one shop. Told to keep the shelf by its own key, the tool refuses,
+and says which fields are in the way.
+
+`needs` stops two records that must each point to the other. Neither row could be added
+first. With one of the pointers allowed to be missing, as the best shelf is, it passes.
+
+### 11.6 The grammar, and what the language needs
+
+    grammar: sql
+    of: sql-schema
+
+    words:
+      name: a small letter or "_", then small letters, digits or "_"
+      in any case
+      but not: "all", "and", "as", "check", "column", "order", "primary", "table", ...
+
+    skip: spaces, line ends, "--" to the end of its line
+
+    text:
+      the schema:
+        each {t: table}, with a blank line between: the table {t}
+        a blank line
+        each {k: foreign key}, with a line end between: the foreign key {k}
+
+      the table {t: table}:
+        "create table " the name of {t} " ("
+        each {c: column}, on a line of its own: the column {c} ","
+          when: {c} is in {t}
+        each {u: unique key}, on a line of its own: the unique key {u} ","
+          when: {u} is on {t}
+        on a line of its own: "primary key (" the primary key of {t} ")"
+        ");"
+
+      the column {c: column}:
+        the name of {c} " " {s: sort}
+          when: {c} holds {s}
+        maybe: " not null"
+          when: {c} is required
+        maybe: " generated always as identity"
+          when: {c} is numbered
+
+      the unique key {u: unique key}:
+        "unique ("
+        each {c: column}, with ", " between: the name of {c}
+          where: {u} is on {t: table}
+          where: {c} is in {t}
+          when: {c} counts in {u}
+        ")"
+
+      the primary key of {t: table}:
+        each {c: column}, with ", " between: the name of {c}
+          where: {c} is in {t}
+          when: {c} is in the primary key
+
+      the foreign key {k: foreign key}:
+        "alter table " the name of {t: table} " add foreign key (" the name of {c: column} ") references " the name of {o: table} ";"
+          where: {c} is in {t}
+          when: {k} is from {c}
+          when: {k} leads to {o}
+
+Foreign keys come after all the tables. Within a table, each could only point to a table
+above it. Tables would have to be put in order, and two that point to each other have none.
+
+| # | Addition | Why |
+|---|---|---|
+| E14 | **`where:`**, a fact that is said elsewhere in the text. Printing asks that it holds, as with `when:`. Parsing uses it to find the thing meant, and does not state it. An `each` with a `where:` line names again things that are written elsewhere | A column is written in its table, then named in keys. Its name alone does not find it: three tables of the library have a column `name`, and three a column `member` |
+| E15 | **`but not:`** under `words:`, words that no name can be | `order` as a column is an error in SQL. Parsing needs it as well, to tell `primary key` from a column |
+| E16 | **Line ends**: `on a line of its own:` before any line, the line `a blank line`, and `, with a line end between`. Two that meet make one, and none begins or ends the text | The primary key follows the columns on a line, and foreign keys follow the tables |
+| E17 | **`small letters`**, and **`in any case`**: `CREATE TABLE Copy` is read as `create table copy`. Printing writes small letters | SQL does not tell the two apart, and much of it is written in capitals |
+
+The whole of `but not:` is the 101 words that PostgreSQL 16 lists as reserved.
+
+### 11.7 Limits to know of
+
+- A name that is a reserved word is refused when printed, and the message is to say which.
+  The choices `is kept in the table` and `is kept in the column` give it another.
+- The parser reads the SQL that the grammar writes, in any layout and in capitals or not.
+  It does not read all SQL: not `name text primary key`, nor what `pg_dump` writes. A
+  grammar writes one form, and a second one that is only read is not proposed.
+- There are no indexes, defaults, checks or `on delete`. PostgreSQL makes an index for a
+  primary key and a unique key, and none for a foreign key.
+- The order of the columns in a key is that of the table. It matters for speed only.
+- `number` becomes `numeric`, which keeps every figure and is slower than whole numbers.
+  The data model does not say which numbers are whole.
+- A record given a number has a column `id`. If it has a field `id` too, the result is
+  refused, and the field can be given another column name.
+
+### 11.8 Rulings
+
+Ruled by the maintainer 2026-12-26. Each was accepted as proposed:
+
+| # | Question | Ruling |
+|---|---|---|
+| Q20 | Is the first SQL that of PostgreSQL, and no other? | Yes |
+| Q21 | Is a record with a longer key given a number when something points to it (§11.3)? | Yes, by default, and by choice for any other |
+| Q22 | Are reserved words refused, and another name chosen? | Yes. The alternative is to write every name in double quotes. That always works, but is harder to read, and whoever writes a query must then quote such names too |
+| Q23 | Do grammars get `where:` (E14)? | Yes. Property graphs, and types and clients, will also name again what is written elsewhere |
+| Q24 | Do grammars get E15, E16 and E17? | Yes. Without E17 only SQL in small letters is read |
+| Q25 | Are records that must each point to the other refused? | Yes. SQL has a way round it, checking at the end of a transaction, which nothing needs yet |
+
+### 11.9 Building it
+
+11. The metamodel and the transformation, with the library, the hard case and broken ones.
+    *Done when* the library gives an SQL schema model written by hand.
+12. E14 to E17, and `sql.grammar`. *Done when* that model prints as the text of §11.2,
+    PostgreSQL loads it and the hard case, and both texts parse back to their models, in
+    capitals and in other layouts too.

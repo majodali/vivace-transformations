@@ -167,8 +167,13 @@ Opinion on guarantees, which Q1 asks the project to form: stated in
 ## Next steps
 
 **The build order of proposal §9 is done.** So is that of §10.10, JSON Schema.
-What comes next is for the maintainer to choose, and is proposed in proposal.md before it
-is built.
+
+**Next is SQL**, proposal §11, ruled 2026-12-26 (Q20 to Q25):
+
+- Step 11: `sql-schema.domain` and `sql-from-records.transform`, as drafted in §11.4 and
+  §11.5. They were tried and need nothing new from the tool.
+- Step 12: `where:`, `but not:`, line ends and any case in grammars (E14 to E17), and
+  `sql.grammar`. This was not tried.
 
 **The direction** (the maintainer, 2026-12-23): several schema metamodels, not only SQL;
 later, types and database clients in various languages; and one grammar model for both
