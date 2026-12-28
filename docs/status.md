@@ -188,9 +188,14 @@ The OCaml text is for the package `caqti` 3. CI compares it and does not compile
 `examples/library/library.ml` is kept from `dune fmt` by `.ocamlformat-ignore`, since it must
 stay as it is printed.
 
-Left open so far:
+**Next are types from the data model**, for a program without a database: proposal §15, ruled
+2026-12-28 (Q42 to Q47).
 
-- Types for a program without a database, from the data model (Q31).
+- Step 18: the metamodel `types`, `types-from-records.transform` and `typescript-types.grammar`.
+- Step 19: the names of other things in a part beside a name (E23), and `ocaml-types.grammar`.
+
+It was all tried, the OCaml on a copy of the tool. Left open so far:
+
 - Joins, pages and partial changes in a client (Q35).
 - A vertex for a fact of three things (§12.8, Q29).
 

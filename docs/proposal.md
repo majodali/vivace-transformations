@@ -1,6 +1,6 @@
 # Transformation metamodel: proposal
 
-> **Status: proposed 2026-12-20; ruled the same day (§8). Steps 1 to 4 of §9 are built ([reference](reference.md)). §7 is built. §10 is ruled and built. §11, SQL, is ruled and built. §12, property graphs, is ruled and built. §13, TypeScript, is ruled and built. §14, OCaml, is ruled and built.** The example in §5 was
+> **Status: proposed 2026-12-20; ruled the same day (§8). Steps 1 to 4 of §9 are built ([reference](reference.md)). §7 is built. §10 is ruled and built. §11, SQL, is ruled and built. §12, property graphs, is ruled and built. §13, TypeScript, is ruled and built. §14, OCaml, is ruled and built. §15, types from the data model, is ruled and not built.** The example in §5 was
 > worked by hand. §8 records the rulings.
 
 ## 1. Purpose and scope
@@ -746,7 +746,8 @@ Ruled 2026-12-23, on §7. Each was accepted as proposed:
    *Built 2026-12-24.*
 
 Then, each to be proposed in its turn: JSON Schema (§10), SQL (§11), property
-graphs (§12), and types and clients, in TypeScript (§13) and OCaml (§14).
+graphs (§12), and types and clients, in TypeScript (§13) and OCaml (§14), and types
+from the data model (§15).
 
 ## 10. JSON Schema
 
@@ -3343,3 +3344,479 @@ Ruled by the maintainer 2026-12-28. Each was accepted as proposed:
     model, compiles, and runs against PostgreSQL.
     *Built 2026-12-28.* The hard schema's text also compiled and ran, and what §14.3 lists was
     done again with the built tool.
+
+## 15. Types from the data model
+
+> **Status: proposed 2026-12-28, ruled 2026-12-28 (§15.8), and not built.** Everything
+> below was run: the metamodel, the transformation and the TypeScript on the tool as it stands, and
+> the OCaml on a copy of it with the addition of §15.5.
+
+### 15.1 What it is for
+
+The clients of §13 and §14 begin at a SQL schema, and their types are rows. Q31 left types
+for a program without a database to come from the data model. Such a program may keep its
+records in memory, in a file, or send them on.
+
+    domain model  ->  data model  ->  types model  ->  text
+                                choices      a grammar for each language
+
+It is another metamodel than `client`, since there are no tables or columns to speak of. In
+return, two things are kept that SQL's rows do not say: **which record a field leads to**,
+and names as they were first written.
+
+### 15.2 The text to reach
+
+In TypeScript, the whole of it for the library:
+
+```ts
+export type Day = string;
+
+export type Member = {
+  name: string;
+};
+
+export type Title = {
+  name: string;
+};
+
+export type Copy = {
+  name: string;
+  title?: TitleKey;
+  onTheShelf: boolean;
+  setAsideFor?: MemberKey;
+};
+
+export type Loan = {
+  copy: CopyKey;
+  member: MemberKey;
+};
+
+export type Hold = {
+  member: MemberKey;
+  title: TitleKey;
+};
+
+export type Reminder = {
+  member: MemberKey;
+  copy: CopyKey;
+};
+
+export type MemberKey = Member["name"];
+export type TitleKey = Title["name"];
+export type CopyKey = Copy["name"];
+export type LoanKey = Loan["copy"];
+export type HoldKey = Pick<Hold, "member" | "title">;
+export type ReminderKey = Pick<Reminder, "member" | "copy">;
+```
+
+In OCaml, the first part of it:
+
+```ocaml
+[@@@warning {|-30|}]
+
+type day = string
+
+type
+  member_key = (* Member.name *) string and
+  title_key = (* Title.name *) string and
+  copy_key = (* Copy.name *) string and
+  loan_key = (* Loan.copy *) copy_key and
+  hold_key = (* Hold *) { member : member_key; title : title_key } and
+  reminder_key = (* Reminder *) { member : member_key; copy : copy_key }
+
+module Member = struct
+  type t = {
+    name : string;
+  }
+end
+
+module Title = struct
+  type t = {
+    name : string;
+  }
+end
+
+module Copy = struct
+  type t = {
+    name : string;
+    title : title_key option;
+    on_the_shelf : bool;
+    set_aside_for : member_key option;
+  }
+end
+```
+
+- **A field that points to a record has its key, and not the record.** So records can be
+  written as JSON, compared, and changed one at a time, and circles do no harm.
+- **A key is the value itself** where one field identifies the record, and otherwise a small
+  record of the fields that do. The key of a loan is the key of its copy.
+- In TypeScript a record can be used where its key of several fields is wanted.
+- In OCaml a type must come before its use, and a grammar cannot put things in order. So the
+  keys come first and all together, with `and`. Which field a key is, is a comment there,
+  and is parsed.
+
+### 15.3 What was tried
+
+- The library, and a harder data model: numbers, dates, records that point to their own type,
+  a key within a key, and a field called `done`.
+- Both gave files that parsed back to their models, compiled, and served a small program.
+  TypeScript was at its strictest, and OCaml had the warnings that dune makes errors.
+- 200 random data models did so too, in both languages, and all compiled.
+- Wrong uses were refused by both compilers: a field left out or misspelled, a record in
+  place of its key, one value for a key of two, half of such a key, and a number for text.
+  **One was not:** a member's key where a copy's is wanted, as both are text (Q44).
+
+### 15.4 The metamodel and the transformation
+
+    domain: types
+    about: the records that a program keeps, and the keys by which one leads to another
+
+    kinds: record type, key type, property (properties)
+
+    values:
+      sort: text, number, boolean, date
+
+    facts:
+      {property} is in {record type}
+        about: The property is one of the record type's own.
+        exactly one {record type}
+
+      {property} holds {sort}
+        about: The property has a plain value.
+        at most one {sort}
+
+      {property} holds {key type}
+        about: The property has the key of another record.
+        at most one {key type}
+
+      {property} may be missing
+        about: A record is complete without it.
+
+      {key type} is of {record type}
+        about: It tells one record of the type from another.
+        exactly one {record type}
+
+      {key type} is the value of {property}
+        about: That one value is the key.
+        at most one {property}
+
+      {key type} has {property}
+        about: The key is made of this value and the other such ones.
+
+    must hold:
+      type names differ
+        for each: {a: record type}, {b: record type}
+        when: {a} is not {b}
+        then: the name of {a} is not the name of {b}
+
+      key type names differ
+        for each: {a: key type}, {b: key type}
+        when: {a} is not {b}
+        then: the name of {a} is not the name of {b}
+
+      no key type has the name of a record type
+        for each: {k: key type}, {r: record type}
+        then: the name of {k} is not the name of {r}
+
+      property names differ within a record type
+        for each: {a: property}, {b: property}, {r: record type}
+        when: {a} is in {r}
+        when: {b} is in {r}
+        when: {a} is not {b}
+        then: the name of {a} is not the name of {b}
+
+      every record type has something in it
+        for each: {r: record type}
+        then: some {property} is in {r}
+
+      a record type has one key type at most
+        for each: {a: key type}, {b: key type}, {r: record type}
+        when: {a} is of {r}
+        when: {b} is of {r}
+        then: {a} is {b}
+
+      a property has one sort of content
+        for each: {p: property}
+        either: {p} holds some {sort}
+        or: {p} holds some {key type}
+        not both
+
+      a key is one value, or is made of some
+        for each: {k: key type}
+        either: {k} is the value of some {property}
+        or: {k} has some {property}
+        not both
+
+      a key that is one value is in its record, and never missing
+        for each: {k: key type}, {p: property}, {r: record type}
+        when: {k} is of {r}
+        when: {k} is the value of {p}
+        then: {p} is in {r}
+        then: it is not so that {p} may be missing
+
+      what a key is made of is in its record, and never missing
+        for each: {k: key type}, {p: property}, {r: record type}
+        when: {k} is of {r}
+        when: {k} has {p}
+        then: {p} is in {r}
+        then: it is not so that {p} may be missing
+
+The transformation has the choice of style of §14.4, and names for what a language will not
+have by its own. Two record types whose keys go round in a circle are refused.
+
+    transformation: types from records
+    about: a type for each record type, and one for its key, by which other records lead to it
+    from: data-model
+    to: types
+
+    choices:
+      {r: record type} is called {text}
+        about: The name of its type, where it is not the record type's own.
+        at most one {text}
+      {f: field} is called {text}
+        about: The name of its property, where it is not the field's own.
+        at most one {text}
+      names are in snake_case
+        about: As OCaml and Python write them. Without it they are as in TypeScript.
+
+    defines:
+      something other than {f: field} identifies its record
+        about: So the field alone does not tell one record from another.
+        when: {f} is in {r: record type}
+        when: {o: field} is in {r}
+        when: {o} is not {f}
+        when: {o} identifies its record
+      {a: record type} is identified through {b: record type}
+        about: The key of the one has the key of the other in it.
+        no circles
+        when: {f: field} is in {a}
+        when: {f} identifies its record
+        when: {f} points to {b}
+
+    rules:
+      the type of {r: record type}: a record type
+        named: {n} in PascalCase
+          when: {r} is called {n: text}
+        named: the name of {r} in PascalCase
+
+      the key of {r: record type}: a key type
+        named: {n} " key" in snake_case
+          when: {r} is called {n: text}
+          when: names are in snake_case
+        named: {n} " key" in PascalCase
+          when: {r} is called {n: text}
+        named: the name of {r} " key" in snake_case
+          when: names are in snake_case
+        named: the name of {r} " key" in PascalCase
+        so that:
+          it is of the type of {r}
+          it is the value of the property of {f}
+            when: {f: field} is in {r}
+            when: {f} identifies its record
+            when: it is not so that something other than {f} identifies its record
+          it has the property of {f}
+            when: {f: field} is in {r}
+            when: {f} identifies its record
+            when: something other than {f} identifies its record
+
+      the property of {f: field}: a property
+        when: {f} is in {r: record type}
+        named: {n} in snake_case
+          when: {f} is called {n: text}
+          when: names are in snake_case
+        named: {n} in camelCase
+          when: {f} is called {n: text}
+        named: the name of {f} in snake_case
+          when: names are in snake_case
+        named: the name of {f} in camelCase
+        so that:
+          it is in the type of {r}
+          it holds text
+            when: {f} holds text
+          it holds number
+            when: {f} holds number
+          it holds boolean
+            when: {f} holds yes/no
+          it holds date
+            when: {f} holds date
+          it holds the key of {target}
+            when: {f} points to {target: record type}
+          it may be missing
+            when: {f} may be missing
+
+### 15.5 What the language needs
+
+**E23. A part beside a name can write the names of other things.** E21 forbade such a part
+to write any name. The type of a property may be the name of a key, `member_key`, and in
+OCaml it is said beside the property a second time, in the key. So the part may now write
+every name but that of the thing it stands beside. It is a change of the check alone, two
+lines of it. TypeScript does not need it.
+
+### 15.6 The grammars
+
+    grammar: typescript-types
+    of: types
+    about: a type for each record type, and one for its key
+
+    words:
+      name: a letter or "_", then letters, digits or "_"
+      but not: "Day", "Pick"
+
+    skip: spaces, line ends, "//" to the end of its line
+
+    text:
+      the types:
+        "export type Day = string;"
+        a blank line
+        each {r: record type}, with a blank line between: the record type {r}
+        a blank line
+        each {k: key type}, with a line end between: the key type {k}
+
+      the record type {r: record type}:
+        "export type " the name of {r} " = {"
+        each {p: property}, on a line of its own: the property {p}
+          when: {p} is in {r}
+        "}" ";"
+
+      the property {p: property}:
+        the name of {p}
+        either: "?: "
+          when: {p} may be missing
+        or: ": "
+        either: "string"
+          when: {p} holds text
+        or: "number"
+          when: {p} holds number
+        or: "boolean"
+          when: {p} holds boolean
+        or: "Day"
+          when: {p} holds date
+        or: the name of {k: key type}
+          when: {p} holds {k}
+        ";"
+
+      the key type {k: key type}:
+        "export type " the name of {k} " = "
+        either: the name of {r: record type} "[" the name of {p: property} in double quotes "]"
+          where: {p} is in {r}
+          when: {k} is of {r}
+          when: {k} is the value of {p}
+        or: "Pick<" the name of {r: record type} ", " the parts of {k} ">"
+          when: {k} is of {r}
+        ";"
+
+      the parts of {k: key type}:
+        each {p: property}, with " | " between: the name of {p} in double quotes
+          where: {k} is of {r: record type}
+          where: {p} is in {r}
+          when: {k} has {p}
+
+and
+
+    grammar: ocaml-types
+    of: types
+    about: a module for each record type, and before them a type for each key
+
+    words:
+      name: a letter or "_", then letters, digits or "_"
+      but not:
+        "and", "as", "assert", "asr", "begin", "class", "constraint", "do", "done"
+        "downto", "else", "end", "exception", "external", "false", "for", "fun"
+        "function", "functor", "if", "in", "include", "inherit", "initializer", "land"
+        "lazy", "let", "lor", "lsl", "lsr", "lxor", "match", "method", "mod", "module"
+        "mutable", "new", "nonrec", "object", "of", "open", "or", "private", "rec", "sig"
+        "struct", "then", "to", "true", "try", "type", "val", "virtual", "when", "while"
+        "with"
+
+    skip: spaces, line ends
+
+    text:
+      the types:
+        "[@@@warning {|-30|}]"
+        a blank line
+        "type day = string"
+        a blank line
+        "type"
+        each {k: key type}, on a line of its own, with " and" between: the key type {k}
+        a blank line
+        each {r: record type}, with a blank line between: the record type {r}
+
+      the key type {k: key type}:
+        the name of {k} " = "
+        either: "(* " the name of {r: record type} "." the name of {p: property} " *) " the type of {p}
+          where: {p} is in {r}
+          when: {k} is of {r}
+          when: {k} is the value of {p}
+        or: "(* " the name of {r: record type} " *) { " the parts of {k} " }"
+          when: {k} is of {r}
+
+      the parts of {k: key type}:
+        each {p: property}, with "; " between: the name of {p} " : " the type of {p}
+          where: {k} is of {r: record type}
+          where: {p} is in {r}
+          when: {k} has {p}
+
+      the record type {r: record type}:
+        "module " the name of {r} " = struct"
+        on a line of its own: what is in {r}
+        "end"
+
+      what is in {r: record type}:
+        "type t = {"
+        each {p: property}, on a line of its own: the property {p}
+          when: {p} is in {r}
+        "}"
+
+      the property {p: property}:
+        the name of {p} " : " the type of {p}
+        maybe: " option"
+          when: {p} may be missing
+        ";"
+
+      the type of {p: property}:
+        either: "string"
+          when: {p} holds text
+        or: "float"
+          when: {p} holds number
+        or: "bool"
+          when: {p} holds boolean
+        or: "day"
+          when: {p} holds date
+        or: the name of {k: key type}
+          when: {p} holds {k}
+
+The warning that is switched off is about two keys with a field of the same name. OCaml tells
+them apart by the type that is wanted, and dune would make an error of it.
+
+### 15.7 Limits to know of
+
+- **A day is text**, like `2026-03-01`, and nothing checks that it is one. In exchange it is
+  exact, can be compared and sorted, and is the same in JSON. A row of a client has a `Date`
+  or a `Ptime.t`, so the two do not mix without a step between.
+- A number is the language's own, `number` or `float`, and not exact. In a client it is text
+  (Q34), since there a database's exact number would be spoiled.
+- There are no lists, such as the loans of a member. A program finds them by the key.
+- Nothing is made that reads JSON, or that checks it.
+- In OCaml a field cannot have the name of one of its words, as in §14.6. A choice gives
+  another.
+
+### 15.8 Rulings
+
+Ruled by the maintainer 2026-12-28. Each was accepted as proposed:
+
+| # | Question | Ruling |
+|---|---|---|
+| Q42 | Is there a metamodel `types` beside `client`, made from the data model? | Yes |
+| Q43 | Does a field that points to a record have its key? | Yes. The record itself is easier to walk through, but cannot be written as JSON when records lead to each other |
+| Q44 | Are keys plain values, so that a member's key can be taken for a copy's? | Yes. Distinct types would refuse that, but each key must then be wrapped, or marked with `as`, wherever one is made |
+| Q45 | Is a day text, and a number the language's own? | Yes |
+| Q46 | In TypeScript, is what may be missing left out, `title?:`, and not `null`? | Yes, as the JSON Schema of §10 has it. A client has `null`, as a database does |
+| Q47 | Do grammars get E23? | Yes |
+
+### 15.9 Building it
+
+18. The metamodel `types`, `types-from-records.transform`, and `typescript-types.grammar`.
+    *Done when* the library's model is one written by hand, its text is that of §15.2 and
+    parses back, and both the library and a harder case compile.
+19. E23 and `ocaml-types.grammar`. *Done when* the same holds in OCaml, and what a part
+    beside a name must not write is still refused.
