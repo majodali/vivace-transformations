@@ -17,6 +17,8 @@ choices:
     at most one {text}
   {t: table} is only read
     about: The program does not add, change or remove its records.
+  names are in snake_case
+    about: As OCaml and Python write them. Without it they are as in TypeScript.
 
 defines:
   {c: column} shares its key
@@ -58,8 +60,13 @@ rules:
 
   the property of {c: column}: a property
     when: {c} is in {t: table}
+    named: {n} in snake_case
+      when: {c} is called {n: text}
+      when: names are in snake_case
     named: {n} in camelCase
       when: {c} is called {n: text}
+    named: the name of {c} in snake_case
+      when: names are in snake_case
     named: the name of {c} in camelCase
     so that:
       it is in the record type of {t}
@@ -83,8 +90,13 @@ rules:
     when: some {foreign key} is from {c}
     when: it is not so that {c} is all of its key
     when: {c} is in {t: table}
+    named: "by " {n} in snake_case
+      when: {c} is called {n: text}
+      when: names are in snake_case
     named: "by " {n} in camelCase
       when: {c} is called {n: text}
+    named: "by " the name of {c} in snake_case
+      when: names are in snake_case
     named: "by " the name of {c} in camelCase
     so that:
       it is of the record type of {t}
@@ -94,6 +106,8 @@ rules:
   the lookup for {u: unique key}: a lookup
     when: {u} is on {t: table}
     when: {u} is looked up as {n: text}
+    named: {n} in snake_case
+      when: names are in snake_case
     named: {n} in camelCase
     so that:
       it is of the record type of {t}

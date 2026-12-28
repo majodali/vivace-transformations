@@ -8,7 +8,7 @@ can ask, set down by hand.
   
   Sound.
   $ transform check client-from-sql.transform
-  client from sql (a transformation from sql-schema to client): 4 choices, 4 definitions, 0 requirements, 4 rules
+  client from sql (a transformation from sql-schema to client): 5 choices, 4 definitions, 0 requirements, 4 rules
   
   Sound.
   $ transform apply $E/library-client.apply > library.model
@@ -307,6 +307,36 @@ a property out.
   Not a valid model of client.
   [1]
 
+Names in the style of another language.
+
+  $ transform apply snake.apply | sed -n '/^record/,/^facts/p'
+  record types:
+    the record type of class named "Course"
+    the record type of ticket named "Ticket"
+    the record type of seat named "Seat"
+    the record type of country named "Country"
+  
+  properties:
+    the property of class / id named "id"
+    the property of class / code named "code"
+    the property of class / year named "year"
+    the property of class / begins named "begins"
+    the property of class / open named "is_open"
+    the property of ticket / id named "id"
+    the property of seat / class_id named "class_id"
+    the property of seat / number named "number"
+    the property of seat / constructor named "constructor"
+    the property of seat / next_class_id named "next_class_id"
+    the property of country / code named "code"
+    the property of country / title named "title"
+  
+  lookups:
+    the lookup by seat / class_id named "by_class_id"
+    the lookup by seat / next_class_id named "by_next_class_id"
+    the lookup for class / unique key 1 named "by_code"
+  
+  facts:
+
 Names that clash.
 
   $ for f in one-name one-column always two-lookups; do echo "-- $f"; transform apply $f.apply; done
@@ -329,8 +359,8 @@ Names that clash.
   
   The choices behind it (3)
     - "the record type of seat": Nothing is chosen for `seat is called {text}` and `seat is only read`.
-    - "the property of seat / class_id": Nothing is chosen for `seat / class_id is called {text}` and `seat is only read`.
-    - "the property of seat / number": It rests on `seat / number is called "class id"`. Nothing is chosen for `seat is only read`.
+    - "the property of seat / class_id": Nothing is chosen for `seat / class_id is called {text}`, `seat is only read` and `names are in snake_case`.
+    - "the property of seat / number": It rests on `seat / number is called "class id"`. Nothing is chosen for `seat is only read` and `names are in snake_case`.
   
   Nothing is made. The input and the choices met every requirement of client from sql, so it lacks one that would have caught this.
   -- always
@@ -340,7 +370,7 @@ Names that clash.
     - "no lookup has the name of what is always there" fails where {l} is "the lookup for class / unique key 1": this must hold: the name of "the lookup for class / unique key 1" is not "all"; and the name of "the lookup for class / unique key 1" is not "get"; and the name of "the lookup for class / unique key 1" is not "add"; and the name of "the lookup for class / unique key 1" is not "change"; and the name of "the lookup for class / unique key 1" is not "remove".
   
   The choices behind it (1)
-    - "the lookup for class / unique key 1": It rests on `class / unique key 1 is looked up as "get"`.
+    - "the lookup for class / unique key 1": It rests on `class / unique key 1 is looked up as "get"`. Nothing is chosen for `names are in snake_case`.
   
   Nothing is made. The input and the choices met every requirement of client from sql, so it lacks one that would have caught this.
   -- two-lookups
@@ -352,10 +382,10 @@ Names that clash.
   
   The choices behind it (5)
     - "the record type of seat": Nothing is chosen for `seat is called {text}` and `seat is only read`.
-    - "the property of seat / class_id": It rests on `seat / class_id is called "x_y"`. Nothing is chosen for `seat is only read`.
-    - "the property of seat / next_class_id": It rests on `seat / next_class_id is called "x y"`. Nothing is chosen for `seat is only read`.
-    - "the lookup by seat / class_id": It rests on `seat / class_id is called "x_y"`.
-    - "the lookup by seat / next_class_id": It rests on `seat / next_class_id is called "x y"`.
+    - "the property of seat / class_id": It rests on `seat / class_id is called "x_y"`. Nothing is chosen for `seat is only read` and `names are in snake_case`.
+    - "the property of seat / next_class_id": It rests on `seat / next_class_id is called "x y"`. Nothing is chosen for `seat is only read` and `names are in snake_case`.
+    - "the lookup by seat / class_id": It rests on `seat / class_id is called "x_y"`. Nothing is chosen for `names are in snake_case`.
+    - "the lookup by seat / next_class_id": It rests on `seat / next_class_id is called "x y"`. Nothing is chosen for `names are in snake_case`.
   
   Nothing is made. The input and the choices met every requirement of client from sql, so it lacks one that would have caught this.
   [1]

@@ -1,0 +1,33 @@
+grammar: shed
+of: shed
+words:
+  name: small letters
+skip: spaces, line ends
+text:
+  the shed:
+    each {r: rack}, with a line end between: the rack {r}
+  the rack {r: rack}:
+    "rack " the name of {r} ":"
+    each {t: tool}, with "," between: " " the name of {t} " " {g: text} in double quotes
+      when: {t} is on {r}
+      when: {t} has the tag {g}
+    on a line of its own: "sorts:" the sorts of {r}
+    on a line of its own: "lent:" the lent of {r}
+    ";"
+  the sorts of {r: rack}:
+    each {t: tool}, with "," between: " " the state of {t} " " the name of {t}
+      where: {t} is on {r}
+  the state of {t: tool}:
+    either: the sort of {t} " broken"
+      when: {t} is broken
+    or: the sort of {t}
+  the sort of {t: tool}:
+    either: "by hand"
+      when: {t} is of hand
+    or: "driven"
+      when: {t} is of power
+  the lent of {r: rack}:
+    each {t: tool}, with "," between: " " {g: text} in double quotes
+      where: {t} is on {r}
+      where: {t} has the tag {g}
+      when: {t} is lent

@@ -96,7 +96,7 @@ Faults in a grammar.
     - I can't read "note". `but not:` lists the words that no name can be, in double quotes: `"order", "table"`. [line 6]
     - Nothing belongs under this line. [line 12]
     - How `each` is laid out goes before its colon: `each {f: field}, on a line of its own: ...`. [line 13]
-    - With `where:`, `each` names again what is written elsewhere. Write `the name of {b}` here, and not a part. [line 18]
+    - With `where:`, `each` names again what is written elsewhere. Write `the name of {b}` here, or a value that a `where:` finds it by. [line 18]
     - What a `where:` finds something by is a plain fact. A denial, a comparison, `some` and `only` belong in a transformation. [line 22]
     - A grammar runs both ways, so a condition is a plain fact that parsing can state, of things and values named before or on the line above. A denial, a comparison, `some`, `only` and new names belong in a transformation. [line 23]
   
@@ -200,4 +200,60 @@ A value, and not another thing.
     - `each` names one thing. Name others in the part it writes. [line 8]
   
   Not sound: 1 problem to fix.
+  [1]
+
+A part beside a name that is written again, and a thing that is found by a value.
+
+  $ transform check shed.grammar
+  shed (a grammar of shed): 6 parts
+  
+  Sound.
+  $ transform print tools.model shed | tee tools.shed
+  rack left: saw "1", drill "2"
+    sorts: by hand saw, driven broken drill
+    lent: "1"
+  ;
+  rack right: saw "1"
+    sorts: driven broken saw
+    lent:
+  ;
+  $ transform parse tools.shed shed > tools-back.model
+  $ transform same tools.model tools-back.model
+  The same, but for what things are called here.
+  $ transform parse wrong.shed shed
+  wrong.shed as shed
+  
+  Problems (1)
+    - The text does not say that {t} has the tag "3". [line 3]
+  
+  Not a valid model of shed.
+  [1]
+  $ transform print one-tag.model shed
+  one tag as shed
+  
+  Cannot be printed (1)
+    - The text does not say this model to one who parses it with the same grammar. {t} could be any of 2 here: "left / drill" and "left / saw". [line 3] The text is:
+  
+  rack left: saw "1", drill "1"
+    sorts: by hand saw, driven broken drill
+    lent: "1"
+  ;
+  rack right: saw "1"
+    sorts: driven broken saw
+    lent:
+  ;
+  
+  [1]
+
+What cannot stand there, or is needed before it is known.
+
+  $ transform check beside.grammar
+  beside (a grammar of shed): 6 parts
+  
+  Problems (3)
+    - What this line says, `{tool} is broken`, is needed to find what it names. A `where:` is a fact that can be known before. [line 16]
+    - "the sort of {t: tool}" stands beside a name that is written again, so it writes no name itself, and has no `each` and no `where:`. [line 19]
+    - "the rest of {t: tool}" stands beside a name that is written again, so it writes no name itself, and has no `each` and no `where:`. [line 27]
+  
+  Not sound: 3 problems to fix.
   [1]

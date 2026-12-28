@@ -24,7 +24,7 @@ Read next: [proposal.md](proposal.md) (design, worked example, rulings, order) a
 Work is on branch `first-case`; cloud sessions work on a `claude/...` branch
 starting from it. There is no `main` branch yet.
 
-| Step (§9, §10.10 from 8, §11.9 from 11, §12.9 from 13, and §13.9 from 14) | State |
+| Step (§9, §10.10 from 8, §11.9 from 11, §12.9 from 13, §13.9 from 14, and §14.8 from 16) | State |
 |---|---|
 | 1. `.domain` with constraints (E1–E5); a `.model` checked against a metamodel | Built, tested |
 | 2. The two metamodels of §5; a `.domain` read as a model of `domain-model` | Built, tested |
@@ -41,6 +41,7 @@ starting from it. There is no `main` branch yet.
 | 13. The order of slots (E18), `graph-schema`, domain model → graph schema, `janusgraph.grammar` | Built, tested |
 | 14. `client`, and SQL schema → client | Built, tested |
 | 15. Names in double quotes (E19), a value beside a name written again (E20), `typescript.grammar` | Built, tested |
+| 16. A part beside a name written again (E21), a thing found by a value (E22), names in snake_case | Built, tested |
 
 The CLI (`bin/main.ml`) has six commands:
 
@@ -184,10 +185,10 @@ graphs) and §13.9 (TypeScript) are done.**
 **Next is a client in a second language, OCaml**, proposal §14, ruled 2026-12-28 (Q37 to Q41):
 
 - Step 16: a part beside a name written again (E21) and a thing found by a value (E22), with
-  their checks, and `names are in snake_case` in `client-from-sql.transform`.
-- Step 17: `ocaml.grammar`, for the package `caqti` 3.
+  their checks, and `names are in snake_case` in `client-from-sql.transform`. Built.
+- Step 17, next: `ocaml.grammar`, for the package `caqti` 3.
 
-It was tried on a copy of the tool, but for the two checks on E21, and the text compiled and
+It was tried on a copy of the tool, and the text compiled and
 ran against PostgreSQL 16. Left open so far:
 
 - Types for a program without a database, from the data model (Q31).

@@ -311,9 +311,12 @@ with `when:`. Parsing does not state it, and finds by it the thing that a name m
         when: {c} is in the primary key
 
 - An `each` with a `where:` names again things that are written elsewhere. It writes `the
-  name of {c}`, and no part. Beside it can be a value that a `when:` finds:
-  `the name of {c} ": " {t: text} in double quotes`, with `when: {c} says {t}`. There must
-  be one such value.
+  name of {c}`, or a value that a `where:` finds the thing by: `{t: text} in double quotes`,
+  with `where: {c} is kept in the column {t}`.
+- Beside that can be a value that a `when:` finds: `the name of {c} ": " {t: text} in double
+  quotes`, with `when: {c} says {t}`. There must be one such value.
+- There can also be a part for the same thing: `the sort of {c} " " the name of {c}`. Such
+  a part, and those that it writes, write no name and have no `each` and no `where:`.
 - With no `when:`, such a list says nothing. Parsing finds its names, and does not ask that
   all of them are there.
 - It can name something that the line does not write: `where: {u} is on {t: table}`. If a

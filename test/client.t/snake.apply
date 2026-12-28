@@ -1,0 +1,10 @@
+# Names as OCaml and Python write them.
+
+apply: client from sql
+to: shop
+
+choices:
+  names are in snake_case
+  class is called "course"
+  class / open is called "isOpen"
+  class / unique key 1 is looked up as "by code"

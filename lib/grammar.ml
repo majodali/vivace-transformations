@@ -98,7 +98,9 @@ let mentions v (w : Condition.t) =
     finding another. *)
 let matters (l : line) v =
   List.mem_assoc v l.binds
-  || List.mem (Name_of v) l.items
+  || List.exists
+       (function Name_of x | Part (_, x) -> x = v | _ -> false)
+       l.items
   || List.exists (mentions v) l.whens
 
 let reserved (g : t) name = List.mem (as_read g name) g.reserved
@@ -681,20 +683,25 @@ let read ~(of_ : Metamodel.t) text : (checked, int * string) result =
                           problem n.line
                             "How `each` is laid out goes before its colon: \
                              `each {f: field}, on a line of its own: ...`.";
-                        if l.wheres <> [] then
-                          if
-                            (not (List.mem (Name_of var) l.items))
-                            || List.exists
-                                 (function
-                                   | Part (_, v) -> v = var | _ -> false)
-                                 l.items
-                          then
-                            problem n.line
-                              (sprintf
-                                 "With `where:`, `each` names again what is \
-                                  written elsewhere. Write `the name of {%s}` \
-                                  here, and not a part."
-                                 var);
+                        let known_by (w : Condition.t) =
+                          mentions var w
+                          && List.exists
+                               (function
+                                 | Value v | Quoted v -> mentions v w
+                                 | _ -> false)
+                               l.items
+                        in
+                        if
+                          l.wheres <> []
+                          && (not (List.mem (Name_of var) l.items))
+                          && not (List.exists known_by l.wheres)
+                        then
+                          problem n.line
+                            (sprintf
+                               "With `where:`, `each` names again what is \
+                                written elsewhere. Write `the name of {%s}` \
+                                here, or a value that a `where:` finds it by."
+                               var);
                         Each { var; kind; layout; line = l })
                       (line (scope @ [ (var, kind) ]) n.line rest n.children))
             | _ -> bad ())
@@ -981,18 +988,77 @@ let read ~(of_ : Metamodel.t) text : (checked, int * string) result =
                    f.written))
           of_.forms;
         (* A name is found by facts that are themselves settled before it. *)
+        (* What stands beside a name that is written again: the parts for the
+           same thing, and those that they write. *)
+        let beside = Hashtbl.create 8 in
+        let rec add i =
+          if Hashtbl.mem beside i then []
+          else (
+            Hashtbl.add beside i ();
+            i :: List.concat_map add (mentions (nth i)))
+        in
+        let besides (l : line) var =
+          Hashtbl.reset beside;
+          List.concat_map
+            (function Part (i, v) when v = var -> add i | _ -> [])
+            l.items
+        in
+        let again =
+          List.concat_map
+            (fun p ->
+              List.filter_map
+                (function
+                  | Each { var; line; _ } when line.wheres <> [] ->
+                      Some (line, besides line var)
+                  | _ -> None)
+                p.body)
+            parts
+        in
+        List.concat_map snd again |> List.sort_uniq compare
+        |> List.iter (fun i ->
+            let p = nth i in
+            let plain (l : line) =
+              l.wheres = []
+              && not
+                   (List.exists
+                      (function Name_of _ -> true | _ -> false)
+                      l.items)
+            in
+            if
+              List.exists (function Each _ -> true | _ -> false) p.body
+              || not (List.for_all plain (lines_of p))
+            then
+              problem p.at
+                (sprintf
+                   "%s stands beside a name that is written again, so it \
+                    writes no name itself, and has no `each` and no `where:`."
+                   (quoted p.heading)));
         let forms ws =
           List.filter_map
             (fun (w : Condition.t) ->
               match w.body with Fact (i, _) -> Some i | _ -> None)
             ws
         in
+        (* What a line says, with what is said beside its name. *)
+        let says (l : line) =
+          forms l.whens
+          @
+          match List.find_opt (fun (x, _) -> x == l) again with
+          | Some (_, is) ->
+              List.concat_map
+                (fun i ->
+                  List.concat_map
+                    (fun (l : line) -> forms l.whens)
+                    (lines_of (nth i)))
+                is
+          | None -> []
+        in
         let rests =
           List.concat_map
             (fun (l : line) ->
               List.concat_map
                 (fun i -> List.map (fun j -> (i, j, ())) (forms l.wheres))
-                (forms l.whens))
+                (says l))
             (List.concat_map lines_of parts)
         in
         List.iter
@@ -1003,7 +1069,7 @@ let read ~(of_ : Metamodel.t) text : (checked, int * string) result =
                   List.exists
                     (fun j -> j = i || reaches [] rests j i)
                     (forms l.wheres))
-                (forms l.whens)
+                (says l)
             with
             | Some i ->
                 problem l.at

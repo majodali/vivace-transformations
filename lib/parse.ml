@@ -185,7 +185,13 @@ let read (g : Grammar.t) text : (state, int * string) result =
         given v (Word w) ({ st with pos }, env)
     | Part (i, v) ->
         let p = List.nth g.parts i in
-        let* st = part p [ (fst (Option.get p.slot), List.assoc v env) ] st in
+        (* Beside a name that facts find, it speaks of what they find. *)
+        let x =
+          match List.assoc_opt v env with
+          | Some ((Thing _ | Sought _) as x) -> x
+          | _ -> Sought (List.length st.searches, v)
+        in
+        let* st = part p [ (fst (Option.get p.slot), x) ] st in
         Some (st, env)
     | Name_of v -> (
         match List.assoc_opt v env with
@@ -236,7 +242,7 @@ let read (g : Grammar.t) text : (state, int * string) result =
     in
     let value v =
       match List.assoc_opt v env with
-      | Some ((Thing _ | Word _) as x) -> x
+      | Some ((Thing _ | Word _ | Sought _) as x) -> x
       | Some x when l.wheres = [] -> x
       | _ -> Sought (id, v)
     in
@@ -477,6 +483,15 @@ let model (g : Grammar.t) ~name text :
             | (_, (_, _, at)) :: _ -> at
             | [] -> s.start
           in
+          (* What is the same in every way that the facts have held so far. *)
+          let common = function
+            | [] -> []
+            | e :: rest ->
+                List.filter
+                  (fun (v, x) ->
+                    List.for_all (fun e -> List.assoc_opt v e = Some x) rest)
+                  e
+          in
           let rec go envs = function
             | [] -> envs
             | (w : Condition.t) :: rest -> (
@@ -487,9 +502,7 @@ let model (g : Grammar.t) ~name text :
                     in
                     problem at
                       (sprintf "The text does not say that %s."
-                         (Condition.render
-                            (names @ match envs with e :: _ -> e | [] -> [])
-                            w.text));
+                         (Condition.render (names @ common envs) w.text));
                     []
                 | envs -> go envs rest)
           in
