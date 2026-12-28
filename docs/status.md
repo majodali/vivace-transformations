@@ -171,9 +171,14 @@ Opinion on guarantees, which Q1 asks the project to form: stated in
 
 ## Next steps
 
-**The build orders of proposal §9, §10.10 (JSON Schema) and §11.9 (SQL) are done.** What
-comes next is for the maintainer to choose, and is proposed in proposal.md before it is
-built. By the order below it is property graphs.
+**The build orders of proposal §9, §10.10 (JSON Schema) and §11.9 (SQL) are done.**
+
+**Next is property graphs**, proposal §12, ruled 2026-12-28 (Q26 to Q30). It is one step:
+
+- Step 13: the order of slots in `domain-model` and `describe` (E18); then
+  `graph-schema.domain`, `graph-from-facts.transform` and `janusgraph.grammar`, as drafted
+  in §12.4 to §12.6. They were tried, with the order written in by a script, and JanusGraph
+  1.1 took what they gave.
 
 **The direction** (the maintainer, 2026-12-23): several schema metamodels, not only SQL;
 later, types and database clients in various languages; and one grammar model for both

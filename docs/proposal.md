@@ -1,6 +1,6 @@
 # Transformation metamodel: proposal
 
-> **Status: proposed 2026-12-20; ruled the same day (§8). Steps 1 to 4 of §9 are built ([reference](reference.md)). §7 is built. §10 is ruled and built. §11, SQL, is ruled and built.** The example in §5 was
+> **Status: proposed 2026-12-20; ruled the same day (§8). Steps 1 to 4 of §9 are built ([reference](reference.md)). §7 is built. §10 is ruled and built. §11, SQL, is ruled and built. §12, property graphs, is ruled and not built.** The example in §5 was
 > worked by hand. §8 records the rulings.
 
 ## 1. Purpose and scope
@@ -743,7 +743,7 @@ Ruled 2026-12-23, on §7. Each was accepted as proposed:
    printed from.
    *Built 2026-12-24.*
 
-Then, each to be proposed in its turn: JSON Schema (§10), SQL (§11), property graphs, and types and
+Then, each to be proposed in its turn: JSON Schema (§10), SQL (§11), property graphs (§12), and types and
 clients in one language.
 
 ## 10. JSON Schema
@@ -1764,3 +1764,464 @@ Ruled by the maintainer 2026-12-26. Each was accepted as proposed:
     catalogue then said of columns and keys was what the models say. Each text parsed back,
     also in mixed capitals, with other spaces and with comments. A `where:` cannot rest on
     what its own line says, or on what is found by way of it: the grammar is refused.
+
+## 12. Property graphs
+
+> **Status: proposed 2026-12-28, ruled 2026-12-28 (§12.8), and not built.** The text of §12.2 was
+> written first, by hand. The metamodel, the transformation and the grammar below were all
+> tried on the tool as it stands. They need one thing new, the order of slots (§12.3),
+> which was written into the input by a script.
+
+### 12.1 The way to the text
+
+    domain model  ->  graph schema model  ->  text
+           choices              janusgraph.grammar
+
+**It begins at the domain model, not at the data model.** `{copy} is lent to {member}` is
+an edge as it stands. The data model has made a record of it, with a pointer each way, and
+a graph would have to undo that.
+
+| From | For | Against |
+|---|---|---|
+| **The domain model** (proposed) | Each fact is an edge or a property. The limits of a fact become the limits of its edge. It is a second, quite different use of one source | It makes its own choices of names, beside those of the data model |
+| The data model | One set of names for all targets | A rule has to guess which records are edges: those of two pointers. Whether a hold is a thing or a relation was already lost |
+
+**The text is that of JanusGraph.** Gremlin has queries, and no way to write a schema: one
+was proposed to the makers of TinkerPop in April 2026, and is not there yet. JanusGraph is
+a Gremlin database with a schema that it holds data to, written as calls in Groovy. The
+other candidate was Neo4j, which is not a Gremlin database. Its graph types were a preview
+in 2026, and not in its free edition.
+
+### 12.2 The text to reach
+
+```groovy
+mgmt = graph.openManagement()
+
+mgmt.makePropertyKey('name').dataType(String.class).cardinality(Cardinality.SINGLE).make()
+mgmt.makePropertyKey('onTheShelf').dataType(Boolean.class).cardinality(Cardinality.SINGLE).make()
+
+mgmt.makeVertexLabel('member').make()
+  mgmt.addProperties(mgmt.getVertexLabel('member'), mgmt.getPropertyKey('name'))
+  mgmt.buildIndex('member by name', Vertex.class).addKey(mgmt.getPropertyKey('name')).indexOnly(mgmt.getVertexLabel('member')).unique().buildCompositeIndex()
+mgmt.makeVertexLabel('title').make()
+  mgmt.addProperties(mgmt.getVertexLabel('title'), mgmt.getPropertyKey('name'))
+  mgmt.buildIndex('title by name', Vertex.class).addKey(mgmt.getPropertyKey('name')).indexOnly(mgmt.getVertexLabel('title')).unique().buildCompositeIndex()
+mgmt.makeVertexLabel('copy').make()
+  mgmt.addProperties(mgmt.getVertexLabel('copy'), mgmt.getPropertyKey('name'))
+  mgmt.addProperties(mgmt.getVertexLabel('copy'), mgmt.getPropertyKey('onTheShelf'))
+  mgmt.buildIndex('copy by name', Vertex.class).addKey(mgmt.getPropertyKey('name')).indexOnly(mgmt.getVertexLabel('copy')).unique().buildCompositeIndex()
+
+mgmt.makeEdgeLabel('copyOf').multiplicity(Multiplicity.MANY2ONE).make()
+  mgmt.addConnection(mgmt.getEdgeLabel('copyOf'), mgmt.getVertexLabel('copy'), mgmt.getVertexLabel('title'))
+mgmt.makeEdgeLabel('lentTo').multiplicity(Multiplicity.MANY2ONE).make()
+  mgmt.addConnection(mgmt.getEdgeLabel('lentTo'), mgmt.getVertexLabel('copy'), mgmt.getVertexLabel('member'))
+mgmt.makeEdgeLabel('waitsFor').multiplicity(Multiplicity.SIMPLE).make()
+  mgmt.addConnection(mgmt.getEdgeLabel('waitsFor'), mgmt.getVertexLabel('member'), mgmt.getVertexLabel('title'))
+mgmt.makeEdgeLabel('setAsideFor').multiplicity(Multiplicity.MANY2ONE).make()
+  mgmt.addConnection(mgmt.getEdgeLabel('setAsideFor'), mgmt.getVertexLabel('copy'), mgmt.getVertexLabel('member'))
+mgmt.makeEdgeLabel('remindedOf').multiplicity(Multiplicity.SIMPLE).make()
+  mgmt.addConnection(mgmt.getEdgeLabel('remindedOf'), mgmt.getVertexLabel('member'), mgmt.getVertexLabel('copy'))
+
+mgmt.commit()
+```
+
+JanusGraph 1.1 runs it, in memory. Set to hold data to its schema (`schema.default` is
+`none`, `schema.constraints` is `true`), it takes a small library. It refuses a second loan
+of a copy, a hold made twice, two members of one name, a title lent to a member, a member
+that is on the shelf, and a kind that it does not know.
+
+### 12.3 Which way an edge goes
+
+An edge has a direction. A fact has the order of its sentence, and in the library that is
+always the right one: a copy is lent **to** a member, a member waits **for** a title. But
+`domain-model` does not say the order of slots, so no rule can see it. `transform describe`
+already counts it as left out.
+
+E18 adds one fact to `domain-model`, which `describe` then states:
+
+    {a: slot} comes before {b: slot}
+      about: Both are in one sentence, and it has them in this order.
+      no circles
+
+The limits say how many edges there can be:
+
+| The sentence's limits | The edge is | A vertex has |
+|---|---|---|
+| `at most one` on the second thing | `MANY2ONE` | One going out: a copy is lent to one member |
+| `at most one` on the first | `ONE2MANY` | One coming in |
+| Both | `ONE2ONE` | One each way |
+| Neither | `SIMPLE` | One to each other vertex |
+
+### 12.4 The metamodel
+
+    domain: graph-schema
+    about: the labels and property keys of one JanusGraph database, and what may join what
+
+    kinds: vertex label, edge label, property key
+    nameless kinds: connection
+
+    values:
+      sort: String, Boolean, Double, Date
+      multiplicity: MULTI, SIMPLE, MANY2ONE, ONE2MANY, ONE2ONE
+
+    facts:
+      {property key} holds {sort}
+        about: Its values are of this type, wherever it is used.
+        exactly one {sort}
+
+      {property key} is a set
+        about: A vertex can have several values of it.
+
+      {vertex label} has {property key}
+        about: Vertices of the label can have the property.
+
+      {vertex label} is told apart by {property key}
+        about: No two vertices of the label have the same value.
+
+      {edge label} is {multiplicity}
+        about: How many edges of the label a vertex can have, going out and coming in.
+        exactly one {multiplicity}
+
+      {edge label} has {property key}
+        about: Edges of the label can have the property.
+
+      {connection} is of {edge label}
+        about: Edges of the label can go this way.
+        exactly one {edge label}
+
+      {connection} leaves {vertex label}
+        about: That is where such an edge begins.
+        exactly one {vertex label}
+
+      {connection} reaches {vertex label}
+        about: That is where such an edge ends.
+        exactly one {vertex label}
+
+    must hold:
+      vertex labels differ
+        for each: {a: vertex label}, {b: vertex label}
+        when: {a} is not {b}
+        then: the name of {a} is not the name of {b}
+
+      edge labels differ
+        for each: {a: edge label}, {b: edge label}
+        when: {a} is not {b}
+        then: the name of {a} is not the name of {b}
+
+      property keys differ
+        for each: {a: property key}, {b: property key}
+        when: {a} is not {b}
+        then: the name of {a} is not the name of {b}
+
+      no edge label has the name of a property key
+        for each: {e: edge label}, {k: property key}
+        then: the name of {e} is not the name of {k}
+
+      what tells vertices apart is a property of theirs, with one value
+        for each: {v: vertex label}, {k: property key}
+        when: {v} is told apart by {k}
+        then: {v} has {k}
+        then: it is not so that {k} is a set
+
+      only vertices have sets
+        for each: {e: edge label}, {k: property key}
+        when: {e} has {k}
+        then: it is not so that {k} is a set
+
+      every edge label joins something
+        for each: {e: edge label}
+        then: some {connection} is of {e}
+
+      every property key is used
+        for each: {k: property key}
+        either: some {vertex label} has {k}
+        or: some {edge label} has {k}
+
+A connection is a thing of its own. An edge label can join several pairs of labels, though
+this transformation gives each one pair.
+
+### 12.5 The transformation
+
+    transformation: graph from facts
+    about: a vertex label for each kind, and for each fact an edge label or a property
+    from: domain-model
+    to: graph-schema
+
+    choices:
+      {f: fact form} is given the name {text}
+        about: What the edge or the property is called.
+        exactly one {text}
+      {s: slot} is called {text}
+        about: The property that an edge has for its value, if not by the name of the slot.
+        at most one {text}
+
+    defines:
+      {f: fact form} joins {a: slot} to {b: slot}
+        about: It is an edge from the one to the other, in the order of the sentence.
+        when: {a} is in {f}
+        when: {b} is in {f}
+        when: {a} comes before {b}
+        when: {a} takes some {kind}
+        when: {b} takes some {kind}
+      {f: fact form} is an edge
+        about: It speaks of two things.
+        when: {f} joins {a: slot} to {b: slot}
+      {f: fact form} has a value
+        about: It says a number, a date, a text or a word from a list.
+        when: {s: slot} is in {f}
+        when: {s} holds some {value kind}
+
+    requires:
+      a fact speaks of a thing
+        for each: {f: fact form}
+        then: some {s: slot} is in {f}
+        then: {s} takes some {kind}
+
+      two things of a fact have an order
+        about: Without it no edge would be made.
+        for each: {f: fact form}, {a: slot}, {b: slot}
+        when: {a} is in {f}
+        when: {b} is in {f}
+        when: {a} is not {b}
+        when: {a} takes some {kind}
+        when: {b} takes some {kind}
+        either: {a} comes before {b}
+        or: {b} comes before {a}
+
+      a fact speaks of no more than two things
+        for each: {f: fact form}, {a: slot}, {b: slot}, {c: slot}
+        when: {f} joins {a} to {b}
+        when: {f} joins {b} to {c}
+        then: {a} is {c}
+
+      a fact has no more than one value
+        for each: {f: fact form}, {a: slot}, {b: slot}
+        when: {a} is in {f}
+        when: {b} is in {f}
+        when: {a} holds some {value kind}
+        when: {b} holds some {value kind}
+        then: {a} is {b}
+
+      beside a value, a thing is not limited
+        about: The graph could not keep the limit.
+        for each: {f: fact form}, {s: slot}, {v: slot}
+        when: {v} is in {f}
+        when: {v} holds some {value kind}
+        when: {s} is in {f}
+        when: {s} takes some {kind}
+        then: it is not so that {s} is single
+
+    rules:
+      the vertex of {k: kind}: a vertex label
+        named: the name of {k} in camelCase
+        so that:
+          it has the name key
+          it is told apart by the name key
+          it has the flag of {f}
+            when: {s: slot} takes {k}
+            when: {s} is in {f: fact form}
+            when: it is not so that {f} has a value
+            when: it is not so that {f} is an edge
+          it has the value of {v}
+            when: {s: slot} takes {k}
+            when: {s} is in {f: fact form}
+            when: it is not so that {f} is an edge
+            when: {v: slot} is in {f}
+            when: {v} holds some {value kind}
+
+      the name key: a property key
+        named: "name"
+        so that:
+          it holds String
+
+      the flag of {f: fact form}: a property key
+        when: it is not so that {f} has a value
+        when: it is not so that {f} is an edge
+        when: {f} is given the name {n: text}
+        named: {n} in camelCase
+        so that:
+          it holds Boolean
+
+      the value of {s: slot}: a property key
+        when: {s} is in {f: fact form}
+        when: {s} holds {v: value kind}
+        when: {f} is given the name {n: text}
+        named: {m} in camelCase
+          when: {s} is called {m: text}
+        named: the name of {s} in camelCase
+          when: {f} is an edge
+        named: {n} in camelCase
+        so that:
+          it holds Double
+            when: the name of {v} is "number"
+          it holds Date
+            when: the name of {v} is "date"
+          it holds String
+            when: the name of {v} is not "number"
+            when: the name of {v} is not "date"
+          it is a set
+            when: it is not so that {s} is single
+            when: it is not so that {f} is an edge
+
+      the edge of {f: fact form}: an edge label
+        when: {f} is an edge
+        when: {f} is given the name {n: text}
+        named: {n} in camelCase
+        so that:
+          it is ONE2ONE
+            when: {f} joins {a: slot} to {b: slot}
+            when: {a} is single
+            when: {b} is single
+          it is ONE2MANY
+            when: {f} joins {a: slot} to {b: slot}
+            when: {a} is single
+            when: it is not so that {b} is single
+          it is MANY2ONE
+            when: {f} joins {a: slot} to {b: slot}
+            when: it is not so that {a} is single
+            when: {b} is single
+          it is SIMPLE
+            when: {f} joins {a: slot} to {b: slot}
+            when: it is not so that {a} is single
+            when: it is not so that {b} is single
+            when: it is not so that {f} has a value
+          it is SIMPLE
+            when: {v: slot} is in {f}
+            when: {v} holds some {value kind}
+            when: {v} is single
+          it is MULTI
+            when: {v: slot} is in {f}
+            when: {v} holds some {value kind}
+            when: it is not so that {v} is single
+          it has the value of {v}
+            when: {v: slot} is in {f}
+            when: {v} holds some {value kind}
+
+      the way of {f: fact form}: a connection
+        when: {f} is an edge
+        so that:
+          it is of the edge of {f}
+          it leaves the vertex of {k}
+            when: {f} joins {a: slot} to {b: slot}
+            when: {a} takes {k: kind}
+          it reaches the vertex of {k}
+            when: {f} joins {a: slot} to {b: slot}
+            when: {b} takes {k: kind}
+
+Applied to the library, with a name chosen for each of its six facts, it gives 3 vertex
+labels, 5 edge labels and 2 property keys.
+
+A fact with one thing is a property that is true or false. A fact with a thing and a value
+is a property with that value. **A fact with two things and a value is an edge with a
+property**, which no earlier target could take. `{person} trains in {sports hall} since
+{date}` gives
+
+```groovy
+mgmt.makeEdgeLabel('trainsIn').multiplicity(Multiplicity.SIMPLE).make()
+  mgmt.addProperties(mgmt.getEdgeLabel('trainsIn'), mgmt.getPropertyKey('since'))
+  mgmt.addConnection(mgmt.getEdgeLabel('trainsIn'), mgmt.getVertexLabel('person'), mgmt.getVertexLabel('sportsHall'))
+```
+
+This was tried on a domain made to be hard: values of every sort, a set of values, a kind
+joined to itself, and every limit of the table above. JanusGraph took the schema, and
+refused a second teacher, a second keeper of a locker, a second locker for its keeper, and
+a property on the wrong edge.
+
+### 12.6 The grammar
+
+    grammar: janusgraph
+    of: graph-schema
+
+    words:
+      name: a letter, then letters, digits or "_"
+      but not: "label", "key", "vertex", "edge", "property", "element"
+
+    skip: spaces, line ends, "//" to the end of its line
+
+    text:
+      the schema:
+        "mgmt = graph.openManagement()"
+        a blank line
+        each {k: property key}, with a line end between: the property key {k}
+        a blank line
+        each {v: vertex label}, with a line end between: the vertex label {v}
+        a blank line
+        each {e: edge label}, with a line end between: the edge label {e}
+        a blank line
+        "mgmt.commit()"
+
+      the property key {k: property key}:
+        "mgmt.makePropertyKey('" the name of {k} "').dataType(" {s: sort} ".class)"
+          when: {k} holds {s}
+        either: ".cardinality(Cardinality.SET).make()"
+          when: {k} is a set
+        or: ".cardinality(Cardinality.SINGLE).make()"
+
+      the vertex label {v: vertex label}:
+        "mgmt.makeVertexLabel('" the name of {v} "').make()"
+        each {k: property key}, on a line of its own: "mgmt.addProperties(mgmt.getVertexLabel('" the name of {v} "'), mgmt.getPropertyKey('" the name of {k} "'))"
+          where: {k} holds {s: sort}
+          when: {v} has {k}
+        each {k: property key}, on a line of its own: "mgmt.buildIndex('" the name of {v} " by " the name of {k} "', Vertex.class).addKey(mgmt.getPropertyKey('" the name of {k} "')).indexOnly(mgmt.getVertexLabel('" the name of {v} "')).unique().buildCompositeIndex()"
+          where: {v} has {k}
+          when: {v} is told apart by {k}
+
+      the edge label {e: edge label}:
+        "mgmt.makeEdgeLabel('" the name of {e} "').multiplicity(Multiplicity." {m: multiplicity} ").make()"
+          when: {e} is {m}
+        each {k: property key}, on a line of its own: "mgmt.addProperties(mgmt.getEdgeLabel('" the name of {e} "'), mgmt.getPropertyKey('" the name of {k} "'))"
+          where: {k} holds {s: sort}
+          when: {e} has {k}
+        each {c: connection}, on a line of its own: the connection {c}
+          when: {c} is of {e}
+
+      the connection {c: connection}:
+        "mgmt.addConnection(mgmt.getEdgeLabel('" the name of {e: edge label} "'), mgmt.getVertexLabel('" the name of {a: vertex label} "'), mgmt.getVertexLabel('" the name of {b: vertex label} "'))"
+          when: {c} is of {e}
+          when: {c} leaves {a}
+          when: {c} reaches {b}
+
+It uses `where:`, `but not:` and the line ends of §11.6, and nothing more. It printed the
+library as the text by hand, and both schemas parsed back to their models. The six words
+are those that JanusGraph keeps for itself.
+
+`where: {k} holds {s: sort}` is true of every property key. It is there because an `each`
+without a `where:` writes a thing for the first time, and the keys are written above.
+
+### 12.7 Limits to know of
+
+- **`exactly one` becomes `at most one`.** JanusGraph cannot say that a vertex must have an
+  edge or a property. A member without a name is taken.
+- A fact of three things is refused. A graph would make a vertex of it.
+- `at most one` on a thing is refused in a fact that has a value too, as in `{person} is in
+  {hall} on {date}` with one hall for each date. A graph would lose it without a word.
+- A fact with no slots is refused. There is nothing in a graph to put it on.
+- With a value that is not limited, an edge is `MULTI`, and the same fact can be stored
+  twice.
+- Property keys have one name and one type for the whole database. Two facts that both
+  want `date` are refused until one is given another name.
+- The words of a kind of value, as `beginner, expert`, become `String`. `domain-model` does
+  not carry them.
+- On a storage backend that is not consistent at once, as Cassandra, JanusGraph needs
+  locks to be sure of unique names and of limits. The text does not ask for them.
+- A name in quotes is read with spaces around it: `' member '` is taken for `'member'`.
+
+### 12.8 Rulings
+
+Ruled by the maintainer 2026-12-28. Each was accepted as proposed:
+
+| # | Question | Ruling |
+|---|---|---|
+| Q26 | Is the first graph text that of JanusGraph? | Yes |
+| Q27 | Does it begin at the domain model? | Yes. A second transformation from the data model can come if one is wanted |
+| Q28 | Does `domain-model` say the order of slots (E18), and does an edge follow it? | Yes. The alternative is to choose a direction for each fact. An edge against the sentence needs the sentence turned round |
+| Q29 | Is a fact of three things refused for now? | Yes. A vertex for it can be added with a choice, as `is kept as record` is for the data model |
+| Q30 | Is what a graph cannot keep refused, but for `exactly one`? | Yes. Refusing `exactly one` too would shut out most domains |
+
+### 12.9 Building it
+
+13. E18, `graph-schema`, the transformation, and `janusgraph.grammar`. *Done when* the
+    library gives a graph schema model written by hand, that prints as the text of §12.2,
+    the text parses back to it, and JanusGraph takes it and the hard case.
+
+One step is enough, since only E18 is new.
