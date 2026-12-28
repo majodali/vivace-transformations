@@ -1,0 +1,21 @@
+grammar: circle
+of: shop
+words:
+  name: letters
+skip: spaces, line ends
+text:
+  the shop:
+    each {s: shelf}: "shelf " the name of {s}
+    each {b: book}: "book " the name of {b}
+    each {n: note}: the note {n}
+    each {b: book}: "dear " the name of {b}
+      where: {b} is on {s: shelf}
+      when: {b} is dear
+  the note {n: note}:
+    "note " the name of {b: book} " " the name of {s: shelf}
+      where: {b} is dear
+      when: {n} is about {b}
+      when: {b} is on {s}
+    maybe: "re " the name of {b: book}
+      where: {n} answers {b}
+      when: {n} answers {b}

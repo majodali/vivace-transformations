@@ -1,7 +1,7 @@
 # Status and next steps
 
-For a new session picking this project up. Last updated 2026-12-26, at the end of
-step 11, the first of SQL ([proposal.md §11.9](proposal.md#119-building-it)).
+For a new session picking this project up. Last updated 2026-12-28, at the end of
+step 12, the last of SQL ([proposal.md §11.9](proposal.md#119-building-it)).
 
 ## What the project is
 
@@ -14,7 +14,7 @@ problem, the fallback is to look at standardising a shared library.
 
 First cases, in order: **domain model → data model** (done), then
 **data model → GraphQL schema → text** (done, and back from text), then
-**data model → JSON Schema → JSON → text** (done; text is parsed back as far as the JSON model). Only one-way derivations for now.
+**data model → JSON Schema → JSON → text** (done; text is parsed back as far as the JSON model), and **data model → SQL schema → text** (done, both ways between the last two). Only one-way derivations for now.
 
 Read next: [proposal.md](proposal.md) (design, worked example, rulings, order) and
 [reference.md](reference.md) (the notation that is built).
@@ -37,7 +37,7 @@ starting from it. There is no `main` branch yet.
 | 9. JSON Schema and JSON metamodels, both transformations | Built, tested |
 | 10. Recursive grammars, strings, `json.grammar` (E11–E13) | Built, tested |
 | 11. `sql-schema`, and data model → SQL schema | Built, tested |
-| 12. `where:`, reserved words, line ends, any case (E14–E17), `sql.grammar` | **Next** |
+| 12. `where:`, reserved words, line ends, any case (E14–E17), `sql.grammar` | Built, tested |
 
 The CLI (`bin/main.ml`) has six commands:
 
@@ -78,8 +78,8 @@ opam install -y --switch=5.3.0 dune alcotest ocamlformat.0.30.0
 
 Tests are cram tests (`run.t` in `test/check.t`, `test/describe.t`,
 `test/transform.t`, `test/apply.t`, `test/graphql.t`, `test/grammar.t`,
-`test/parse.t`, `test/language.t`, `test/json.t`, `test/json-text.t`
-and `test/sql.t`). Each step ends
+`test/parse.t`, `test/language.t`, `test/json.t`, `test/json-text.t`,
+`test/sql.t`, `test/sql-text.t` and `test/where.t`). Each step ends
 with examples whose output is pinned, broken ones included. The describe test
 round-trips six domains (library, trip, website, both metamodels, and a test domain):
 describe, read the output back, check it.
@@ -102,12 +102,12 @@ describe, read the output back, check it.
 | `lib/style.ml` | Names in camelCase, PascalCase and snake_case |
 | `lib/grammar.ml` | The `.grammar` reader, and its checks that a text can say the whole model |
 | `lib/print.ml` | A model printed by a grammar |
-| `lib/parse.ml` | A text parsed by a grammar: ordered choice, names looked up at the end |
+| `lib/parse.ml` | A text parsed by a grammar: ordered choice, names looked up at the end, by `where:` in the order that the facts need |
 | `lib/same.ml` | Compares two models but for their labels |
 | `lib/describe.ml` | A metamodel as a model of `domain-model`; counts what it leaves out |
 | `lib/report.ml` | `check`, `describe`; finds a model's metamodel (beside the file first, then shipped) |
 | `metamodels/*.domain` | `domain-model`, `data-model`, `graphql-schema`, `json-schema`, `json` and `sql-schema`, embedded in the binary via `lib/dune` → `shipped.ml` |
-| `grammars/graphql.grammar`, `grammars/json.grammar` | The grammars, embedded in the same way |
+| `grammars/graphql.grammar`, `grammars/json.grammar`, `grammars/sql.grammar` | The grammars, embedded in the same way |
 | `examples/library/library.graphql` | The text of §7.5, written by hand: the acceptance test for steps 6 and 7 |
 | `examples/library/library.domain` | Vivace's library domain: the input of the first case |
 | `examples/library/records-from-facts.transform` | The first transformation, §5.3 |
@@ -117,6 +117,7 @@ describe, read the output back, check it.
 | `examples/library/library.schema.json` | The library's JSON Schema, written by hand: the acceptance test for step 10 |
 | `examples/library/json-schema-from-records.transform`, `library-json-schema.apply`, `library-json-schema.model` | Data model → JSON Schema, §10.4, with the expected output by hand |
 | `examples/library/json-from-json-schema.transform`, `library-json.apply`, `library-json.model` | JSON Schema → JSON, §10.5. The expected output is what Python's JSON reader makes of the text |
+| `examples/library/library.sql` | The text of §11.2, written by hand: the acceptance test for step 12 |
 | `examples/library/sql-from-records.transform`, `library-sql.apply`, `library-sql.model` | Data model → SQL schema, §11.5, with the expected output by hand from the SQL of §11.2 |
 | `examples/vivace/` | Two more Vivace domains, used by the round-trip test |
 
@@ -170,17 +171,13 @@ Opinion on guarantees, which Q1 asks the project to form: stated in
 
 ## Next steps
 
-**The build order of proposal §9 is done.** So is that of §10.10, JSON Schema.
-
-**SQL is under way**, proposal §11, ruled 2026-12-26 (Q20 to Q25). Step 11 is built.
-Next:
-
-- Step 12: `where:`, `but not:`, line ends and any case in grammars (E14 to E17), and
-  `sql.grammar`. This was not tried.
+**The build orders of proposal §9, §10.10 (JSON Schema) and §11.9 (SQL) are done.** What
+comes next is for the maintainer to choose, and is proposed in proposal.md before it is
+built. By the order below it is property graphs.
 
 **The direction** (the maintainer, 2026-12-23): several schema metamodels, not only SQL;
 later, types and database clients in various languages; and one grammar model for both
-parsing and serializing. Order from here: SQL, property graphs, types
+parsing and serializing. Order from here: property graphs, types
 and clients in one language, each proposed first.
 
 ## Working conventions

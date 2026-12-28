@@ -1,0 +1,30 @@
+grammar: shop
+of: shop
+words:
+  name: small letters
+  in any case
+  but not: "shelf", "note", "dear"
+skip: spaces, line ends, "--" to the end of its line
+text:
+  the shop:
+    each {s: shelf}, with a line end between: the shelf {s}
+    a blank line
+    each {n: note}, with a line end between: the note {n}
+  the shelf {s: shelf}:
+    "shelf " the name of {s}
+    each {b: book}, on a line of its own: the name of {b}
+      when: {b} is on {s}
+    maybe: on a line of its own: "dear: " the dear of {s}
+      where: {b: book} is on {s}
+      where: {b} is dear
+    ";"
+  the dear of {s: shelf}:
+    each {b: book}, with ", " between: the name of {b}
+      where: {b} is on {s}
+      when: {b} is dear
+  the note {n: note}:
+    "note " the name of {b: book} " on " the name of {s: shelf}
+      where: {b} is on {s}
+      when: {n} is about {b}
+    maybe: " re " the name of {b: book}
+      when: {n} answers {b}

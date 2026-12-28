@@ -1,0 +1,7 @@
+# The order keeps its name, and so does a column that is a reserved word.
+
+apply: sql from records
+to: shelves
+
+choices:
+  order / paid is kept in the column "check"

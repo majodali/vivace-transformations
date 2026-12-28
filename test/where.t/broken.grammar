@@ -1,0 +1,25 @@
+grammar: broken
+of: shop
+words:
+  name: letters
+  in any case
+  but not: "shelf", note
+skip: spaces, line ends
+text:
+  the shop:
+    each {s: shelf}: the shelf {s}
+    a blank line
+      when: {s} is on {s}
+    each {b: book}: on a line of its own: the name of {b}
+      when: {b} is dear
+    each {n: note}: "note"
+  the shelf {s: shelf}:
+    the name of {s}
+    each {b: book}: the book {b}
+      where: {b} is on {s}
+    each {b: book}: the name of {b}
+      where: {b} is on {t: shelf}
+      where: it is not so that {b} is dear
+      when: {b} is on {u: shelf}
+  the book {b: book}:
+    the name of {b}

@@ -1,0 +1,18 @@
+grammar: lossy
+of: shop
+words:
+  name: letters
+skip: spaces, line ends
+text:
+  the shop:
+    each {s: shelf}: "shelf " the name of {s}
+    each {b: book}: "book " the name of {b}
+      where: {b} is on {s: shelf}
+    each {n: note}: the note {n}
+  the note {n: note}:
+    "note " the name of {b: book} " " the name of {s: shelf}
+      when: {b} is dear
+      when: {n} is about {b}
+      when: {b} is on {s}
+    maybe: "re " the name of {b: book}
+      when: {n} answers {b}

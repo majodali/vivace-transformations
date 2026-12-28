@@ -150,10 +150,8 @@ A grammar that comes round to itself, of things with names.
   
   Sound.
   $ transform print house.model places | tee house.txt
-  
     House (Hall (), Kitchen (Larder ()));
     Garden by Kitchen ()
-  
   $ transform parse house.txt places > house-back.model
   $ transform same house.model house-back.model
   The same, but for what things are called here.

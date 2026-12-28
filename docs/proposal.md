@@ -1,6 +1,6 @@
 # Transformation metamodel: proposal
 
-> **Status: proposed 2026-12-20; ruled the same day (§8). Steps 1 to 4 of §9 are built ([reference](reference.md)). §7 is built. §10 is ruled and built. §11, SQL, is ruled, and its step 11 is built.** The example in §5 was
+> **Status: proposed 2026-12-20; ruled the same day (§8). Steps 1 to 4 of §9 are built ([reference](reference.md)). §7 is built. §10 is ruled and built. §11, SQL, is ruled and built.** The example in §5 was
 > worked by hand. §8 records the rulings.
 
 ## 1. Purpose and scope
@@ -1291,11 +1291,11 @@ Ruled by the maintainer 2026-12-24. Each was accepted as proposed:
 
 ## 11. SQL
 
-> **Status: proposed 2026-12-25, ruled 2026-12-26 (§11.8). Step 11 of
-> §11.9 is built.** The text of §11.2 was
+> **Status: proposed 2026-12-25, ruled 2026-12-26 (§11.8). Both steps of
+> §11.9 are built.** The text of §11.2 was
 > written first, by hand. The metamodel and the transformation below were tried on the tool
 > as it stands, and need nothing new from it. A script that writes what the grammar of
-> §11.6 would write gave the text by hand. The grammar itself has not been tried.
+> §11.6 would write gave the text by hand. The grammar was tried only when it was built.
 
 ### 11.1 The way to the text
 
@@ -1680,7 +1680,7 @@ first. With one of the pointers allowed to be missing, as the best shelf is, it 
         each {u: unique key}, on a line of its own: the unique key {u} ","
           when: {u} is on {t}
         on a line of its own: "primary key (" the primary key of {t} ")"
-        ");"
+        ")" ";"
 
       the column {c: column}:
         the name of {c} " " {s: sort}
@@ -1714,7 +1714,7 @@ above it. Tables would have to be put in order, and two that point to each other
 
 | # | Addition | Why |
 |---|---|---|
-| E14 | **`where:`**, a fact that is said elsewhere in the text. Printing asks that it holds, as with `when:`. Parsing uses it to find the thing meant, and does not state it. An `each` with a `where:` line names again things that are written elsewhere | A column is written in its table, then named in keys. Its name alone does not find it: three tables of the library have a column `name`, and three a column `member` |
+| E14 | **`where:`**, a fact that is said elsewhere in the text. Printing asks that it holds, as with `when:`. Parsing uses it to find the thing meant, and does not state it. An `each` with a `where:` line names again things that are written elsewhere. It can speak of something that the line does not name, as the table of a unique key | A column is written in its table, then named in keys. Its name alone does not find it: three tables of the library have a column `name`, and three a column `member` |
 | E15 | **`but not:`** under `words:`, words that no name can be | `order` as a column is an error in SQL. Parsing needs it as well, to tell `primary key` from a column |
 | E16 | **Line ends**: `on a line of its own:` before any line, the line `a blank line`, and `, with a line end between`. Two that meet make one, and none begins or ends the text | The primary key follows the columns on a line, and foreign keys follow the tables |
 | E17 | **`small letters`**, and **`in any case`**: `CREATE TABLE Copy` is read as `create table copy`. Printing writes small letters | SQL does not tell the two apart, and much of it is written in capitals |
@@ -1731,6 +1731,8 @@ The whole of `but not:` is the 101 words that PostgreSQL 16 lists as reserved.
 - There are no indexes, defaults, checks or `on delete`. PostgreSQL makes an index for a
   primary key and a unique key, and none for a foreign key.
 - The order of the columns in a key is that of the table. It matters for speed only.
+- PostgreSQL cuts a name to 63 letters. A longer one is printed whole, and two that begin
+  alike could then clash.
 - `number` becomes `numeric`, which keeps every figure and is slower than whole numbers.
   The data model does not say which numbers are whole.
 - A record given a number has a column `id`. If it has a field `id` too, the result is
@@ -1758,3 +1760,7 @@ Ruled by the maintainer 2026-12-26. Each was accepted as proposed:
 12. E14 to E17, and `sql.grammar`. *Done when* that model prints as the text of §11.2,
     PostgreSQL loads it and the hard case, and both texts parse back to their models, in
     capitals and in other layouts too.
+    *Built 2026-12-28.* 400 random schemas were printed and loaded by PostgreSQL 16, and what its
+    catalogue then said of columns and keys was what the models say. Each text parsed back,
+    also in mixed capitals, with other spaces and with comments. A `where:` cannot rest on
+    what its own line says, or on what is found by way of it: the grammar is refused.

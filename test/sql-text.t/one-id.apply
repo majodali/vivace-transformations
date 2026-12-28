@@ -1,0 +1,8 @@
+# So the field is given another name.
+
+apply: sql from records
+to: sorts
+
+choices:
+  size is known by a number
+  size / id is kept in the column "size id"

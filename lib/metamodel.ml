@@ -73,3 +73,9 @@ let how_written m k =
   match words_of m k with
   | Some ws -> Printf.sprintf "It is one of: %s." (String.concat ", " ws)
   | None -> Value.written k
+
+(** The plural of a kind of thing. *)
+let plural (m : t) k =
+  match List.find_opt (fun (x : kind) -> x.singular = k) m.kinds with
+  | Some x -> x.plural
+  | None -> k ^ "s"

@@ -13,7 +13,7 @@ as `NAME.grammar` and names one.
 | `transform check FILE` | Says what is wrong with a metamodel, a model, a transformation or a grammar |
 | `transform describe NAME.domain` | Writes a metamodel as a model of `domain-model` |
 | `transform apply NAME.apply` | Applies a transformation, and writes the model it makes |
-| `transform print NAME.model GRAMMAR` | Writes a model as text, by `GRAMMAR.grammar` beside it or one that the tool carries (`graphql` and `json`) |
+| `transform print NAME.model GRAMMAR` | Writes a model as text, by `GRAMMAR.grammar` beside it or one that the tool carries (`graphql`, `json` and `sql`) |
 | `transform parse FILE GRAMMAR` | Reads a text as a model, by the same grammar |
 | `transform same A.model B.model` | Says whether two models are the same but for the labels of their things |
 
@@ -245,16 +245,17 @@ with the things of the input in its slots, as `the part for copy of {copy} is le
 ## A grammar
 
 A grammar says how the models of one metamodel are written as text. It is
-read both ways, to print and to parse. The two that the tool carries are
-[`graphql.grammar`](../grammars/graphql.grammar) and
-[`json.grammar`](../grammars/json.grammar), which serves every JSON file.
+read both ways, to print and to parse. The three that the tool carries are
+[`graphql.grammar`](../grammars/graphql.grammar),
+[`json.grammar`](../grammars/json.grammar), which serves every JSON file, and
+[`sql.grammar`](../grammars/sql.grammar).
 
 | Line | Meaning |
 |---|---|
 | `grammar: NAME` | Its name. Required |
 | `of: NAME` | Its metamodel. Required |
 | `about: ...` | What it covers |
-| `words:` | Required. `name:` says what a name can be: `a letter or "_", then letters, digits or "_"`. There are letters (of ASCII), digits, and characters in double quotes. Without `then`, a name is one or more of what is listed |
+| `words:` | Required. `name:` says what a name can be: `a letter or "_", then letters, digits or "_"`. There are letters (of ASCII), `small letters`, digits, and characters in double quotes. Without `then`, a name is one or more of what is listed. `in any case`, on a line of its own, reads capitals as small letters, in names and in the grammar's words. `but not:` lists words that no name can be, in double quotes, after it or on lines beneath |
 | `skip:` | What parsing passes over between words. Required: `spaces` (tabs too) and `line ends`. There are also `commas`, `"#" to the end of its line` |
 | `text:` | The parts. The first writes the whole model. Required |
 
@@ -277,11 +278,12 @@ A part writes one thing, named at the end of its first line. Its lines are:
 | Pieces to write | Always. If it has `when:` lines, they must hold |
 | `either:`, `or:` | The first whose `when:` lines hold. One must |
 | `maybe:` | If its `when:` lines hold |
+| `a blank line` | A blank line, if there is something before and after it |
 | `each {f: field}: ...` | Once for each such thing for which its `when:` lines hold, in the order the model lists them |
 
 After `each {f: field}`, and before the colon, there can be `, on a line of its own` (each
-further in by two spaces, and what follows on a new line), `, with a blank line between`,
-`, with ", " between`, or `, on a line of its own, with "," between`.
+further in by two spaces, and what follows on a new line), `, with a line end between`,
+`, with a blank line between`, `, with ", " between`, or `, on a line of its own, with "," between`.
 
 The pieces of a line are texts in double quotes, `the name of {t}`, values as `{s}`, a text
 as JSON writes one, with its escapes, `{t} in double quotes`, and other parts, as `the
@@ -290,6 +292,25 @@ its kind, `{t: object type}`, is first given there, and a `when:` beneath finds 
 
 A `when:` is a plain fact of the metamodel, for parsing to state: no denial, comparison,
 `some` or `only`.
+
+Any other line can begin with `on a line of its own:`, and is then laid out as such a
+thing: `maybe: on a line of its own: "x"`. Line ends that meet make one, and a text does
+not begin or end with one.
+
+**`where:` is a fact that is said elsewhere in the text.** Printing asks that it holds, as
+with `when:`. Parsing does not state it, and finds by it the thing that a name means:
+
+    the primary key of {t: table}:
+      each {c: column}, with ", " between: the name of {c}
+        where: {c} is in {t}
+        when: {c} is in the primary key
+
+- An `each` with a `where:` names again things that are written elsewhere. It writes `the
+  name of {c}`, and no part.
+- It can name something that the line does not write: `where: {u} is on {t: table}`. If a
+  `when:` speaks of that, there must be one such thing.
+- What a name means is found once the facts that it is found by are settled. A grammar in
+  which those rest on each other is not sound.
 
 **A part may come round to itself**, as a value in JSON has values in it. Each turn then
 passes one `each {x: ...}` whose `when:` is a fact with `no circles`, between `{x}` and
@@ -310,7 +331,7 @@ fits states the facts beneath it.
   `"!" "]"` allows a space between the two, and `"!]"` does not. A word ends where a name
   would: `"type"` does not fit `typed`.
 - A name first given on a line, `{t: object type}`, speaks of a thing written anywhere in
-  the text. It must be the name of exactly one.
+  the text. It must be the name of exactly one, or of one for which each `where:` holds.
 - A text that does not fit is refused, with the line of the furthest place reached and
   what the grammar has there.
 - The model is named after the file. A thing is called by its name, after that of the

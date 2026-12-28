@@ -8,6 +8,7 @@
  (deps
   ../grammars/graphql.grammar
   ../grammars/json.grammar
+  ../grammars/sql.grammar
   ../metamodels/domain-model.domain
   ../metamodels/data-model.domain
   ../metamodels/graphql-schema.domain
@@ -34,4 +35,6 @@
     (cat ../grammars/graphql.grammar)
     (echo "|grammar}); (\"json\", {grammar|")
     (cat ../grammars/json.grammar)
+    (echo "|grammar}); (\"sql\", {grammar|")
+    (cat ../grammars/sql.grammar)
     (echo "|grammar}) ]\n")))))

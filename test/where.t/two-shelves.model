@@ -1,0 +1,17 @@
+# Two shelves of one name, each with a book of one name. A note cannot say which.
+model: two shelves
+metamodel: shop
+shelves:
+  a named "north"
+  b named "north"
+books:
+  a1 named "emma"
+  b1 named "emma"
+  b2 named "dracula"
+notes: x, y
+facts:
+  a1 is on a
+  b1 is on b
+  b2 is on b
+  x is about a1
+  y is about b2

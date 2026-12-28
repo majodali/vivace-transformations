@@ -6,35 +6,40 @@ let quoted = Words.quoted
 
 (** Every way the facts of a line hold, with the names that it gives. *)
 let solve (s : Condition.store) env (l : Grammar.line) : Condition.env list =
-  let fit env args row =
-    List.fold_left2
-      (fun env arg v ->
-        Option.bind env (fun env ->
-            match arg with
-            | Condition.Lit w -> if w = v then Some env else None
-            | Ref x -> (
-                match List.assoc_opt x env with
-                | Some w -> if w = v then Some env else None
-                | None -> Some (env @ [ (x, v) ]))
-            | _ -> None))
-      (Some env) args row
+  let of_note e =
+    List.filter (fun (v, _) -> List.mem_assoc v env || Grammar.matters l v) e
   in
-  List.fold_left
-    (fun envs (w : Condition.t) ->
-      match w.body with
-      | Fact (i, args) ->
-          List.concat_map
-            (fun env ->
-              List.filter_map (fit env args) (Condition.candidates s env i args))
-            envs
-      | _ -> [])
-    [ env ] l.whens
-  |> List.sort_uniq compare
+  let envs = Condition.solve_facts s [ env ] (l.whens @ l.wheres) in
+  if l.wheres = [] then envs
+  else List.map of_note envs |> List.sort_uniq compare
 
-let indent s =
-  String.split_on_char '\n' s
-  |> List.map (fun l -> if l = "" then l else "  " ^ l)
-  |> String.concat "\n"
+(** A text being laid out. Breaks that meet make one, the longest; and none
+    begins or ends the whole. *)
+type laid = Text of string | Break of int | Further_in of laid list
+
+let lay_out laid =
+  let b = Buffer.create 1024 and due = ref 0 in
+  let rec go depth = function
+    | Text "" -> ()
+    | Text s ->
+        if !due > 0 then (
+          if Buffer.length b > 0 then
+            Buffer.add_string b (String.make !due '\n');
+          Buffer.add_string b (String.make (2 * depth) ' '));
+        due := 0;
+        Buffer.add_string b s
+    | Break n -> due := max !due n
+    | Further_in l -> List.iter (go (depth + 1)) l
+  in
+  List.iter (go 0) laid;
+  Buffer.contents b
+
+let rec between sep = function
+  | a :: (_ :: _ as rest) -> a @ sep @ between sep rest
+  | [ a ] -> a
+  | [] -> []
+
+let own_line laid = [ Further_in (Break 1 :: laid); Break 1 ]
 
 (** The text of a valid model, with its things in the order in which they are
     written; or why there is none. *)
@@ -57,8 +62,7 @@ let model (g : Grammar.t) (m : Model.t) :
     | Some (v, k), env -> sprintf "the %s %s" k (quoted (List.assoc v env))
     | None, _ -> "the model"
   in
-  let rec part (p : Grammar.part) env =
-    String.concat "" (List.map (piece p env) p.body)
+  let rec part (p : Grammar.part) env = List.concat_map (piece p env) p.body
   and write scope env (l : Grammar.line) =
     List.iter
       (fun (w : Condition.t) ->
@@ -74,11 +78,11 @@ let model (g : Grammar.t) (m : Model.t) :
         | _ -> ())
       l.whens;
     let item = function
-      | Grammar.Fixed s -> s
-      | Value v -> List.assoc v env
+      | Grammar.Fixed s -> [ Text s ]
+      | Value v -> [ Text (List.assoc v env) ]
       | Quoted v ->
           let w = List.assoc v env in
-          Quote.write (String.sub w 1 (String.length w - 2))
+          [ Text (Quote.write (String.sub w 1 (String.length w - 2))) ]
       | Name_of v ->
           let kind = List.assoc v scope in
           let t = Hashtbl.find things (kind, List.assoc v env) in
@@ -86,31 +90,68 @@ let model (g : Grammar.t) (m : Model.t) :
             problem
               (sprintf
                  "The %s %s has a name that %s cannot write. A name is %s." kind
-                 (quoted t.name) g.name g.word_written);
+                 (quoted t.name) g.name g.word_written)
+          else if Grammar.reserved g t.name then
+            problem
+              (sprintf
+                 "The %s %s has a name that %s keeps for itself. Give it \
+                  another."
+                 kind (quoted t.name) g.name);
           (* A name first given on the line speaks of a thing written
              elsewhere, and is all there is to find it by. *)
-          if
-            List.mem_assoc v l.binds
-            && List.length (Hashtbl.find_all names (kind, t.name)) > 1
+          if List.mem_assoc v l.binds && not (alone scope l env v kind t.name)
           then
             problem
               (sprintf
-                 "Two %ss are named %s, and the text speaks of one of them by \
+                 "Two %s are named %s, and the text speaks of one of them by \
                   that name alone."
-                 kind (quoted t.name));
-          t.name
+                 (Metamodel.plural g.of_ kind)
+                 (quoted t.name));
+          [ Text t.name ]
       | Part (i, v) ->
           let p = List.nth g.parts i in
           let own = fst (Option.get p.slot) in
           part p [ (own, List.assoc v env) ]
     in
-    String.concat "" (List.map item l.items)
+    let laid = List.concat_map item l.items in
+    if l.own then own_line laid else laid
+  (* Whether a name finds one thing, by what the line is found by. *)
+  and alone scope l env v kind name =
+    let found v =
+      List.mem_assoc v l.binds && List.mem (Grammar.Name_of v) l.items
+    in
+    let known =
+      List.filter
+        (fun (v, _) -> List.mem_assoc v (scope @ l.binds) && not (found v))
+        env
+    in
+    let named v label =
+      (not (found v))
+      ||
+      let k = List.assoc v l.binds in
+      (Hashtbl.find things (k, label)).name
+      = (Hashtbl.find things (k, List.assoc v env)).name
+    in
+    match Hashtbl.find_all names (kind, name) with
+    | [] | [ _ ] -> true
+    | _ ->
+        List.exists (Grammar.mentions v) l.wheres
+        && Condition.solve_facts ~accept:named s [ known ] l.wheres
+           |> List.map (List.assoc_opt v)
+           |> List.sort_uniq compare |> List.length < 2
   and piece p env = function
     | Each { var; kind; layout; line } -> (
         let scope = Option.to_list p.slot @ [ (var, kind) ] in
         (* What the facts give, by thing; then the things as they are listed. *)
         let found = Hashtbl.create 16 in
-        if line.whens <> [] then
+        let free = line.whens = [] && line.wheres = [] in
+        (* What is named again is found as any name on the line. *)
+        let again = line.wheres <> [] in
+        let said_by =
+          if again then { line with binds = (var, kind) :: line.binds }
+          else line
+        in
+        if not free then
           List.iter
             (fun e -> Hashtbl.replace found (List.assoc_opt var e) e)
             (List.rev (solve s env line));
@@ -120,7 +161,7 @@ let model (g : Grammar.t) (m : Model.t) :
               let env' =
                 match Hashtbl.find_opt found (Some label) with
                 | Some e -> Some e
-                | None when line.whens = [] || Hashtbl.mem found None ->
+                | None when free || Hashtbl.mem found None ->
                     Some (env @ [ (var, label) ])
                 | None -> None
               in
@@ -128,7 +169,8 @@ let model (g : Grammar.t) (m : Model.t) :
               | None -> None
               | Some env ->
                   let key = (kind, label) in
-                  if Hashtbl.mem written key then (
+                  if again then Some (write scope env said_by)
+                  else if Hashtbl.mem written key then (
                     problem
                       (sprintf
                          "The %s %s would be written twice, and be two things \
@@ -142,11 +184,12 @@ let model (g : Grammar.t) (m : Model.t) :
             (s.things kind)
         in
         match layout with
-        | Joined -> String.concat "" texts
-        | Between b -> String.concat b texts
-        | Own_line _ when texts = [] -> ""
-        | Own_line b ->
-            "\n" ^ String.concat (b ^ "\n") (List.map indent texts) ^ "\n")
+        | Joined -> List.concat texts
+        | Between b -> between [ Text b ] texts
+        | Lines n -> between [ Break n ] texts
+        | Own_line _ when texts = [] -> []
+        | Own_line b -> own_line (between [ Text b; Break 1 ] texts))
+    | Blank -> [ Break 2 ]
     | Write l -> one p env [ l ] ~must:true
     | Maybe l -> one p env [ l ] ~must:false
     | Either ls -> one p env ls ~must:true
@@ -175,9 +218,9 @@ let model (g : Grammar.t) (m : Model.t) :
                (String.capitalize_ascii g.name)
                (who (p.slot, env))
                (List.hd ls).at);
-        ""
+        []
   in
-  let text = part (List.hd g.parts) [] ^ "\n" in
+  let text = lay_out (part (List.hd g.parts) []) ^ "\n" in
   (* What is left out matters once nothing else is wrong. *)
   if !problems = [] then (
     List.iter

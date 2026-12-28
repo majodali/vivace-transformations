@@ -551,6 +551,34 @@ let solve_each s (each : scope) cs : env list =
       List.map (fun (v, _) -> (v, List.assoc v e)) each
       @ List.filter (fun (v, _) -> not (List.mem_assoc v each)) e)
 
+(** Every way that plain facts, of [Ref] and [Lit] only, hold together. A name
+    without a thing is given one: any that [accept] lets it have. *)
+let solve_facts ?(accept = fun _ _ -> true) (s : store) (envs : env list) cs =
+  let fit env args row =
+    List.fold_left2
+      (fun env arg v ->
+        Option.bind env (fun env ->
+            match arg with
+            | Lit w -> if w = v then Some env else None
+            | Ref x -> (
+                match List.assoc_opt x env with
+                | Some w -> if w = v then Some env else None
+                | None -> if accept x v then Some (env @ [ (x, v) ]) else None)
+            | _ -> None))
+      (Some env) args row
+  in
+  List.fold_left
+    (fun envs c ->
+      match c.body with
+      | Fact (i, args) ->
+          List.concat_map
+            (fun env ->
+              List.filter_map (fit env args) (candidates s env i args))
+            envs
+      | _ -> [])
+    envs cs
+  |> List.sort_uniq compare
+
 (** A thing in quotes; a value as it is written. *)
 let shown w =
   let whole k =
