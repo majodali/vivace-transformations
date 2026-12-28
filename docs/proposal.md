@@ -1,6 +1,6 @@
 # Transformation metamodel: proposal
 
-> **Status: proposed 2026-12-20; ruled the same day (§8). Steps 1 to 4 of §9 are built ([reference](reference.md)). §7 is built. §10 is ruled and built. §11, SQL, is ruled and built. §12, property graphs, is ruled and built. §13, TypeScript, is ruled and built.** The example in §5 was
+> **Status: proposed 2026-12-20; ruled the same day (§8). Steps 1 to 4 of §9 are built ([reference](reference.md)). §7 is built. §10 is ruled and built. §11, SQL, is ruled and built. §12, property graphs, is ruled and built. §13, TypeScript, is ruled and built. §14, OCaml, is ruled and not built.** The example in §5 was
 > worked by hand. §8 records the rulings.
 
 ## 1. Purpose and scope
@@ -746,7 +746,7 @@ Ruled 2026-12-23, on §7. Each was accepted as proposed:
    *Built 2026-12-24.*
 
 Then, each to be proposed in its turn: JSON Schema (§10), SQL (§11), property
-graphs (§12), and types and clients in one language, TypeScript (§13).
+graphs (§12), and types and clients, in TypeScript (§13) and OCaml (§14).
 
 ## 10. JSON Schema
 
@@ -2801,3 +2801,544 @@ Ruled by the maintainer 2026-12-28. Each was accepted as proposed:
     *Built 2026-12-28*, with the grammar above as it stands. Where a line writes a value beside a
     name and the facts give two, printing is refused. 300 random SQL schemas were each made
     into a client, which parsed back to its model and passed the compiler.
+
+## 14. A client in a second language, OCaml
+
+> **Status: proposed 2026-12-28, ruled 2026-12-28 (§14.7), and not built.** Everything
+> below was run: the transformation on the tool as it stands, and the grammar on a copy of it with the
+> two additions of §14.5.
+
+### 14.1 What it is for
+
+Q33 ruled that `client` is one metamodel for all languages, and that the next language would
+show whether that holds. **It does.** `client` needs no change. The transformation needs one
+choice more, for the style of names. What OCaml did ask for is in the grammars.
+
+OCaml was chosen because Vivace is written in it, and because it is far enough from
+TypeScript to be a test. A TypeScript type is gone when the program runs, and the package
+gives rows as they come. In OCaml a program must also say how each column is read and
+written, so a table's columns are gone through many more times.
+
+### 14.2 The text to reach
+
+It uses the package `caqti`, 3.1. The file begins with
+
+```ocaml
+open Caqti.Templater
+
+module Row = Caqti.Template.Row_type
+
+type numeric = string
+
+let numeric : numeric Row.t = Row.string
+```
+
+and has this for each table, here `copy`:
+
+```ocaml
+module Copy = struct
+  type t = {
+    name : string;
+    title : string option;
+    on_the_shelf : bool;
+    set_aside_for : string option;
+  }
+
+  let t =
+    Row.product (fun name title on_the_shelf set_aside_for -> Ok ({ name; title; on_the_shelf; set_aside_for } : t))
+      @@ Row.proj Row.string (fun (r : t) -> r.name)
+      @@ Row.proj (Row.option Row.string) (fun (r : t) -> r.title)
+      @@ Row.proj Row.bool (fun (r : t) -> r.on_the_shelf)
+      @@ Row.proj (Row.option Row.string) (fun (r : t) -> r.set_aside_for)
+      @@ Row.proj_end
+
+  type key = {
+    name : string;
+  }
+
+  let key =
+    Row.product (fun name -> Ok ({ name } : key))
+      @@ Row.proj Row.string (fun (r : key) -> r.name)
+      @@ Row.proj_end
+
+  let table = {|"copy"|}
+
+  let columns = {|"name" as "name", "title" as "title", "on_the_shelf" as "on_the_shelf", "set_aside_for" as "set_aside_for"|}
+
+  let all =
+    static T.(unit -->* t) @@
+      {|select |} ^ columns ^ {| from |} ^ table
+
+  let get =
+    static T.(key -->? t) @@
+      {|select |} ^ columns ^ {| from |} ^ table ^ {| where "name" = ?::text|}
+
+  type fresh = {
+    name : string;
+    title : string option;
+    on_the_shelf : bool;
+    set_aside_for : string option;
+  }
+
+  let fresh =
+    Row.product (fun name title on_the_shelf set_aside_for -> Ok ({ name; title; on_the_shelf; set_aside_for } : fresh))
+      @@ Row.proj Row.string (fun (r : fresh) -> r.name)
+      @@ Row.proj (Row.option Row.string) (fun (r : fresh) -> r.title)
+      @@ Row.proj Row.bool (fun (r : fresh) -> r.on_the_shelf)
+      @@ Row.proj (Row.option Row.string) (fun (r : fresh) -> r.set_aside_for)
+      @@ Row.proj_end
+
+  let add =
+    static T.(fresh -->! t) @@
+    {|insert into |} ^ table ^ {| ("name", "title", "on_the_shelf", "set_aside_for") select ?::text as "name", ?::text as "title", ?::boolean as "on_the_shelf", ?::text as "set_aside_for" returning |} ^ columns
+
+  let changed =
+    Row.product (fun title on_the_shelf set_aside_for (* by *) name -> Ok ({ name; title; on_the_shelf; set_aside_for } : t))
+      @@ Row.proj (Row.option Row.string) (fun (r : t) -> r.title)
+      @@ Row.proj Row.bool (fun (r : t) -> r.on_the_shelf)
+      @@ Row.proj (Row.option Row.string) (fun (r : t) -> r.set_aside_for)
+      (* by *)
+      @@ Row.proj Row.string (fun (r : t) -> r.name)
+      @@ Row.proj_end
+
+  let change =
+    static T.(changed -->? t) @@
+    {|update |} ^ table ^ {| set "title" = ?::text, "on_the_shelf" = ?::boolean, "set_aside_for" = ?::text where "name" = ?::text returning |} ^ columns
+
+  let remove =
+    static T.(key -->? t) @@
+    {|delete from |} ^ table ^ {| where "name" = ?::text returning |} ^ columns
+
+  type by_title = {
+    title : string;
+  }
+
+  let by_title =
+    Row.product (fun title -> Ok ({ title } : by_title))
+      @@ Row.proj Row.string (fun (r : by_title) -> r.title)
+      @@ Row.proj_end
+
+  let by_title =
+    static T.(by_title -->* t) @@
+    {|select |} ^ columns ^ {| from |} ^ table ^ {| where "title" = ?::text|}
+
+  (* and by_set_aside_for in the same way *)
+end
+```
+
+**It is requests, and not functions.** A request is a value that says what is asked, with
+the types of what goes in and what comes back. The program runs it on its own connection:
+
+```ocaml
+Db.find_opt Copy.get { name = "c1" }
+Db.find Loan.add { copy = "c1"; member = "Ann" }
+Db.collect_list Copy.by_title { title = "Emma" }
+```
+
+So one file serves programs that wait, and those that use Lwt or Eio. Only the first was
+tried.
+
+| | A row has | Run with |
+|---|---|---|
+| `all` | | `collect_list` |
+| `get`, `change`, `remove` | One or none | `find_opt` |
+| `add` | One | `find` |
+| A lookup | One or none, or any number | `find_opt` or `collect_list` |
+
+`add` is written as `insert ... select ?::text as "name"`, and not with `values`. A list of
+bare `?` could not be parsed back: nothing would say which column each is for.
+
+### 14.3 What was tried
+
+- The library's requests compiled with OCaml 5.3 without a warning, and ran against
+  PostgreSQL 16. They did what the TypeScript client did (§13.2), step by step.
+- So did the hard schema of §13.5, with a day that stayed the same day in Los Angeles, and a
+  number of twenty decimals.
+- The seven wrong uses of §13.2 were each refused by the compiler.
+- 150 random SQL schemas gave files that parsed back to their models and compiled.
+
+### 14.4 The transformation
+
+It is that of §13.5, with one choice more, about no thing in particular:
+
+    names are in snake_case
+      about: As OCaml and Python write them. Without it they are as in TypeScript.
+
+Each `named:` of a property and of a lookup then has a line before it:
+
+    named: the name of {c} in snake_case
+      when: names are in snake_case
+    named: the name of {c} in camelCase
+
+Types stay in PascalCase, as OCaml's modules are. Without the choice, the outcome is the one
+of §13.
+
+### 14.5 What the language needs
+
+**E21. A part beside a name that is written again.** An `each` with `where:` writes a name,
+and a value (E20). It can now have a part for the same thing beside the name:
+
+    each {p: property}, on a line of its own: "@@ Row.proj " the codec of {p} " (fun (r : t) -> r." the name of {p} ")"
+      where: {p} is in {r}
+
+`the codec of {p}` has an `either:` for each sort of value, which a line cannot have. Such
+a part writes no name, and has no `each` and no `where:`. What it says counts as said by the
+line, so the check for facts that rest on each other covers it too.
+
+**E22. Found by a value.** An `each` with `where:` had to write the name of what it goes
+through. A value will do, if a `where:` finds the thing by it:
+
+    each {p: property}, with ", " between: {c: text} in double quotes
+      where: {p} is in {r}
+      where: {p} is kept in the column {c}
+      when: {p} is given
+
+SQL speaks of columns, and never says what the program calls them. If two properties had
+one column, printing would be refused.
+
+On the copy of the tool these came to some twenty lines. The two checks on E21 are not among
+them.
+
+### 14.6 The grammar
+
+    grammar: ocaml
+    of: client
+    about: types and typed requests for PostgreSQL, by way of the package caqti
+
+    words:
+      name: a letter or "_", then letters, digits or "_"
+      but not:
+        "and", "as", "assert", "asr", "begin", "class", "constraint", "do", "done"
+        "downto", "else", "end", "exception", "external", "false", "for", "fun"
+        "function", "functor", "if", "in", "include", "inherit", "initializer", "land"
+        "lazy", "let", "lor", "lsl", "lsr", "lxor", "match", "method", "mod", "module"
+        "mutable", "new", "nonrec", "object", "of", "open", "or", "private", "rec", "sig"
+        "struct", "then", "to", "true", "try", "type", "val", "virtual", "when", "while"
+        "with", "Caqti", "Ok", "Ptime", "Row", "T"
+
+    skip: spaces, line ends
+
+    text:
+      the client:
+        "open Caqti.Templater"
+        a blank line
+        "module Row = Caqti.Template.Row_type"
+        a blank line
+        "type numeric = string"
+        a blank line
+        "let numeric : numeric Row.t = Row.string"
+        a blank line
+        each {r: record type}, with a blank line between: the record type {r}
+
+      the record type {r: record type}:
+        "module " the name of {r} " = struct"
+        on a line of its own: what is in {r}
+        "end"
+
+      what is in {r: record type}:
+        "type t = {"
+        each {p: property}, on a line of its own: the property {p}
+          when: {p} is in {r}
+        "}"
+        a blank line
+        the row of {r}
+        a blank line
+        the key of {r}
+        a blank line
+        "let table = {|" {t: text} in double quotes "|}"
+          when: {r} is kept in the table {t}
+        a blank line
+        "let columns = {|" the columns of {r} "|}"
+        a blank line
+        "let all ="
+        on a line of its own: the request for all of {r}
+        a blank line
+        "let get ="
+        on a line of its own: the request for one of {r}
+        a blank line
+        maybe: what is given to {r}
+          when: {r} can be added to
+        a blank line
+        maybe: "let add =" the request to add to {r}
+          when: {r} can be added to
+        a blank line
+        maybe: the row to change in {r}
+          when: {r} can be changed
+        a blank line
+        maybe: "let change =" the request to change {r}
+          when: {r} can be changed
+        a blank line
+        maybe: "let remove =" the request to remove from {r}
+          when: {r} can be removed from
+        a blank line
+        each {l: lookup}, with a blank line between: the lookup {l}
+          when: {l} is of {r}
+
+      the property {p: property}:
+        the name of {p} " : " the type of {p} ";"
+
+      the type of {p: property}:
+        either: the plain type of {p} " option"
+          when: {p} may be null
+        or: the plain type of {p}
+
+      the plain type of {p: property}:
+        either: "string"
+          when: {p} holds text
+        or: "numeric"
+          when: {p} holds numeric
+        or: "bool"
+          when: {p} holds boolean
+        or: "Ptime.t"
+          when: {p} holds date
+        or: "int64"
+          when: {p} holds bigint
+
+      the codec of {p: property}:
+        either: "(Row.option " the plain codec of {p} ")"
+          when: {p} may be null
+        or: the plain codec of {p}
+
+      the plain codec of {p: property}:
+        either: "Row.string"
+          when: {p} holds text
+        or: "numeric"
+          when: {p} holds numeric
+        or: "Row.bool"
+          when: {p} holds boolean
+        or: "Row.pdate"
+          when: {p} holds date
+        or: "Row.int64"
+          when: {p} holds bigint
+
+      the names in {r: record type}:
+        each {p: property}, with " " between: the name of {p}
+          where: {p} is in {r}
+
+      the fields in {r: record type}:
+        each {p: property}, with "; " between: the name of {p}
+          where: {p} is in {r}
+
+      the row of {r: record type}:
+        "let t ="
+        on a line of its own: the making of a row of {r}
+
+      the making of a row of {r: record type}:
+        "Row.product (fun " the names in {r} " -> Ok ({ " the fields in {r} " } : t))"
+        each {p: property}, on a line of its own: "@@ Row.proj " the codec of {p} " (fun (r : t) -> r." the name of {p} ")"
+          where: {p} is in {r}
+        on a line of its own: "@@ Row.proj_end"
+
+      the key of {r: record type}:
+        "type key = {"
+        each {p: property}, on a line of its own: the name of {p} " : " the plain type of {p} ";"
+          where: {p} is in {r}
+          when: {p} is in the key
+        "}"
+        a blank line
+        "let key ="
+        on a line of its own: the making of a key of {r}
+
+      the making of a key of {r: record type}:
+        "Row.product (fun " the names of a key of {r} " -> Ok ({ " the fields of a key of {r} " } : key))"
+        each {p: property}, on a line of its own: "@@ Row.proj " the plain codec of {p} " (fun (r : key) -> r." the name of {p} ")"
+          where: {p} is in {r}
+          when: {p} is in the key
+        on a line of its own: "@@ Row.proj_end"
+
+      the names of a key of {r: record type}:
+        each {p: property}, with " " between: the name of {p}
+          where: {p} is in {r}
+          when: {p} is in the key
+
+      the fields of a key of {r: record type}:
+        each {p: property}, with "; " between: the name of {p}
+          where: {p} is in {r}
+          when: {p} is in the key
+
+      what is given to {r: record type}:
+        "type fresh = {"
+        each {p: property}, on a line of its own: the name of {p} " : " the type of {p} ";"
+          where: {p} is in {r}
+          when: {p} is given
+        "}"
+        a blank line
+        "let fresh ="
+        on a line of its own: the making of a fresh one of {r}
+
+      the making of a fresh one of {r: record type}:
+        "Row.product (fun " the names of a fresh one of {r} " -> Ok ({ " the fields of a fresh one of {r} " } : fresh))"
+        each {p: property}, on a line of its own: "@@ Row.proj " the codec of {p} " (fun (r : fresh) -> r." the name of {p} ")"
+          where: {p} is in {r}
+          when: {p} is given
+        on a line of its own: "@@ Row.proj_end"
+
+      the names of a fresh one of {r: record type}:
+        each {p: property}, with " " between: the name of {p}
+          where: {p} is in {r}
+          when: {p} is given
+
+      the fields of a fresh one of {r: record type}:
+        each {p: property}, with "; " between: the name of {p}
+          where: {p} is in {r}
+          when: {p} is given
+
+      the row to change in {r: record type}:
+        "let changed ="
+        on a line of its own: the making of a changed row of {r}
+
+      the making of a changed row of {r: record type}:
+        "Row.product (fun " the names that change in {r} " (* by *) " the names of a key of {r} " -> Ok ({ " the fields in {r} " } : t))"
+        each {p: property}, on a line of its own: "@@ Row.proj " the codec of {p} " (fun (r : t) -> r." the name of {p} ")"
+          where: {p} is in {r}
+          when: {p} can be other
+        on a line of its own: "(* by *)"
+        each {p: property}, on a line of its own: "@@ Row.proj " the plain codec of {p} " (fun (r : t) -> r." the name of {p} ")"
+          where: {p} is in {r}
+          when: {p} is in the key
+        on a line of its own: "@@ Row.proj_end"
+
+      the names that change in {r: record type}:
+        each {p: property}, with " " between: the name of {p}
+          where: {p} is in {r}
+          when: {p} can be other
+
+      the columns of {r: record type}:
+        each {p: property}, with ", " between: {c: text} in double quotes " as " the name of {p} in double quotes
+          where: {p} is in {r}
+          when: {p} is kept in the column {c}
+
+      the row by a key of {r: record type}:
+        each {p: property}, with " and " between: {c: text} in double quotes " = ?::" {s: sort}
+          where: {p} is in {r}
+          where: {p} is kept in the column {c}
+          when: {p} is in the key
+          when: {p} holds {s}
+
+      the columns given to {r: record type}:
+        each {p: property}, with ", " between: {c: text} in double quotes
+          where: {p} is in {r}
+          where: {p} is kept in the column {c}
+          when: {p} is given
+
+      the values given to {r: record type}:
+        each {p: property}, with ", " between: "?::" {s: sort} " as " {c: text} in double quotes
+          where: {p} is in {r}
+          where: {p} is kept in the column {c}
+          when: {p} is given
+          when: {p} holds {s}
+
+      the columns that change in {r: record type}:
+        each {p: property}, with ", " between: {c: text} in double quotes " = ?::" {s: sort}
+          where: {p} is in {r}
+          where: {p} is kept in the column {c}
+          when: {p} can be other
+          when: {p} holds {s}
+
+      the request for all of {r: record type}:
+        "static T.(unit -->* t) @@"
+        on a line of its own: "{|select |} ^ columns ^ {| from |} ^ table"
+
+      the request for one of {r: record type}:
+        "static T.(key -->? t) @@"
+        on a line of its own: "{|select |} ^ columns ^ {| from |} ^ table ^ {| where " the row by a key of {r} "|}"
+
+      the request to add to {r: record type}:
+        on a line of its own: "static T.(fresh -->! t) @@"
+        on a line of its own: "{|insert into |} ^ table ^ {| (" the columns given to {r} ") select " the values given to {r} " returning |} ^ columns"
+
+      the request to change {r: record type}:
+        on a line of its own: "static T.(changed -->? t) @@"
+        on a line of its own: "{|update |} ^ table ^ {| set " the columns that change in {r} " where " the row by a key of {r} " returning |} ^ columns"
+
+      the request to remove from {r: record type}:
+        on a line of its own: "static T.(key -->? t) @@"
+        on a line of its own: "{|delete from |} ^ table ^ {| where " the row by a key of {r} " returning |} ^ columns"
+
+      the lookup {l: lookup}:
+        "type " the name of {l} " = {"
+        each {p: property}, on a line of its own: the name of {p} " : " the plain type of {p} ";"
+          where: {l} is of {r: record type}
+          where: {p} is in {r}
+          when: {l} goes by {p}
+        "}"
+        a blank line
+        "let " the name of {l} " ="
+        on a line of its own: the making of what is asked by {l}
+        a blank line
+        "let " the name of {l} " ="
+        either: the request for one by {l}
+          when: {l} finds one
+        or: the request for many by {l}
+          when: {l} finds many
+
+      the making of what is asked by {l: lookup}:
+        "Row.product (fun " the names asked by {l} " -> Ok ({ " the fields asked by {l} " } : " the name of {l} "))"
+        each {p: property}, on a line of its own: "@@ Row.proj " the plain codec of {p} " (fun (r : " the name of {l} ") -> r." the name of {p} ")"
+          where: {l} is of {r: record type}
+          where: {p} is in {r}
+          when: {l} goes by {p}
+        on a line of its own: "@@ Row.proj_end"
+
+      the names asked by {l: lookup}:
+        each {p: property}, with " " between: the name of {p}
+          where: {l} is of {r: record type}
+          where: {p} is in {r}
+          when: {l} goes by {p}
+
+      the fields asked by {l: lookup}:
+        each {p: property}, with "; " between: the name of {p}
+          where: {l} is of {r: record type}
+          where: {p} is in {r}
+          when: {l} goes by {p}
+
+      the row asked by {l: lookup}:
+        each {p: property}, with " and " between: {c: text} in double quotes " = ?::" {s: sort}
+          where: {l} is of {r: record type}
+          where: {p} is in {r}
+          where: {p} is kept in the column {c}
+          when: {l} goes by {p}
+          when: {p} holds {s}
+
+      the request for one by {l: lookup}:
+        on a line of its own: "static T.(" the name of {l} " -->? t) @@"
+        on a line of its own: "{|select |} ^ columns ^ {| from |} ^ table ^ {| where " the row asked by {l} "|}"
+
+      the request for many by {l: lookup}:
+        on a line of its own: "static T.(" the name of {l} " -->* t) @@"
+        on a line of its own: "{|select |} ^ columns ^ {| from |} ^ table ^ {| where " the row asked by {l} "|}"
+
+#### Limits to know of
+
+- **Fields cannot have the name of an OCaml word.** `open`, `type`, `end` and `to` are
+  likely names of columns. Printing is refused, and a choice gives another:
+  `class / open is called "is open"`.
+- It is long: 446 lines for the library, where TypeScript has 169.
+- A lookup that is given the name `t`, `key`, `fresh`, `table` or `columns` would hide what
+  the file calls so. The compiler notices only if the types then differ. The names that
+  lookups have by themselves begin with `by_`.
+- A `numeric` is a string, and a day is a `Ptime.t` at midnight in UTC, as in §13.7.
+- In `change`, the key comes last, after a comment, `(* by *)`. Without it a parser could not
+  tell where the changed columns end.
+- It was tried with `caqti` 3.1 only. Older versions may need another text.
+- As with TypeScript, CI checks the text and does not compile it. `caqti` would bring some
+  fifty packages.
+
+### 14.7 Rulings
+
+Ruled by the maintainer 2026-12-28. Each was accepted as proposed:
+
+| # | Question | Ruling |
+|---|---|---|
+| Q37 | Is the second language OCaml? | Yes. Python would be easier, since its numbers and dates are exact and its rows need no codecs, and so would test less |
+| Q38 | Is it written for the package `caqti`, version 3? | Yes |
+| Q39 | Does it give requests, and leave the running to the program? | Yes. Functions would tie it to one way of waiting |
+| Q40 | Is the style of names a choice of the one transformation? | Yes. The alternative is a transformation for each language, nearly all the same |
+| Q41 | Do grammars get E21 and E22? | Yes |
+
+### 14.8 Building it
+
+16. E21 and E22, with their checks, and the choice of style. *Done when* each is tested, with
+    what must be refused, and the TypeScript of §13 is unchanged.
+17. `ocaml.grammar`. *Done when* the library's text is that of §14.2, parses back to its
+    model, compiles, and runs against PostgreSQL.

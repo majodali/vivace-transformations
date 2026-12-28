@@ -179,20 +179,24 @@ Opinion on guarantees, which Q1 asks the project to form: stated in
 ## Next steps
 
 **The build orders of proposal §9, §10.10 (JSON Schema), §11.9 (SQL), §12.9 (property
-graphs) and §13.9 (TypeScript) are done**. Of the direction below, more
-languages are what is left. What comes next is for the maintainer to choose, and is proposed in proposal.md before it is built.
-Left open so far:
+graphs) and §13.9 (TypeScript) are done.**
 
-- Types and clients in a second language, which would show whether `client` holds for more
-  than one (§13.8, Q33).
+**Next is a client in a second language, OCaml**, proposal §14, ruled 2026-12-28 (Q37 to Q41):
+
+- Step 16: a part beside a name written again (E21) and a thing found by a value (E22), with
+  their checks, and `names are in snake_case` in `client-from-sql.transform`.
+- Step 17: `ocaml.grammar`, for the package `caqti` 3.
+
+It was tried on a copy of the tool, but for the two checks on E21, and the text compiled and
+ran against PostgreSQL 16. Left open so far:
+
 - Types for a program without a database, from the data model (Q31).
 - Joins, pages and partial changes in a client (Q35).
 - A vertex for a fact of three things (§12.8, Q29).
 
 **The direction** (the maintainer, 2026-12-23): several schema metamodels, not only SQL;
 later, types and database clients in various languages; and one grammar model for both
-parsing and serializing. The last
-of these so far is TypeScript.
+parsing and serializing.
 
 ## Working conventions
 
