@@ -21,6 +21,7 @@ can ask, set down by hand.
 
 It is the same from the text of the tables.
 
+  $ rm -f library-sql.model
   $ transform parse $E/library.sql sql > library-sql.model
   $ cp $E/library-client.apply .
   $ transform apply library-client.apply > from-text.model
