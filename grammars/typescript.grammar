@@ -1,0 +1,165 @@
+# Types and a client in TypeScript (docs/proposal.md, 13.7), for the package postgres. The words
+# that no name can be are the types that the text uses itself.
+
+grammar: typescript
+of: client
+about: types and a client for PostgreSQL, by way of the package postgres
+
+words:
+  name: a letter or "_", then letters, digits or "_"
+  but not: "ISql", "Numeric", "Bigint", "Date", "Key", "NonNullable", "Pick", "Promise"
+
+skip: spaces, line ends, "//" to the end of its line
+
+text:
+  the client:
+    "import type { ISql } from 'postgres';"
+    a blank line
+    "export type Numeric = string;"
+    a blank line
+    "export type Bigint = string;"
+    a blank line
+    "type Key<T, K extends keyof T> = { [P in K]: NonNullable<T[P]> };"
+    a blank line
+    each {r: record type}, with a blank line between: the record type {r}
+
+  the record type {r: record type}:
+    "export type " the name of {r} " = {"
+    each {p: property}, on a line of its own: the property {p}
+      when: {p} is in {r}
+    "}" ";"
+    a blank line
+    "export const " the name of {r} " = (sql: ISql) => {"
+    on a line of its own: "const table = sql(" {t: text} in double quotes ");"
+      when: {r} is kept in the table {t}
+    on a line of its own: the columns of {r}
+    on a line of its own: "const all = sql`" all of {r} "`;"
+    on a line of its own: what is asked of {r}
+    "}" ";"
+
+  the property {p: property}:
+    the name of {p} ": "
+    either: "string"
+      when: {p} holds text
+    or: "Numeric"
+      when: {p} holds numeric
+    or: "boolean"
+      when: {p} holds boolean
+    or: "Date"
+      when: {p} holds date
+    or: "Bigint"
+      when: {p} holds bigint
+    maybe: " | null"
+      when: {p} may be null
+    ";"
+
+  the columns of {r: record type}:
+    "const column = {"
+    each {p: property}, on a line of its own: the name of {p} ": sql(" {c: text} in double quotes "),"
+      where: {p} is in {r}
+      when: {p} is kept in the column {c}
+    "}" ";"
+
+  all of {r: record type}:
+    each {p: property}, with ", " between: "${column." the name of {p} "} as " the name of {p} in double quotes
+      where: {p} is in {r}
+
+  what is asked of {r: record type}:
+    "return {"
+    on a line of its own: all the records of {r}
+    on a line of its own: one record of {r}
+    each {l: lookup}, on a line of its own: the lookup {l}
+      when: {l} is of {r}
+    maybe: on a line of its own: adding to {r}
+      when: {r} can be added to
+    maybe: on a line of its own: a change in {r}
+      when: {r} can be changed
+    maybe: on a line of its own: a removal from {r}
+      when: {r} can be removed from
+    "}" ";"
+
+  all the records of {r: record type}:
+    "all: async (): Promise<" the name of {r} "[]> =>"
+    on a line of its own: "await sql<" the name of {r} "[]>`select ${all} from ${table}`,"
+
+  one record of {r: record type}:
+    "get: async (key: Key<" the name of {r} ", " the key of {r} ">): Promise<" the name of {r} " | undefined> =>"
+    on a line of its own: "(await sql<" the name of {r} "[]>`select ${all} from ${table} where " the row by key of {r} "`)[0],"
+
+  the lookup {l: lookup}:
+    the name of {l} ": async (key: Key<" the name of {r: record type} ", "
+      when: {l} is of {r}
+    each {p: property}, with " | " between: the name of {p} in double quotes
+      where: {l} is of {r: record type}
+      where: {p} is in {r}
+      when: {l} goes by {p}
+    ">): Promise<"
+    either: one found by {l}
+      when: {l} finds one
+    or: those found by {l}
+      when: {l} finds many
+
+  one found by {l: lookup}:
+    the name of {r: record type} " | undefined> =>"
+      when: {l} is of {r}
+    on a line of its own: "(await sql<" the name of {r: record type} "[]>`select ${all} from ${table} where " what is asked by {l} "`)[0],"
+      when: {l} is of {r}
+
+  those found by {l: lookup}:
+    the name of {r: record type} "[]> =>"
+      when: {l} is of {r}
+    on a line of its own: "await sql<" the name of {r: record type} "[]>`select ${all} from ${table} where " what is asked by {l} "`,"
+      when: {l} is of {r}
+
+  what is asked by {l: lookup}:
+    each {p: property}, with " and " between: "${column." the name of {p} "} = ${key." the name of {p} "}"
+      where: {l} is of {r: record type}
+      where: {p} is in {r}
+      when: {l} goes by {p}
+
+  adding to {r: record type}:
+    "add: async (row: Pick<" the name of {r} ", " what is given to {r} ">): Promise<" the name of {r} "> =>"
+    on a line of its own: "(await sql<" the name of {r} "[]>`insert into ${table} (" the columns given to {r} ") values (" the values given to {r} ") returning ${all}`)[0]!,"
+
+  a change in {r: record type}:
+    "change: async (row: " the name of {r} "): Promise<" the name of {r} " | undefined> =>"
+    on a line of its own: "(await sql<" the name of {r} "[]>`update ${table} set " what can be other in {r} " where " the row of {r} " returning ${all}`)[0],"
+
+  a removal from {r: record type}:
+    "remove: async (key: Key<" the name of {r} ", " the key of {r} ">): Promise<" the name of {r} " | undefined> =>"
+    on a line of its own: "(await sql<" the name of {r} "[]>`delete from ${table} where " the row by key of {r} " returning ${all}`)[0],"
+
+  the key of {r: record type}:
+    each {p: property}, with " | " between: the name of {p} in double quotes
+      where: {p} is in {r}
+      when: {p} is in the key
+
+  the row by key of {r: record type}:
+    each {p: property}, with " and " between: "${column." the name of {p} "} = ${key." the name of {p} "}"
+      where: {p} is in {r}
+      when: {p} is in the key
+
+  the row of {r: record type}:
+    each {p: property}, with " and " between: "${column." the name of {p} "} = ${row." the name of {p} "}"
+      where: {p} is in {r}
+      when: {p} is in the key
+
+  what is given to {r: record type}:
+    each {p: property}, with " | " between: the name of {p} in double quotes
+      where: {p} is in {r}
+      when: {p} is given
+
+  the columns given to {r: record type}:
+    each {p: property}, with ", " between: "${column." the name of {p} "}"
+      where: {p} is in {r}
+      when: {p} is given
+
+  the values given to {r: record type}:
+    each {p: property}, with ", " between: "${row." the name of {p} "}"
+      where: {p} is in {r}
+      when: {p} is given
+
+  what can be other in {r: record type}:
+    each {p: property}, with ", " between: "${column." the name of {p} "} = ${row." the name of {p} "}"
+      where: {p} is in {r}
+      when: {p} can be other

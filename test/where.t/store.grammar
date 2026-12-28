@@ -1,0 +1,23 @@
+grammar: store
+of: store
+words:
+  name: small letters
+skip: spaces, line ends
+text:
+  the store:
+    each {c: crate}, with a line end between: the crate {c}
+  the crate {c: crate}:
+    "crate " the name of {c} in double quotes ":"
+    each {j: jar}, with "," between: " " the name of {j} " " {s: size}
+      when: {j} is in {c}
+      when: {j} is {s}
+    on a line of its own: "all: " the jars of {c}
+    on a line of its own: "labels: " the labels of {c}
+    ";"
+  the jars of {c: crate}:
+    each {j: jar}, with " " between: the name of {j} in double quotes
+      where: {j} is in {c}
+  the labels of {c: crate}:
+    each {j: jar}, with ", " between: the name of {j} "=" {t: text} in double quotes
+      where: {j} is in {c}
+      when: {j} says {t}

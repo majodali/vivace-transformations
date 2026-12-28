@@ -1,0 +1,17 @@
+model: two labels
+metamodel: store
+crates: left, right
+jars:
+  a named "plum"
+  b named "fig"
+  c named "plum"
+facts:
+  a is in left
+  b is in left
+  c is in right
+  a is small
+  b is large
+  c is large
+  a says "Plum, 1999"
+  c says "no"
+  a says "Prune"

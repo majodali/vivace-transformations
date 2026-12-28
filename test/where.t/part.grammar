@@ -1,0 +1,10 @@
+grammar: part
+of: store
+words:
+  name: small letters
+skip: spaces, line ends
+text:
+  the store:
+    each {j: jar}, with " " between: the name of {j} " " {s: size} " " the name of {c: crate}
+      when: {j} is in {c}
+      when: {j} is {s}

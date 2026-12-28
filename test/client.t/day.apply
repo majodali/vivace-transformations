@@ -1,0 +1,2 @@
+apply: client from sql
+to: day

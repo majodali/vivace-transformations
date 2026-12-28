@@ -14,7 +14,7 @@ problem, the fallback is to look at standardising a shared library.
 
 First cases, in order: **domain model → data model** (done), then
 **data model → GraphQL schema → text** (done, and back from text), then
-**data model → JSON Schema → JSON → text** (done; text is parsed back as far as the JSON model), and **data model → SQL schema → text** (done, both ways between the last two), and **domain model → property graph schema → text** (done, for JanusGraph, both ways between the last two). Only one-way derivations for now.
+**data model → JSON Schema → JSON → text** (done; text is parsed back as far as the JSON model), and **data model → SQL schema → text** (done, both ways between the last two), and **domain model → property graph schema → text** (done, for JanusGraph, both ways between the last two), and **SQL schema → client → TypeScript** (done, both ways between the last two). Only one-way derivations for now.
 
 Read next: [proposal.md](proposal.md) (design, worked example, rulings, order) and
 [reference.md](reference.md) (the notation that is built).
@@ -40,6 +40,7 @@ starting from it. There is no `main` branch yet.
 | 12. `where:`, reserved words, line ends, any case (E14–E17), `sql.grammar` | Built, tested |
 | 13. The order of slots (E18), `graph-schema`, domain model → graph schema, `janusgraph.grammar` | Built, tested |
 | 14. `client`, and SQL schema → client | Built, tested |
+| 15. Names in double quotes (E19), a value beside a name written again (E20), `typescript.grammar` | Built, tested |
 
 The CLI (`bin/main.ml`) has six commands:
 
@@ -109,7 +110,7 @@ describe, read the output back, check it.
 | `lib/describe.ml` | A metamodel as a model of `domain-model`; counts what it leaves out |
 | `lib/report.ml` | `check`, `describe`; finds a model's metamodel (beside the file first, then shipped) |
 | `metamodels/*.domain` | `domain-model`, `data-model`, `graphql-schema`, `json-schema`, `json`, `sql-schema`, `graph-schema` and `client`, embedded in the binary via `lib/dune` → `shipped.ml` |
-| `grammars/graphql.grammar`, `grammars/json.grammar`, `grammars/sql.grammar`, `grammars/janusgraph.grammar` | The grammars, embedded in the same way |
+| `grammars/graphql.grammar`, `grammars/json.grammar`, `grammars/sql.grammar`, `grammars/janusgraph.grammar`, `grammars/typescript.grammar` | The grammars, embedded in the same way |
 | `examples/library/library.graphql` | The text of §7.5, written by hand: the acceptance test for steps 6 and 7 |
 | `examples/library/library.domain` | Vivace's library domain: the input of the first case |
 | `examples/library/records-from-facts.transform` | The first transformation, §5.3 |
@@ -123,6 +124,7 @@ describe, read the output back, check it.
 | `examples/library/sql-from-records.transform`, `library-sql.apply`, `library-sql.model` | Data model → SQL schema, §11.5, with the expected output by hand from the SQL of §11.2 |
 | `examples/library/library.groovy` | The text of §12.2, written by hand: the acceptance test for step 13 |
 | `examples/library/graph-from-facts.transform`, `library-graph.apply`, `library-graph.model` | Domain model → graph schema, §12.5, with the expected output by hand from the text of §12.2 |
+| `examples/library/library.ts` | The text of §13.2, the whole of it |
 | `examples/library/client-from-sql.transform`, `library-client.apply`, `library-client.model` | SQL schema → client, §13.5, with the expected output by hand |
 | `examples/vivace/` | Two more Vivace domains, used by the round-trip test |
 
@@ -176,22 +178,21 @@ Opinion on guarantees, which Q1 asks the project to form: stated in
 
 ## Next steps
 
-**The build orders of proposal §9, §10.10 (JSON Schema), §11.9 (SQL) and §12.9 (property
-graphs) are done.**
+**The build orders of proposal §9, §10.10 (JSON Schema), §11.9 (SQL), §12.9 (property
+graphs) and §13.9 (TypeScript) are done**. Of the direction below, more
+languages are what is left. What comes next is for the maintainer to choose, and is proposed in proposal.md before it is built.
+Left open so far:
 
-**Next are types and a client in TypeScript**, proposal §13, ruled 2026-12-28 (Q31 to Q36):
-
-- Step 14: `client.domain` and `client-from-sql.transform` (§13.4 and §13.5). Built.
-- Step 15, next: names in double quotes (E19), a value beside a name written again (E20), the
-  repair of an `each` with `where:` and no `when:` (§13.6), and `typescript.grammar`.
-
-All of it was tried on a copy of the tool, and the text compiled and ran against
-PostgreSQL 16.
+- Types and clients in a second language, which would show whether `client` holds for more
+  than one (§13.8, Q33).
+- Types for a program without a database, from the data model (Q31).
+- Joins, pages and partial changes in a client (Q35).
+- A vertex for a fact of three things (§12.8, Q29).
 
 **The direction** (the maintainer, 2026-12-23): several schema metamodels, not only SQL;
 later, types and database clients in various languages; and one grammar model for both
-parsing and serializing. Order from here: types and
-a client in TypeScript.
+parsing and serializing. The last
+of these so far is TypeScript.
 
 ## Working conventions
 

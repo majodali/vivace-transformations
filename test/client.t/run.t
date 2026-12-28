@@ -154,6 +154,159 @@ From an SQL file alone, made to be hard.
     the lookup for class / unique key 1 goes by the property of class / year
     the lookup for class / unique key 1 finds one
 
+Its text, in TypeScript.
+
+  $ transform check ../../grammars/typescript.grammar
+  typescript (a grammar of client): 22 parts
+  
+  Sound.
+  $ transform print library.model typescript | diff - $E/library.ts
+  $ transform print $E/library-client.model typescript | diff - $E/library.ts
+  $ transform parse $E/library.ts typescript > back.model
+  $ transform same back.model $E/library-client.model
+  The same, but for what things are called here.
+  $ transform print shop-client.model typescript | tee shop.ts
+  import type { ISql } from 'postgres';
+  
+  export type Numeric = string;
+  
+  export type Bigint = string;
+  
+  type Key<T, K extends keyof T> = { [P in K]: NonNullable<T[P]> };
+  
+  export type Course = {
+    id: Bigint;
+    code: string;
+    year: Numeric;
+    begins: Date | null;
+    open: boolean | null;
+  };
+  
+  export const Course = (sql: ISql) => {
+    const table = sql("class");
+    const column = {
+      id: sql("id"),
+      code: sql("code"),
+      year: sql("year"),
+      begins: sql("begins"),
+      open: sql("open"),
+    };
+    const all = sql`${column.id} as "id", ${column.code} as "code", ${column.year} as "year", ${column.begins} as "begins", ${column.open} as "open"`;
+    return {
+      all: async (): Promise<Course[]> =>
+        await sql<Course[]>`select ${all} from ${table}`,
+      get: async (key: Key<Course, "id">): Promise<Course | undefined> =>
+        (await sql<Course[]>`select ${all} from ${table} where ${column.id} = ${key.id}`)[0],
+      byCode: async (key: Key<Course, "code" | "year">): Promise<Course | undefined> =>
+        (await sql<Course[]>`select ${all} from ${table} where ${column.code} = ${key.code} and ${column.year} = ${key.year}`)[0],
+      add: async (row: Pick<Course, "code" | "year" | "begins" | "open">): Promise<Course> =>
+        (await sql<Course[]>`insert into ${table} (${column.code}, ${column.year}, ${column.begins}, ${column.open}) values (${row.code}, ${row.year}, ${row.begins}, ${row.open}) returning ${all}`)[0]!,
+      change: async (row: Course): Promise<Course | undefined> =>
+        (await sql<Course[]>`update ${table} set ${column.code} = ${row.code}, ${column.year} = ${row.year}, ${column.begins} = ${row.begins}, ${column.open} = ${row.open} where ${column.id} = ${row.id} returning ${all}`)[0],
+      remove: async (key: Key<Course, "id">): Promise<Course | undefined> =>
+        (await sql<Course[]>`delete from ${table} where ${column.id} = ${key.id} returning ${all}`)[0],
+    };
+  };
+  
+  export type Ticket = {
+    id: Bigint;
+  };
+  
+  export const Ticket = (sql: ISql) => {
+    const table = sql("ticket");
+    const column = {
+      id: sql("id"),
+    };
+    const all = sql`${column.id} as "id"`;
+    return {
+      all: async (): Promise<Ticket[]> =>
+        await sql<Ticket[]>`select ${all} from ${table}`,
+      get: async (key: Key<Ticket, "id">): Promise<Ticket | undefined> =>
+        (await sql<Ticket[]>`select ${all} from ${table} where ${column.id} = ${key.id}`)[0],
+      remove: async (key: Key<Ticket, "id">): Promise<Ticket | undefined> =>
+        (await sql<Ticket[]>`delete from ${table} where ${column.id} = ${key.id} returning ${all}`)[0],
+    };
+  };
+  
+  export type Seat = {
+    classId: Bigint;
+    number: Numeric;
+    constructor: string | null;
+    nextClassId: Bigint | null;
+  };
+  
+  export const Seat = (sql: ISql) => {
+    const table = sql("seat");
+    const column = {
+      classId: sql("class_id"),
+      number: sql("number"),
+      constructor: sql("constructor"),
+      nextClassId: sql("next_class_id"),
+    };
+    const all = sql`${column.classId} as "classId", ${column.number} as "number", ${column.constructor} as "constructor", ${column.nextClassId} as "nextClassId"`;
+    return {
+      all: async (): Promise<Seat[]> =>
+        await sql<Seat[]>`select ${all} from ${table}`,
+      get: async (key: Key<Seat, "classId" | "number">): Promise<Seat | undefined> =>
+        (await sql<Seat[]>`select ${all} from ${table} where ${column.classId} = ${key.classId} and ${column.number} = ${key.number}`)[0],
+      byClassId: async (key: Key<Seat, "classId">): Promise<Seat[]> =>
+        await sql<Seat[]>`select ${all} from ${table} where ${column.classId} = ${key.classId}`,
+      byNextClassId: async (key: Key<Seat, "nextClassId">): Promise<Seat[]> =>
+        await sql<Seat[]>`select ${all} from ${table} where ${column.nextClassId} = ${key.nextClassId}`,
+      add: async (row: Pick<Seat, "classId" | "number" | "constructor" | "nextClassId">): Promise<Seat> =>
+        (await sql<Seat[]>`insert into ${table} (${column.classId}, ${column.number}, ${column.constructor}, ${column.nextClassId}) values (${row.classId}, ${row.number}, ${row.constructor}, ${row.nextClassId}) returning ${all}`)[0]!,
+      change: async (row: Seat): Promise<Seat | undefined> =>
+        (await sql<Seat[]>`update ${table} set ${column.constructor} = ${row.constructor}, ${column.nextClassId} = ${row.nextClassId} where ${column.classId} = ${row.classId} and ${column.number} = ${row.number} returning ${all}`)[0],
+      remove: async (key: Key<Seat, "classId" | "number">): Promise<Seat | undefined> =>
+        (await sql<Seat[]>`delete from ${table} where ${column.classId} = ${key.classId} and ${column.number} = ${key.number} returning ${all}`)[0],
+    };
+  };
+  
+  export type Country = {
+    code: string;
+    title: string | null;
+  };
+  
+  export const Country = (sql: ISql) => {
+    const table = sql("country");
+    const column = {
+      code: sql("code"),
+      title: sql("title"),
+    };
+    const all = sql`${column.code} as "code", ${column.title} as "title"`;
+    return {
+      all: async (): Promise<Country[]> =>
+        await sql<Country[]>`select ${all} from ${table}`,
+      get: async (key: Key<Country, "code">): Promise<Country | undefined> =>
+        (await sql<Country[]>`select ${all} from ${table} where ${column.code} = ${key.code}`)[0],
+    };
+  };
+  $ transform parse shop.ts typescript > shop-back.model
+  $ transform same shop-back.model shop-client.model
+  The same, but for what things are called here.
+
+A table whose type would have the name of one that the text uses, and a list that leaves
+a property out.
+
+  $ transform parse day.sql sql > day.model
+  $ transform apply day.apply > day-client.model
+  $ transform print day-client.model typescript
+  day as typescript
+  
+  Cannot be printed (1)
+    - The record type "Date" has a name that typescript keeps for itself. Give it another.
+  [1]
+  $ grep -v 'title: sql("title")' $E/library.ts > less.ts
+  $ transform parse less.ts typescript
+  less.ts as typescript
+  
+  Does not hold (2)
+    - For the property "Copy / title": `{property} is kept in the column {text}` has exactly one {text}, and here it has none.
+    - For the property "Hold / title": `{property} is kept in the column {text}` has exactly one {text}, and here it has none.
+  
+  Not a valid model of client.
+  [1]
+
 Names that clash.
 
   $ for f in one-name one-column always two-lookups; do echo "-- $f"; transform apply $f.apply; done

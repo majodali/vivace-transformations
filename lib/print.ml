@@ -62,6 +62,15 @@ let model (g : Grammar.t) (m : Model.t) :
     | Some (v, k), env -> sprintf "the %s %s" k (quoted (List.assoc v env))
     | None, _ -> "the model"
   in
+  let one_only p (l : Grammar.line) env n =
+    if n > 1 then
+      problem
+        (sprintf
+           "There is room for one, and the facts give %d, where line %d of %s \
+            writes %s."
+           n l.at g.name
+           (who (p, env)))
+  in
   let rec part (p : Grammar.part) env = List.concat_map (piece p env) p.body
   and write scope env (l : Grammar.line) =
     List.iter
@@ -151,10 +160,10 @@ let model (g : Grammar.t) (m : Model.t) :
           if again then { line with binds = (var, kind) :: line.binds }
           else line
         in
-        if not free then
-          List.iter
-            (fun e -> Hashtbl.replace found (List.assoc_opt var e) e)
-            (List.rev (solve s env line));
+        let all = if free then [] else solve s env line in
+        List.iter
+          (fun e -> Hashtbl.replace found (List.assoc_opt var e) e)
+          (List.rev all);
         let texts =
           List.filter_map
             (fun label ->
@@ -165,6 +174,15 @@ let model (g : Grammar.t) (m : Model.t) :
                     Some (env @ [ (var, label) ])
                 | None -> None
               in
+              Option.iter
+                (fun e ->
+                  let given e =
+                    List.map (fun (v, _) -> List.assoc_opt v e) line.binds
+                  in
+                  List.filter (fun e -> List.assoc_opt var e = Some label) all
+                  |> List.map given |> List.sort_uniq compare |> List.length
+                  |> one_only (Some (var, kind)) line e)
+                env';
               match env' with
               | None -> None
               | Some env ->
@@ -202,14 +220,7 @@ let model (g : Grammar.t) (m : Model.t) :
         ls
     with
     | Some (l, env :: more) ->
-        if more <> [] then
-          problem
-            (sprintf
-               "There is room for one, and the facts give %d, where line %d of \
-                %s writes %s."
-               (List.length more + 1)
-               l.at g.name
-               (who (p.slot, env)));
+        one_only p.slot l env (List.length more + 1);
         write (Option.to_list p.slot @ l.binds) env l
     | _ ->
         if must then

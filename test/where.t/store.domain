@@ -1,0 +1,13 @@
+domain: store
+kinds: crate, jar
+values:
+  size: small, large
+facts:
+  {jar} is in {crate}
+    about: Where it stands.
+    exactly one {crate}
+  {jar} says {text}
+    about: What is on its label.
+  {jar} is {size}
+    about: How much it holds.
+    exactly one {size}

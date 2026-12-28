@@ -156,3 +156,48 @@ What a line finds and says, but does not write, has to be one thing as well.
   shelf north emma!, dracula!, . note beside emma
   
   [1]
+
+A list that names again with nothing more to say, a name in double quotes, and a value
+beside a name.
+
+  $ transform check store.grammar
+  store (a grammar of store): 4 parts
+  
+  Sound.
+  $ transform print jars.model store | tee jars.store
+  crate "left": plum small, fig large
+    all: "plum" "fig"
+    labels: plum="Plum, 1999"
+  ;
+  crate "right": plum large
+    all: "plum"
+    labels: plum="no"
+  ;
+  $ transform parse jars.store store > jars-back.model
+  $ transform same jars.model jars-back.model
+  The same, but for what things are called here.
+  $ transform parse mixed.store store
+  mixed.store as store
+  
+  Problems (1)
+    - The text does not say that "fig" is in "left". [line 3]
+  
+  Not a valid model of store.
+  [1]
+  $ transform print two-labels.model store
+  two labels as store
+  
+  Cannot be printed (1)
+    - There is room for one, and the facts give 2, where line 21 of store writes the jar "a".
+  [1]
+
+A value, and not another thing.
+
+  $ transform check part.grammar
+  part (a grammar of store): 1 part
+  
+  Problems (1)
+    - `each` names one thing. Name others in the part it writes. [line 8]
+  
+  Not sound: 1 problem to fix.
+  [1]

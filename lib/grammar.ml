@@ -97,7 +97,9 @@ let mentions v (w : Condition.t) =
 (** Whether a name matters to a line, and is not only passed on the way to
     finding another. *)
 let matters (l : line) v =
-  List.mem_assoc v l.binds || List.exists (mentions v) l.whens
+  List.mem_assoc v l.binds
+  || List.mem (Name_of v) l.items
+  || List.exists (mentions v) l.whens
 
 let reserved (g : t) name = List.mem (as_read g name) g.reserved
 
@@ -265,7 +267,14 @@ let read_items (m : Metamodel.t) headings scope text :
       | Some (inside, j) -> (
           let* v, k, binds = named binds inside in
           match Metamodel.no_name m v k with
-          | None -> go j (Name_of v :: items) binds
+          | None ->
+              let quotes = " in double quotes" in
+              if Phrase.has_at ~lower ~at:j quotes then
+                go
+                  (j + String.length quotes)
+                  (Fixed "\"" :: Name_of v :: Fixed "\"" :: items)
+                  binds
+              else go j (Name_of v :: items) binds
           | Some why -> Error why)
     else
       match braces at with
@@ -660,10 +669,14 @@ let read ~(of_ : Metamodel.t) text : (checked, int * string) result =
                 | Some layout, Some kind ->
                     Option.map
                       (fun (l : line) ->
-                        if l.binds <> [] then
+                        if
+                          List.exists
+                            (fun (_, k) -> not (Metamodel.is_value of_ k))
+                            l.binds
+                        then
                           problem n.line
-                            "`each` gives one name. Give others in the part it \
-                             writes.";
+                            "`each` names one thing. Name others in the part \
+                             it writes.";
                         if l.own then
                           problem n.line
                             "How `each` is laid out goes before its colon: \

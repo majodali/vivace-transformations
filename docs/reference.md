@@ -13,7 +13,7 @@ as `NAME.grammar` and names one.
 | `transform check FILE` | Says what is wrong with a metamodel, a model, a transformation or a grammar |
 | `transform describe NAME.domain` | Writes a metamodel as a model of `domain-model` |
 | `transform apply NAME.apply` | Applies a transformation, and writes the model it makes |
-| `transform print NAME.model GRAMMAR` | Writes a model as text, by `GRAMMAR.grammar` beside it or one that the tool carries (`graphql`, `json`, `sql` and `janusgraph`) |
+| `transform print NAME.model GRAMMAR` | Writes a model as text, by `GRAMMAR.grammar` beside it or one that the tool carries (`graphql`, `json`, `sql`, `janusgraph` and `typescript`) |
 | `transform parse FILE GRAMMAR` | Reads a text as a model, by the same grammar |
 | `transform same A.model B.model` | Says whether two models are the same but for the labels of their things |
 
@@ -247,12 +247,13 @@ with the things of the input in its slots, as `the part for copy of {copy} is le
 ## A grammar
 
 A grammar says how the models of one metamodel are written as text. It is
-read both ways, to print and to parse. The four that the tool carries are
+read both ways, to print and to parse. The five that the tool carries are
 [`graphql.grammar`](../grammars/graphql.grammar),
 [`json.grammar`](../grammars/json.grammar), which serves every JSON file,
-[`sql.grammar`](../grammars/sql.grammar), and
+[`sql.grammar`](../grammars/sql.grammar),
 [`janusgraph.grammar`](../grammars/janusgraph.grammar), for the schema of a property graph
-in JanusGraph.
+in JanusGraph, and [`typescript.grammar`](../grammars/typescript.grammar), for types and a
+PostgreSQL client in TypeScript.
 
 | Line | Meaning |
 |---|---|
@@ -290,8 +291,8 @@ further in by two spaces, and what follows on a new line), `, with a line end be
 `, with a blank line between`, `, with ", " between`, or `, on a line of its own, with "," between`.
 
 The pieces of a line are texts in double quotes, `the name of {t}`, values as `{s}`, a text
-as JSON writes one, with its escapes, `{t} in double quotes`, and other parts, as `the
-field {f}`. They follow each other with nothing between. A name with
+as JSON writes one, with its escapes, `{t} in double quotes`, `the name of {f} in double
+quotes`, and other parts, as `the field {f}`. They follow each other with nothing between. A name with
 its kind, `{t: object type}`, is first given there, and a `when:` beneath finds it.
 
 A `when:` is a plain fact of the metamodel, for parsing to state: no denial, comparison,
@@ -310,7 +311,11 @@ with `when:`. Parsing does not state it, and finds by it the thing that a name m
         when: {c} is in the primary key
 
 - An `each` with a `where:` names again things that are written elsewhere. It writes `the
-  name of {c}`, and no part.
+  name of {c}`, and no part. Beside it can be a value that a `when:` finds:
+  `the name of {c} ": " {t: text} in double quotes`, with `when: {c} says {t}`. There must
+  be one such value.
+- With no `when:`, such a list says nothing. Parsing finds its names, and does not ask that
+  all of them are there.
 - It can name something that the line does not write: `where: {u} is on {t: table}`. If a
   `when:` speaks of that, there must be one such thing.
 - What a name means is found once the facts that it is found by are settled. A grammar in

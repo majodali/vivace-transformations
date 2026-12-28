@@ -11,7 +11,7 @@ let usage =
   \                         the model it makes\n\
   \  transform print FILE GRAMMAR\n\
   \                         write a model as text, by a grammar: graphql, \
-   json, sql, janusgraph, or the\n\
+   json, sql, janusgraph, typescript, or the\n\
   \                         file GRAMMAR.grammar beside it\n\
   \  transform parse FILE GRAMMAR\n\
   \                         read a text as a model, by the same grammar\n\

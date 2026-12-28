@@ -10,6 +10,7 @@
   ../grammars/json.grammar
   ../grammars/sql.grammar
   ../grammars/janusgraph.grammar
+  ../grammars/typescript.grammar
   ../metamodels/domain-model.domain
   ../metamodels/data-model.domain
   ../metamodels/graphql-schema.domain
@@ -46,4 +47,6 @@
     (cat ../grammars/sql.grammar)
     (echo "|grammar}); (\"janusgraph\", {grammar|")
     (cat ../grammars/janusgraph.grammar)
+    (echo "|grammar}); (\"typescript\", {grammar|")
+    (cat ../grammars/typescript.grammar)
     (echo "|grammar}) ]\n")))))
