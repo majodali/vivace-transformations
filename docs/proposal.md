@@ -1,6 +1,6 @@
 # Transformation metamodel: proposal
 
-> **Status: proposed 2026-12-20; ruled the same day (§8). Steps 1 to 4 of §9 are built ([reference](reference.md)). §7 is built. §10 is ruled and built. §11, SQL, is ruled and built. §12, property graphs, is ruled and built. §13, TypeScript, is ruled and not built.** The example in §5 was
+> **Status: proposed 2026-12-20; ruled the same day (§8). Steps 1 to 4 of §9 are built ([reference](reference.md)). §7 is built. §10 is ruled and built. §11, SQL, is ruled and built. §12, property graphs, is ruled and built. §13, TypeScript, is ruled, and its step 14 is built.** The example in §5 was
 > worked by hand. §8 records the rulings.
 
 ## 1. Purpose and scope
@@ -2230,7 +2230,8 @@ Ruled by the maintainer 2026-12-28. Each was accepted as proposed:
 
 ## 13. Types and a client in TypeScript
 
-> **Status: proposed 2026-12-28, ruled 2026-12-28 (§13.8), and not built.** The metamodel, the
+> **Status: proposed 2026-12-28, ruled 2026-12-28 (§13.8). Step 14 is
+> built.** The metamodel, the
 > transformation and the grammar below were all run, on a copy of the tool with the two
 > additions of §13.6. The text was first written without them, and then changed as the
 > trials showed what reads better.
@@ -2794,5 +2795,6 @@ Ruled by the maintainer 2026-12-28. Each was accepted as proposed:
 
 14. `client`, and the transformation from `sql-schema`. *Done when* the library gives a
     client model written by hand, and the hard case and what must be refused are tested.
+    *Built 2026-12-28*, with the drafts above as they stand.
 15. E19, E20, the repair, and `typescript.grammar`. *Done when* the library's model prints as
     the text of §13.2, which parses back to it, compiles, and runs against PostgreSQL.

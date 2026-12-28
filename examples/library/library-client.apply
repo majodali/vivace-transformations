@@ -1,0 +1,4 @@
+# A client for the library's tables (docs/proposal.md, 13.5). It needs no choices.
+
+apply: client from sql
+to: library-sql

@@ -24,7 +24,7 @@ Read next: [proposal.md](proposal.md) (design, worked example, rulings, order) a
 Work is on branch `first-case`; cloud sessions work on a `claude/...` branch
 starting from it. There is no `main` branch yet.
 
-| Step (§9, §10.10 from 8, §11.9 from 11, and §12.9 from 13) | State |
+| Step (§9, §10.10 from 8, §11.9 from 11, §12.9 from 13, and §13.9 from 14) | State |
 |---|---|
 | 1. `.domain` with constraints (E1–E5); a `.model` checked against a metamodel | Built, tested |
 | 2. The two metamodels of §5; a `.domain` read as a model of `domain-model` | Built, tested |
@@ -39,6 +39,7 @@ starting from it. There is no `main` branch yet.
 | 11. `sql-schema`, and data model → SQL schema | Built, tested |
 | 12. `where:`, reserved words, line ends, any case (E14–E17), `sql.grammar` | Built, tested |
 | 13. The order of slots (E18), `graph-schema`, domain model → graph schema, `janusgraph.grammar` | Built, tested |
+| 14. `client`, and SQL schema → client | Built, tested |
 
 The CLI (`bin/main.ml`) has six commands:
 
@@ -80,7 +81,7 @@ opam install -y --switch=5.3.0 dune alcotest ocamlformat.0.30.0
 Tests are cram tests (`run.t` in `test/check.t`, `test/describe.t`,
 `test/transform.t`, `test/apply.t`, `test/graphql.t`, `test/grammar.t`,
 `test/parse.t`, `test/language.t`, `test/json.t`, `test/json-text.t`,
-`test/sql.t`, `test/sql-text.t`, `test/where.t` and `test/graph.t`). Each step ends
+`test/sql.t`, `test/sql-text.t`, `test/where.t`, `test/graph.t` and `test/client.t`). Each step ends
 with examples whose output is pinned, broken ones included. The describe test
 round-trips six domains (library, trip, website, both metamodels, and a test domain):
 describe, read the output back, check it.
@@ -107,7 +108,7 @@ describe, read the output back, check it.
 | `lib/same.ml` | Compares two models but for their labels |
 | `lib/describe.ml` | A metamodel as a model of `domain-model`; counts what it leaves out |
 | `lib/report.ml` | `check`, `describe`; finds a model's metamodel (beside the file first, then shipped) |
-| `metamodels/*.domain` | `domain-model`, `data-model`, `graphql-schema`, `json-schema`, `json`, `sql-schema` and `graph-schema`, embedded in the binary via `lib/dune` → `shipped.ml` |
+| `metamodels/*.domain` | `domain-model`, `data-model`, `graphql-schema`, `json-schema`, `json`, `sql-schema`, `graph-schema` and `client`, embedded in the binary via `lib/dune` → `shipped.ml` |
 | `grammars/graphql.grammar`, `grammars/json.grammar`, `grammars/sql.grammar`, `grammars/janusgraph.grammar` | The grammars, embedded in the same way |
 | `examples/library/library.graphql` | The text of §7.5, written by hand: the acceptance test for steps 6 and 7 |
 | `examples/library/library.domain` | Vivace's library domain: the input of the first case |
@@ -122,6 +123,7 @@ describe, read the output back, check it.
 | `examples/library/sql-from-records.transform`, `library-sql.apply`, `library-sql.model` | Data model → SQL schema, §11.5, with the expected output by hand from the SQL of §11.2 |
 | `examples/library/library.groovy` | The text of §12.2, written by hand: the acceptance test for step 13 |
 | `examples/library/graph-from-facts.transform`, `library-graph.apply`, `library-graph.model` | Domain model → graph schema, §12.5, with the expected output by hand from the text of §12.2 |
+| `examples/library/client-from-sql.transform`, `library-client.apply`, `library-client.model` | SQL schema → client, §13.5, with the expected output by hand |
 | `examples/vivace/` | Two more Vivace domains, used by the round-trip test |
 
 ## Decisions already made
@@ -179,8 +181,8 @@ graphs) are done.**
 
 **Next are types and a client in TypeScript**, proposal §13, ruled 2026-12-28 (Q31 to Q36):
 
-- Step 14: `client.domain` and `client-from-sql.transform`, as drafted in §13.4 and §13.5.
-- Step 15: names in double quotes (E19), a value beside a name written again (E20), the
+- Step 14: `client.domain` and `client-from-sql.transform` (§13.4 and §13.5). Built.
+- Step 15, next: names in double quotes (E19), a value beside a name written again (E20), the
   repair of an `each` with `where:` and no `when:` (§13.6), and `typescript.grammar`.
 
 All of it was tried on a copy of the tool, and the text compiled and ran against

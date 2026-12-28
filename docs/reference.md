@@ -4,7 +4,7 @@ A metamodel says what its models are made of and what must hold of them. It is
 written as `NAME.domain`. A model is written as `NAME.model` and names its
 metamodel: the file `NAME.domain` beside it, or else one that the tool carries
 (`domain-model`, `data-model`, `graphql-schema`, `json-schema`, `json`,
-`sql-schema` and `graph-schema`, from `metamodels/`). A transformation is written as
+`sql-schema`, `graph-schema` and `client`, from `metamodels/`). A transformation is written as
 `NAME.transform` and names two metamodels, found in the same way. A grammar is written
 as `NAME.grammar` and names one.
 
@@ -13,7 +13,7 @@ as `NAME.grammar` and names one.
 | `transform check FILE` | Says what is wrong with a metamodel, a model, a transformation or a grammar |
 | `transform describe NAME.domain` | Writes a metamodel as a model of `domain-model` |
 | `transform apply NAME.apply` | Applies a transformation, and writes the model it makes |
-| `transform print NAME.model GRAMMAR` | Writes a model as text, by `GRAMMAR.grammar` beside it or one that the tool carries (`graphql`, `json` and `sql`) |
+| `transform print NAME.model GRAMMAR` | Writes a model as text, by `GRAMMAR.grammar` beside it or one that the tool carries (`graphql`, `json`, `sql` and `janusgraph`) |
 | `transform parse FILE GRAMMAR` | Reads a text as a model, by the same grammar |
 | `transform same A.model B.model` | Says whether two models are the same but for the labels of their things |
 

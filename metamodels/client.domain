@@ -1,0 +1,118 @@
+domain: client
+about: what a program sees of the tables of a database, and what it can ask of them
+
+kinds: record type, property (properties), lookup
+
+values:
+  sort: text, numeric, boolean, date, bigint
+  count: one, many
+
+facts:
+  {record type} is kept in the table {text}
+    about: Its records are the rows of that table.
+    exactly one {text}
+
+  {record type} can be added to
+    about: The program can ask for a new record.
+
+  {record type} can be changed
+    about: The program can ask for other values in a record.
+
+  {record type} can be removed from
+    about: The program can ask that a record goes.
+
+  {property} is in {record type}
+    about: The property is one of the record type's own.
+    exactly one {record type}
+
+  {property} is kept in the column {text}
+    about: Its values are those of that column.
+    exactly one {text}
+
+  {property} holds {sort}
+    about: Its values are of this type.
+    exactly one {sort}
+
+  {property} may be null
+    about: A record can be without it.
+
+  {property} is in the key
+    about: With the other such properties, it tells one record from another.
+
+  {property} is given
+    about: The program says it when it adds a record. Otherwise the database does.
+
+  {property} can be other
+    about: It is one of those that change when a record is changed.
+
+  {lookup} is of {record type}
+    about: It finds records of the type.
+    exactly one {record type}
+
+  {lookup} goes by {property}
+    about: The program says the value of it, and of the other such properties.
+
+  {lookup} finds {count}
+    about: How many records there can be.
+    exactly one {count}
+
+must hold:
+  record type names differ
+    for each: {a: record type}, {b: record type}
+    when: {a} is not {b}
+    then: the name of {a} is not the name of {b}
+
+  property names differ within a record type
+    for each: {a: property}, {b: property}, {r: record type}
+    when: {a} is in {r}
+    when: {b} is in {r}
+    when: {a} is not {b}
+    then: the name of {a} is not the name of {b}
+
+  lookup names differ within a record type
+    for each: {a: lookup}, {b: lookup}, {r: record type}
+    when: {a} is of {r}
+    when: {b} is of {r}
+    when: {a} is not {b}
+    then: the name of {a} is not the name of {b}
+
+  no lookup has the name of what is always there
+    for each: {l: lookup}
+    then: the name of {l} is not "all"
+    then: the name of {l} is not "get"
+    then: the name of {l} is not "add"
+    then: the name of {l} is not "change"
+    then: the name of {l} is not "remove"
+
+  every record type has a key
+    for each: {r: record type}
+    then: some {p: property} is in {r}
+    then: {p} is in the key
+
+  what is in the key is not null, and stays
+    for each: {p: property}
+    when: {p} is in the key
+    then: it is not so that {p} may be null
+    then: it is not so that {p} can be other
+
+  what can be added to has something given
+    for each: {r: record type}
+    when: {r} can be added to
+    then: some {p: property} is in {r}
+    then: {p} is given
+
+  what can be changed has something that can be other
+    for each: {r: record type}
+    when: {r} can be changed
+    then: some {p: property} is in {r}
+    then: {p} can be other
+
+  a lookup goes by something
+    for each: {l: lookup}
+    then: {l} goes by some {property}
+
+  a lookup goes by properties of its own record type
+    for each: {l: lookup}, {p: property}, {r: record type}
+    when: {l} goes by {p}
+    when: {l} is of {r}
+    then: {p} is in {r}

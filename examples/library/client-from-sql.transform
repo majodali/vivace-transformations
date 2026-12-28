@@ -1,0 +1,102 @@
+# From the tables of an SQL schema to a client for them (docs/proposal.md, 13.5).
+
+transformation: client from sql
+about: a record type for each table, and a lookup for each foreign key
+from: sql-schema
+to: client
+
+choices:
+  {t: table} is called {text}
+    about: The name of its record type, if it is not that of the table.
+    at most one {text}
+  {c: column} is called {text}
+    about: The name of its property, if it is not that of the column.
+    at most one {text}
+  {u: unique key} is looked up as {text}
+    about: The name of the lookup that goes by it. Without one there is none.
+    at most one {text}
+  {t: table} is only read
+    about: The program does not add, change or remove its records.
+
+defines:
+  {c: column} shares its key
+    about: It takes another column too to tell one row from another.
+    when: {c} is in the primary key
+    when: {c} is in {t: table}
+    when: {o: column} is in {t}
+    when: {o} is in the primary key
+    when: {o} is not {c}
+  {c: column} is all of its key
+    about: There is no more than one row for each value of it.
+    when: {c} is in the primary key
+    when: it is not so that {c} shares its key
+  {t: table} has something to change
+    about: It has a column that the key does not need and the database does not number.
+    when: {c: column} is in {t}
+    when: it is not so that {c} is in the primary key
+    when: it is not so that {c} is numbered
+  {t: table} has something to give
+    about: It has a column that the database does not number.
+    when: {c: column} is in {t}
+    when: it is not so that {c} is numbered
+
+rules:
+  the record type of {t: table}: a record type
+    named: {n} in PascalCase
+      when: {t} is called {n: text}
+    named: the name of {t} in PascalCase
+    so that:
+      it is kept in the table the name of {t}
+      it can be added to
+        when: it is not so that {t} is only read
+        when: {t} has something to give
+      it can be changed
+        when: it is not so that {t} is only read
+        when: {t} has something to change
+      it can be removed from
+        when: it is not so that {t} is only read
+
+  the property of {c: column}: a property
+    when: {c} is in {t: table}
+    named: {n} in camelCase
+      when: {c} is called {n: text}
+    named: the name of {c} in camelCase
+    so that:
+      it is in the record type of {t}
+      it is kept in the column the name of {c}
+      it holds {s}
+        when: {c} holds {s: sort}
+      it may be null
+        when: it is not so that {c} is required
+      it is in the key
+        when: {c} is in the primary key
+      it is given
+        when: it is not so that {c} is numbered
+        when: it is not so that {t} is only read
+      it can be other
+        when: it is not so that {c} is in the primary key
+        when: it is not so that {c} is numbered
+        when: it is not so that {t} is only read
+
+  the lookup by {c: column}: a lookup
+    about: One key can lead from many rows.
+    when: some {foreign key} is from {c}
+    when: it is not so that {c} is all of its key
+    when: {c} is in {t: table}
+    named: "by " {n} in camelCase
+      when: {c} is called {n: text}
+    named: "by " the name of {c} in camelCase
+    so that:
+      it is of the record type of {t}
+      it goes by the property of {c}
+      it finds many
+
+  the lookup for {u: unique key}: a lookup
+    when: {u} is on {t: table}
+    when: {u} is looked up as {n: text}
+    named: {n} in camelCase
+    so that:
+      it is of the record type of {t}
+      it goes by the property of {c}
+        when: {c: column} counts in {u}
+      it finds one

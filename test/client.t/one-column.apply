@@ -1,0 +1,7 @@
+# Two columns of one name.
+
+apply: client from sql
+to: shop
+
+choices:
+  seat / number is called "class id"

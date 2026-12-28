@@ -1,0 +1,140 @@
+# What a program can ask of the library's tables: docs/proposal.md, 13.2, set down apart
+# from the transformation.
+
+model: library client
+metamodel: client
+
+record types: Member, Title, Copy, Loan, Hold, Reminder
+
+properties:
+  Member.name named "name"
+  Title.name named "name"
+  Copy.name named "name"
+  Copy.title named "title"
+  Copy.onTheShelf named "onTheShelf"
+  Copy.setAsideFor named "setAsideFor"
+  Loan.copy named "copy"
+  Loan.member named "member"
+  Hold.member named "member"
+  Hold.title named "title"
+  Reminder.member named "member"
+  Reminder.copy named "copy"
+
+lookups:
+  Copy.byTitle named "byTitle"
+  Copy.bySetAsideFor named "bySetAsideFor"
+  Loan.byMember named "byMember"
+  Hold.byMember named "byMember"
+  Hold.byTitle named "byTitle"
+  Reminder.byMember named "byMember"
+  Reminder.byCopy named "byCopy"
+
+facts:
+  Member is kept in the table "member"
+  Member can be added to
+  Member can be removed from
+  Member.name is in Member
+  Member.name is kept in the column "name"
+  Member.name holds text
+  Member.name is in the key
+  Member.name is given
+
+  Title is kept in the table "title"
+  Title can be added to
+  Title can be removed from
+  Title.name is in Title
+  Title.name is kept in the column "name"
+  Title.name holds text
+  Title.name is in the key
+  Title.name is given
+
+  Copy is kept in the table "copy"
+  Copy can be added to
+  Copy can be changed
+  Copy can be removed from
+  Copy.name is in Copy
+  Copy.name is kept in the column "name"
+  Copy.name holds text
+  Copy.name is in the key
+  Copy.name is given
+  Copy.title is in Copy
+  Copy.title is kept in the column "title"
+  Copy.title holds text
+  Copy.title may be null
+  Copy.title can be other
+  Copy.title is given
+  Copy.onTheShelf is in Copy
+  Copy.onTheShelf is kept in the column "on_the_shelf"
+  Copy.onTheShelf holds boolean
+  Copy.onTheShelf can be other
+  Copy.onTheShelf is given
+  Copy.setAsideFor is in Copy
+  Copy.setAsideFor is kept in the column "set_aside_for"
+  Copy.setAsideFor holds text
+  Copy.setAsideFor may be null
+  Copy.setAsideFor can be other
+  Copy.setAsideFor is given
+  Copy.byTitle is of Copy
+  Copy.byTitle goes by Copy.title
+  Copy.byTitle finds many
+  Copy.bySetAsideFor is of Copy
+  Copy.bySetAsideFor goes by Copy.setAsideFor
+  Copy.bySetAsideFor finds many
+
+  Loan is kept in the table "loan"
+  Loan can be added to
+  Loan can be changed
+  Loan can be removed from
+  Loan.copy is in Loan
+  Loan.copy is kept in the column "copy"
+  Loan.copy holds text
+  Loan.copy is in the key
+  Loan.copy is given
+  Loan.member is in Loan
+  Loan.member is kept in the column "member"
+  Loan.member holds text
+  Loan.member can be other
+  Loan.member is given
+  Loan.byMember is of Loan
+  Loan.byMember goes by Loan.member
+  Loan.byMember finds many
+
+  Hold is kept in the table "hold"
+  Hold can be added to
+  Hold can be removed from
+  Hold.member is in Hold
+  Hold.member is kept in the column "member"
+  Hold.member holds text
+  Hold.member is in the key
+  Hold.member is given
+  Hold.title is in Hold
+  Hold.title is kept in the column "title"
+  Hold.title holds text
+  Hold.title is in the key
+  Hold.title is given
+  Hold.byMember is of Hold
+  Hold.byMember goes by Hold.member
+  Hold.byMember finds many
+  Hold.byTitle is of Hold
+  Hold.byTitle goes by Hold.title
+  Hold.byTitle finds many
+
+  Reminder is kept in the table "reminder"
+  Reminder can be added to
+  Reminder can be removed from
+  Reminder.member is in Reminder
+  Reminder.member is kept in the column "member"
+  Reminder.member holds text
+  Reminder.member is in the key
+  Reminder.member is given
+  Reminder.copy is in Reminder
+  Reminder.copy is kept in the column "copy"
+  Reminder.copy holds text
+  Reminder.copy is in the key
+  Reminder.copy is given
+  Reminder.byMember is of Reminder
+  Reminder.byMember goes by Reminder.member
+  Reminder.byMember finds many
+  Reminder.byCopy is of Reminder
+  Reminder.byCopy goes by Reminder.copy
+  Reminder.byCopy finds many
