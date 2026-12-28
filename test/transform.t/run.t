@@ -110,7 +110,7 @@ Faults in what rules say.
 A metamodel that is not there, or not named.
 
   $ transform check nowhere.transform
-  nowhere.transform names the metamodel "nowhere", and there is none: no file ./nowhere.domain, and the tool carries only domain-model, data-model, graphql-schema, json-schema, json and sql-schema.
+  nowhere.transform names the metamodel "nowhere", and there is none: no file ./nowhere.domain, and the tool carries only domain-model, data-model, graphql-schema, json-schema, json, sql-schema and graph-schema.
   [2]
   $ transform check no-to.transform
   no-to.transform cannot be read.

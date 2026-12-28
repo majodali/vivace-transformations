@@ -37,6 +37,7 @@ let model ~(domain_model : Metamodel.t) (c : Document.checked) : Model.t =
   let in_form = is "{slot} is in {fact form}"
   and takes = is "{slot} takes {kind}"
   and holds = is "{slot} holds {value kind}"
+  and before = is "{a: slot} comes before {b: slot}"
   and single = is "{slot} is single"
   and required = is "{slot} is required" in
   {
@@ -53,10 +54,15 @@ let model ~(domain_model : Metamodel.t) (c : Document.checked) : Model.t =
       List.concat_map
         (fun ((f : Metamodel.form), i, (s : Metamodel.slot), label) ->
           let limited l = List.mem (l, i) f.limits in
+          let later =
+            List.filteri (fun j _ -> j > i) f.slots
+            |> List.mapi (fun j _ -> slot_label f (i + 1 + j))
+          in
           [ (in_form, [ label; f.written ]) ]
           @ [
               ((if is_value m s.kind then holds else takes), [ label; s.kind ]);
             ]
+          @ List.map (fun l -> (before, [ label; l ])) later
           @ (if limited At_most || limited Exactly then [ (single, [ label ]) ]
              else [])
           @ if limited Exactly then [ (required, [ label ]) ] else [])

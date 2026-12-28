@@ -185,5 +185,5 @@ A grammar that is not sound, of another metamodel, or not there.
   good.model is not printed: it is a model of menu, and graphql is a grammar of graphql-schema.
   [1]
   $ transform print good.model french
-  There is no grammar "french": no file ./french.grammar, and the tool carries only graphql, json and sql.
+  There is no grammar "french": no file ./french.grammar, and the tool carries only graphql, json, sql and janusgraph.
   [2]

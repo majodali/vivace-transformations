@@ -3,7 +3,7 @@ output of the first transformation is a valid data model.
 
   $ E=../../examples/library
   $ transform check ../../metamodels/domain-model.domain
-  domain-model (a metamodel): 4 kinds of thing, 5 facts, 2 constraints
+  domain-model (a metamodel): 4 kinds of thing, 6 facts, 2 constraints
   
   Sound.
   $ transform check ../../metamodels/data-model.domain

@@ -11,7 +11,7 @@ let usage =
   \                         the model it makes\n\
   \  transform print FILE GRAMMAR\n\
   \                         write a model as text, by a grammar: graphql, \
-   json, sql, or the\n\
+   json, sql, janusgraph, or the\n\
   \                         file GRAMMAR.grammar beside it\n\
   \  transform parse FILE GRAMMAR\n\
   \                         read a text as a model, by the same grammar\n\
@@ -20,7 +20,7 @@ let usage =
   \                         their things\n\n\
    A metamodel named in a document (`metamodel:`, `from:`, `to:`) is the file\n\
    NAME.domain beside it, or one the tool carries: domain-model, data-model,\n\
-   graphql-schema, json-schema, json, sql-schema.\n\n\
+   graphql-schema, json-schema, json, sql-schema, graph-schema.\n\n\
    Exit codes: 0 when sound, 1 when there are problems, 2 when something could\n\
    not be read.\n"
 

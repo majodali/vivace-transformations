@@ -1,0 +1,82 @@
+domain: graph-schema
+about: the labels and property keys of one JanusGraph database, and what may join what
+
+kinds: vertex label, edge label, property key
+nameless kinds: connection
+
+values:
+  sort: String, Boolean, Double, Date
+  multiplicity: MULTI, SIMPLE, MANY2ONE, ONE2MANY, ONE2ONE
+
+facts:
+  {property key} holds {sort}
+    about: Its values are of this type, wherever it is used.
+    exactly one {sort}
+
+  {property key} is a set
+    about: A vertex can have several values of it.
+
+  {vertex label} has {property key}
+    about: Vertices of the label can have the property.
+
+  {vertex label} is told apart by {property key}
+    about: No two vertices of the label have the same value.
+
+  {edge label} is {multiplicity}
+    about: How many edges of the label a vertex can have, going out and coming in.
+    exactly one {multiplicity}
+
+  {edge label} has {property key}
+    about: Edges of the label can have the property.
+
+  {connection} is of {edge label}
+    about: Edges of the label can go this way.
+    exactly one {edge label}
+
+  {connection} leaves {vertex label}
+    about: That is where such an edge begins.
+    exactly one {vertex label}
+
+  {connection} reaches {vertex label}
+    about: That is where such an edge ends.
+    exactly one {vertex label}
+
+must hold:
+  vertex labels differ
+    for each: {a: vertex label}, {b: vertex label}
+    when: {a} is not {b}
+    then: the name of {a} is not the name of {b}
+
+  edge labels differ
+    for each: {a: edge label}, {b: edge label}
+    when: {a} is not {b}
+    then: the name of {a} is not the name of {b}
+
+  property keys differ
+    for each: {a: property key}, {b: property key}
+    when: {a} is not {b}
+    then: the name of {a} is not the name of {b}
+
+  no edge label has the name of a property key
+    for each: {e: edge label}, {k: property key}
+    then: the name of {e} is not the name of {k}
+
+  what tells vertices apart is a property of theirs, with one value
+    for each: {v: vertex label}, {k: property key}
+    when: {v} is told apart by {k}
+    then: {v} has {k}
+    then: it is not so that {k} is a set
+
+  only vertices have sets
+    for each: {e: edge label}, {k: property key}
+    when: {e} has {k}
+    then: it is not so that {k} is a set
+
+  every edge label joins something
+    for each: {e: edge label}
+    then: some {connection} is of {e}
+
+  every property key is used
+    for each: {k: property key}
+    either: some {vertex label} has {k}
+    or: some {edge label} has {k}

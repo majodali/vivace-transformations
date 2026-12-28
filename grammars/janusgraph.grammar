@@ -1,0 +1,54 @@
+# The text of a JanusGraph schema (docs/proposal.md, 12.6), in Groovy. The words that no name
+# can be are those that JanusGraph keeps for itself.
+
+grammar: janusgraph
+of: graph-schema
+
+words:
+  name: a letter, then letters, digits or "_"
+  but not: "label", "key", "vertex", "edge", "property", "element"
+
+skip: spaces, line ends, "//" to the end of its line
+
+text:
+  the schema:
+    "mgmt = graph.openManagement()"
+    a blank line
+    each {k: property key}, with a line end between: the property key {k}
+    a blank line
+    each {v: vertex label}, with a line end between: the vertex label {v}
+    a blank line
+    each {e: edge label}, with a line end between: the edge label {e}
+    a blank line
+    "mgmt.commit()"
+
+  the property key {k: property key}:
+    "mgmt.makePropertyKey('" the name of {k} "').dataType(" {s: sort} ".class)"
+      when: {k} holds {s}
+    either: ".cardinality(Cardinality.SET).make()"
+      when: {k} is a set
+    or: ".cardinality(Cardinality.SINGLE).make()"
+
+  the vertex label {v: vertex label}:
+    "mgmt.makeVertexLabel('" the name of {v} "').make()"
+    each {k: property key}, on a line of its own: "mgmt.addProperties(mgmt.getVertexLabel('" the name of {v} "'), mgmt.getPropertyKey('" the name of {k} "'))"
+      where: {k} holds {s: sort}
+      when: {v} has {k}
+    each {k: property key}, on a line of its own: "mgmt.buildIndex('" the name of {v} " by " the name of {k} "', Vertex.class).addKey(mgmt.getPropertyKey('" the name of {k} "')).indexOnly(mgmt.getVertexLabel('" the name of {v} "')).unique().buildCompositeIndex()"
+      where: {v} has {k}
+      when: {v} is told apart by {k}
+
+  the edge label {e: edge label}:
+    "mgmt.makeEdgeLabel('" the name of {e} "').multiplicity(Multiplicity." {m: multiplicity} ").make()"
+      when: {e} is {m}
+    each {k: property key}, on a line of its own: "mgmt.addProperties(mgmt.getEdgeLabel('" the name of {e} "'), mgmt.getPropertyKey('" the name of {k} "'))"
+      where: {k} holds {s: sort}
+      when: {e} has {k}
+    each {c: connection}, on a line of its own: the connection {c}
+      when: {c} is of {e}
+
+  the connection {c: connection}:
+    "mgmt.addConnection(mgmt.getEdgeLabel('" the name of {e: edge label} "'), mgmt.getVertexLabel('" the name of {a: vertex label} "'), mgmt.getVertexLabel('" the name of {b: vertex label} "'))"
+      when: {c} is of {e}
+      when: {c} leaves {a}
+      when: {c} reaches {b}

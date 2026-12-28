@@ -1,0 +1,5 @@
+apply: graph from facts
+to: three
+
+choices:
+  {a: person} meets {b: person} in {hall} is given the name "meets"

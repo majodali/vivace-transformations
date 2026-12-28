@@ -1,6 +1,6 @@
 # Transformation metamodel: proposal
 
-> **Status: proposed 2026-12-20; ruled the same day (§8). Steps 1 to 4 of §9 are built ([reference](reference.md)). §7 is built. §10 is ruled and built. §11, SQL, is ruled and built. §12, property graphs, is ruled and not built.** The example in §5 was
+> **Status: proposed 2026-12-20; ruled the same day (§8). Steps 1 to 4 of §9 are built ([reference](reference.md)). §7 is built. §10 is ruled and built. §11, SQL, is ruled and built. §12, property graphs, is ruled and built.** The example in §5 was
 > worked by hand. §8 records the rulings.
 
 ## 1. Purpose and scope
@@ -118,13 +118,15 @@ language is needed, and constraints apply to choices as they do to anything else
         about: The fact form says "at most one" of this slot.
       {slot} is required
         about: With single, the fact form says "exactly one".
+      {a: slot} comes before {b: slot}               (E18, §12.3)
+        no circles
 
     must hold:
       a slot is filled in one way        (as in §3)
       what is required is single
 
 Not yet described here: `called:`, `not so:`, `about:`, the words of a kind of value,
-the order of slots, and constraints themselves.
+and constraints themselves.
 
 ### 5.2 The output metamodel
 
@@ -1767,10 +1769,9 @@ Ruled by the maintainer 2026-12-26. Each was accepted as proposed:
 
 ## 12. Property graphs
 
-> **Status: proposed 2026-12-28, ruled 2026-12-28 (§12.8), and not built.** The text of §12.2 was
+> **Status: proposed 2026-12-28, ruled the same day (§12.8), and built.** The text of §12.2 was
 > written first, by hand. The metamodel, the transformation and the grammar below were all
-> tried on the tool as it stands. They need one thing new, the order of slots (§12.3),
-> which was written into the input by a script.
+> tried on the tool as it stands. They needed one thing new, the order of slots (§12.3).
 
 ### 12.1 The way to the text
 
@@ -1837,7 +1838,7 @@ always the right one: a copy is lent **to** a member, a member waits **for** a t
 `domain-model` does not say the order of slots, so no rule can see it. `transform describe`
 already counts it as left out.
 
-E18 adds one fact to `domain-model`, which `describe` then states:
+That was so until step 13. E18 adds one fact to `domain-model`, which `describe` then states:
 
     {a: slot} comes before {b: slot}
       about: Both are in one sentence, and it has them in this order.
@@ -2224,4 +2225,5 @@ Ruled by the maintainer 2026-12-28. Each was accepted as proposed:
     library gives a graph schema model written by hand, that prints as the text of §12.2,
     the text parses back to it, and JanusGraph takes it and the hard case.
 
-One step is enough, since only E18 is new.
+    *Built 2026-12-28*, with the drafts above as they stand. JanusGraph 1.1, in memory, took
+    both schemas, and refused what they do not allow.

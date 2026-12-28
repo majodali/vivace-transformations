@@ -1,0 +1,5 @@
+apply: graph from facts
+to: values
+
+choices:
+  {person} scored {a: number} of {b: number} is given the name "scored"

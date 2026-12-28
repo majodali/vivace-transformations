@@ -14,7 +14,7 @@ problem, the fallback is to look at standardising a shared library.
 
 First cases, in order: **domain model → data model** (done), then
 **data model → GraphQL schema → text** (done, and back from text), then
-**data model → JSON Schema → JSON → text** (done; text is parsed back as far as the JSON model), and **data model → SQL schema → text** (done, both ways between the last two). Only one-way derivations for now.
+**data model → JSON Schema → JSON → text** (done; text is parsed back as far as the JSON model), and **data model → SQL schema → text** (done, both ways between the last two), and **domain model → property graph schema → text** (done, for JanusGraph, both ways between the last two). Only one-way derivations for now.
 
 Read next: [proposal.md](proposal.md) (design, worked example, rulings, order) and
 [reference.md](reference.md) (the notation that is built).
@@ -24,7 +24,7 @@ Read next: [proposal.md](proposal.md) (design, worked example, rulings, order) a
 Work is on branch `first-case`; cloud sessions work on a `claude/...` branch
 starting from it. There is no `main` branch yet.
 
-| Step (§9, §10.10 from 8, and §11.9 from 11) | State |
+| Step (§9, §10.10 from 8, §11.9 from 11, and §12.9 from 13) | State |
 |---|---|
 | 1. `.domain` with constraints (E1–E5); a `.model` checked against a metamodel | Built, tested |
 | 2. The two metamodels of §5; a `.domain` read as a model of `domain-model` | Built, tested |
@@ -38,6 +38,7 @@ starting from it. There is no `main` branch yet.
 | 10. Recursive grammars, strings, `json.grammar` (E11–E13) | Built, tested |
 | 11. `sql-schema`, and data model → SQL schema | Built, tested |
 | 12. `where:`, reserved words, line ends, any case (E14–E17), `sql.grammar` | Built, tested |
+| 13. The order of slots (E18), `graph-schema`, domain model → graph schema, `janusgraph.grammar` | Built, tested |
 
 The CLI (`bin/main.ml`) has six commands:
 
@@ -79,7 +80,7 @@ opam install -y --switch=5.3.0 dune alcotest ocamlformat.0.30.0
 Tests are cram tests (`run.t` in `test/check.t`, `test/describe.t`,
 `test/transform.t`, `test/apply.t`, `test/graphql.t`, `test/grammar.t`,
 `test/parse.t`, `test/language.t`, `test/json.t`, `test/json-text.t`,
-`test/sql.t`, `test/sql-text.t` and `test/where.t`). Each step ends
+`test/sql.t`, `test/sql-text.t`, `test/where.t` and `test/graph.t`). Each step ends
 with examples whose output is pinned, broken ones included. The describe test
 round-trips six domains (library, trip, website, both metamodels, and a test domain):
 describe, read the output back, check it.
@@ -106,8 +107,8 @@ describe, read the output back, check it.
 | `lib/same.ml` | Compares two models but for their labels |
 | `lib/describe.ml` | A metamodel as a model of `domain-model`; counts what it leaves out |
 | `lib/report.ml` | `check`, `describe`; finds a model's metamodel (beside the file first, then shipped) |
-| `metamodels/*.domain` | `domain-model`, `data-model`, `graphql-schema`, `json-schema`, `json` and `sql-schema`, embedded in the binary via `lib/dune` → `shipped.ml` |
-| `grammars/graphql.grammar`, `grammars/json.grammar`, `grammars/sql.grammar` | The grammars, embedded in the same way |
+| `metamodels/*.domain` | `domain-model`, `data-model`, `graphql-schema`, `json-schema`, `json`, `sql-schema` and `graph-schema`, embedded in the binary via `lib/dune` → `shipped.ml` |
+| `grammars/graphql.grammar`, `grammars/json.grammar`, `grammars/sql.grammar`, `grammars/janusgraph.grammar` | The grammars, embedded in the same way |
 | `examples/library/library.graphql` | The text of §7.5, written by hand: the acceptance test for steps 6 and 7 |
 | `examples/library/library.domain` | Vivace's library domain: the input of the first case |
 | `examples/library/records-from-facts.transform` | The first transformation, §5.3 |
@@ -119,6 +120,8 @@ describe, read the output back, check it.
 | `examples/library/json-from-json-schema.transform`, `library-json.apply`, `library-json.model` | JSON Schema → JSON, §10.5. The expected output is what Python's JSON reader makes of the text |
 | `examples/library/library.sql` | The text of §11.2, written by hand: the acceptance test for step 12 |
 | `examples/library/sql-from-records.transform`, `library-sql.apply`, `library-sql.model` | Data model → SQL schema, §11.5, with the expected output by hand from the SQL of §11.2 |
+| `examples/library/library.groovy` | The text of §12.2, written by hand: the acceptance test for step 13 |
+| `examples/library/graph-from-facts.transform`, `library-graph.apply`, `library-graph.model` | Domain model → graph schema, §12.5, with the expected output by hand from the text of §12.2 |
 | `examples/vivace/` | Two more Vivace domains, used by the round-trip test |
 
 ## Decisions already made
@@ -171,19 +174,14 @@ Opinion on guarantees, which Q1 asks the project to form: stated in
 
 ## Next steps
 
-**The build orders of proposal §9, §10.10 (JSON Schema) and §11.9 (SQL) are done.**
-
-**Next is property graphs**, proposal §12, ruled 2026-12-28 (Q26 to Q30). It is one step:
-
-- Step 13: the order of slots in `domain-model` and `describe` (E18); then
-  `graph-schema.domain`, `graph-from-facts.transform` and `janusgraph.grammar`, as drafted
-  in §12.4 to §12.6. They were tried, with the order written in by a script, and JanusGraph
-  1.1 took what they gave.
+**The build orders of proposal §9, §10.10 (JSON Schema), §11.9 (SQL) and §12.9 (property
+graphs) are done.** What comes next is for the maintainer to choose, and is proposed in
+proposal.md before it is built. By the order below it is types and clients in one language.
 
 **The direction** (the maintainer, 2026-12-23): several schema metamodels, not only SQL;
 later, types and database clients in various languages; and one grammar model for both
-parsing and serializing. Order from here: property graphs, types
-and clients in one language, each proposed first.
+parsing and serializing. Order from here: types and clients in
+one language, proposed first.
 
 ## Working conventions
 

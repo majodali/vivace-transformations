@@ -3,8 +3,8 @@
 A metamodel says what its models are made of and what must hold of them. It is
 written as `NAME.domain`. A model is written as `NAME.model` and names its
 metamodel: the file `NAME.domain` beside it, or else one that the tool carries
-(`domain-model`, `data-model`, `graphql-schema`, `json-schema`, `json` and
-`sql-schema`, from `metamodels/`). A transformation is written as
+(`domain-model`, `data-model`, `graphql-schema`, `json-schema`, `json`,
+`sql-schema` and `graph-schema`, from `metamodels/`). A transformation is written as
 `NAME.transform` and names two metamodels, found in the same way. A grammar is written
 as `NAME.grammar` and names one.
 
@@ -115,10 +115,12 @@ things, and what it says of them as facts.
   `member of {copy} is lent to {member}`. Its own name is `member`. Two slots of one
   name are numbered: `bed 1 of ...`, `bed 2 of ...`.
 - `at most one` makes a slot single. `exactly one` makes it single and required.
+- Each slot of a sentence comes before each one after it:
+  `copy of ... comes before member of ...`.
 
 `domain-model` cannot yet say a domain's constraints, the words of its kinds of
-value, `not so:`, `called:`, `about:` of a fact, or the order of slots. The first
-line of the output counts those that were left out, except the order.
+value, `not so:`, `called:`, or `about:` of a fact. The first line of the output counts
+those that were left out.
 
 ## A transformation
 
@@ -245,10 +247,12 @@ with the things of the input in its slots, as `the part for copy of {copy} is le
 ## A grammar
 
 A grammar says how the models of one metamodel are written as text. It is
-read both ways, to print and to parse. The three that the tool carries are
+read both ways, to print and to parse. The four that the tool carries are
 [`graphql.grammar`](../grammars/graphql.grammar),
-[`json.grammar`](../grammars/json.grammar), which serves every JSON file, and
-[`sql.grammar`](../grammars/sql.grammar).
+[`json.grammar`](../grammars/json.grammar), which serves every JSON file,
+[`sql.grammar`](../grammars/sql.grammar), and
+[`janusgraph.grammar`](../grammars/janusgraph.grammar), for the schema of a property graph
+in JanusGraph.
 
 | Line | Meaning |
 |---|---|

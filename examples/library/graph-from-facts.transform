@@ -1,0 +1,167 @@
+# From a domain model to the schema of a property graph (docs/proposal.md, 12.5).
+
+transformation: graph from facts
+about: a vertex label for each kind, and for each fact an edge label or a property
+from: domain-model
+to: graph-schema
+
+choices:
+  {f: fact form} is given the name {text}
+    about: What the edge or the property is called.
+    exactly one {text}
+  {s: slot} is called {text}
+    about: The property that an edge has for its value, if not by the name of the slot.
+    at most one {text}
+
+defines:
+  {f: fact form} joins {a: slot} to {b: slot}
+    about: It is an edge from the one to the other, in the order of the sentence.
+    when: {a} is in {f}
+    when: {b} is in {f}
+    when: {a} comes before {b}
+    when: {a} takes some {kind}
+    when: {b} takes some {kind}
+  {f: fact form} is an edge
+    about: It speaks of two things.
+    when: {f} joins {a: slot} to {b: slot}
+  {f: fact form} has a value
+    about: It says a number, a date, a text or a word from a list.
+    when: {s: slot} is in {f}
+    when: {s} holds some {value kind}
+
+requires:
+  a fact speaks of a thing
+    for each: {f: fact form}
+    then: some {s: slot} is in {f}
+    then: {s} takes some {kind}
+
+  two things of a fact have an order
+    about: Without it no edge would be made.
+    for each: {f: fact form}, {a: slot}, {b: slot}
+    when: {a} is in {f}
+    when: {b} is in {f}
+    when: {a} is not {b}
+    when: {a} takes some {kind}
+    when: {b} takes some {kind}
+    either: {a} comes before {b}
+    or: {b} comes before {a}
+
+  a fact speaks of no more than two things
+    for each: {f: fact form}, {a: slot}, {b: slot}, {c: slot}
+    when: {f} joins {a} to {b}
+    when: {f} joins {b} to {c}
+    then: {a} is {c}
+
+  a fact has no more than one value
+    for each: {f: fact form}, {a: slot}, {b: slot}
+    when: {a} is in {f}
+    when: {b} is in {f}
+    when: {a} holds some {value kind}
+    when: {b} holds some {value kind}
+    then: {a} is {b}
+
+  beside a value, a thing is not limited
+    about: The graph could not keep the limit.
+    for each: {f: fact form}, {s: slot}, {v: slot}
+    when: {v} is in {f}
+    when: {v} holds some {value kind}
+    when: {s} is in {f}
+    when: {s} takes some {kind}
+    then: it is not so that {s} is single
+
+rules:
+  the vertex of {k: kind}: a vertex label
+    named: the name of {k} in camelCase
+    so that:
+      it has the name key
+      it is told apart by the name key
+      it has the flag of {f}
+        when: {s: slot} takes {k}
+        when: {s} is in {f: fact form}
+        when: it is not so that {f} has a value
+        when: it is not so that {f} is an edge
+      it has the value of {v}
+        when: {s: slot} takes {k}
+        when: {s} is in {f: fact form}
+        when: it is not so that {f} is an edge
+        when: {v: slot} is in {f}
+        when: {v} holds some {value kind}
+
+  the name key: a property key
+    named: "name"
+    so that:
+      it holds String
+
+  the flag of {f: fact form}: a property key
+    when: it is not so that {f} has a value
+    when: it is not so that {f} is an edge
+    when: {f} is given the name {n: text}
+    named: {n} in camelCase
+    so that:
+      it holds Boolean
+
+  the value of {s: slot}: a property key
+    when: {s} is in {f: fact form}
+    when: {s} holds {v: value kind}
+    when: {f} is given the name {n: text}
+    named: {m} in camelCase
+      when: {s} is called {m: text}
+    named: the name of {s} in camelCase
+      when: {f} is an edge
+    named: {n} in camelCase
+    so that:
+      it holds Double
+        when: the name of {v} is "number"
+      it holds Date
+        when: the name of {v} is "date"
+      it holds String
+        when: the name of {v} is not "number"
+        when: the name of {v} is not "date"
+      it is a set
+        when: it is not so that {s} is single
+        when: it is not so that {f} is an edge
+
+  the edge of {f: fact form}: an edge label
+    when: {f} is an edge
+    when: {f} is given the name {n: text}
+    named: {n} in camelCase
+    so that:
+      it is ONE2ONE
+        when: {f} joins {a: slot} to {b: slot}
+        when: {a} is single
+        when: {b} is single
+      it is ONE2MANY
+        when: {f} joins {a: slot} to {b: slot}
+        when: {a} is single
+        when: it is not so that {b} is single
+      it is MANY2ONE
+        when: {f} joins {a: slot} to {b: slot}
+        when: it is not so that {a} is single
+        when: {b} is single
+      it is SIMPLE
+        when: {f} joins {a: slot} to {b: slot}
+        when: it is not so that {a} is single
+        when: it is not so that {b} is single
+        when: it is not so that {f} has a value
+      it is SIMPLE
+        when: {v: slot} is in {f}
+        when: {v} holds some {value kind}
+        when: {v} is single
+      it is MULTI
+        when: {v: slot} is in {f}
+        when: {v} holds some {value kind}
+        when: it is not so that {v} is single
+      it has the value of {v}
+        when: {v: slot} is in {f}
+        when: {v} holds some {value kind}
+
+  the way of {f: fact form}: a connection
+    when: {f} is an edge
+    so that:
+      it is of the edge of {f}
+      it leaves the vertex of {k}
+        when: {f} joins {a: slot} to {b: slot}
+        when: {a} takes {k: kind}
+      it reaches the vertex of {k}
+        when: {f} joins {a: slot} to {b: slot}
+        when: {b} takes {k: kind}

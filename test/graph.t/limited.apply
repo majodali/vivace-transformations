@@ -1,0 +1,5 @@
+apply: graph from facts
+to: limited
+
+choices:
+  {person} is in {hall} on {date} is given the name "is in"

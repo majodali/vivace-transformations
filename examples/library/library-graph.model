@@ -1,0 +1,51 @@
+# The schema of docs/proposal.md, 12.2, set down by hand from the Groovy there.
+
+model: library graph
+metamodel: graph-schema
+
+property keys: name, onTheShelf
+vertex labels: member, title, copy
+edge labels: copyOf, lentTo, waitsFor, setAsideFor, remindedOf
+connections:
+  copy to its title
+  copy to its borrower
+  member to title
+  copy to who it is kept for
+  member to copy
+
+facts:
+  name holds String
+  onTheShelf holds Boolean
+
+  member has name
+  member is told apart by name
+  title has name
+  title is told apart by name
+  copy has name
+  copy has onTheShelf
+  copy is told apart by name
+
+  copyOf is MANY2ONE
+  copy to its title is of copyOf
+  copy to its title leaves copy
+  copy to its title reaches title
+
+  lentTo is MANY2ONE
+  copy to its borrower is of lentTo
+  copy to its borrower leaves copy
+  copy to its borrower reaches member
+
+  waitsFor is SIMPLE
+  member to title is of waitsFor
+  member to title leaves member
+  member to title reaches title
+
+  setAsideFor is MANY2ONE
+  copy to who it is kept for is of setAsideFor
+  copy to who it is kept for leaves copy
+  copy to who it is kept for reaches member
+
+  remindedOf is SIMPLE
+  member to copy is of remindedOf
+  member to copy leaves member
+  member to copy reaches copy

@@ -1,0 +1,24 @@
+# Made to be hard: values of each sort, a set of them, edges that have a value, a kind
+# joined to itself, and each limit.
+
+domain: club
+kinds: person (people), sports hall, locker
+values:
+  level: beginner, expert
+facts:
+  {person} is of {level}
+    at most one {level}
+  {person} was born on {date}
+    exactly one {date}
+  {person} speaks {text}
+  {person} weighs {number}
+    at most one {number}
+  {locker} is broken
+  {locker} is kept by {person}
+    at most one {locker}
+    at most one {person}
+  {a: person} teaches {b: person}
+    at most one {a}
+  {person} trains in {sports hall} since {date}
+    at most one {date}
+  {person} played in {sports hall} on {date}
