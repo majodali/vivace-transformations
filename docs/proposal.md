@@ -1,6 +1,6 @@
 # Transformation metamodel: proposal
 
-> **Status: proposed 2026-12-20; ruled the same day (§8). Steps 1 to 4 of §9 are built ([reference](reference.md)). §7 is built. §10 is ruled and built. §11, SQL, is ruled and built. §12, property graphs, is ruled and built.** The example in §5 was
+> **Status: proposed 2026-12-20; ruled the same day (§8). Steps 1 to 4 of §9 are built ([reference](reference.md)). §7 is built. §10 is ruled and built. §11, SQL, is ruled and built. §12, property graphs, is ruled and built. §13, TypeScript, is ruled and not built.** The example in §5 was
 > worked by hand. §8 records the rulings.
 
 ## 1. Purpose and scope
@@ -745,8 +745,8 @@ Ruled 2026-12-23, on §7. Each was accepted as proposed:
    printed from.
    *Built 2026-12-24.*
 
-Then, each to be proposed in its turn: JSON Schema (§10), SQL (§11), property graphs (§12), and types and
-clients in one language.
+Then, each to be proposed in its turn: JSON Schema (§10), SQL (§11), property
+graphs (§12), and types and clients in one language, TypeScript (§13).
 
 ## 10. JSON Schema
 
@@ -2227,3 +2227,572 @@ Ruled by the maintainer 2026-12-28. Each was accepted as proposed:
 
     *Built 2026-12-28*, with the drafts above as they stand. JanusGraph 1.1, in memory, took
     both schemas, and refused what they do not allow.
+
+## 13. Types and a client in TypeScript
+
+> **Status: proposed 2026-12-28, ruled 2026-12-28 (§13.8), and not built.** The metamodel, the
+> transformation and the grammar below were all run, on a copy of the tool with the two
+> additions of §13.6. The text was first written without them, and then changed as the
+> trials showed what reads better.
+
+### 13.1 The way to the text
+
+    SQL schema model  ->  client model  ->  text
+               choices          typescript.grammar
+
+**It begins at the SQL schema.** A client has to use the very tables, columns and keys that
+are in the database. The SQL schema has them, with every choice already made.
+
+| From | For | Against |
+|---|---|---|
+| **The SQL schema** (proposed) | It cannot disagree with the tables. And since the tool reads SQL, a client can be made for a database that never had a domain model | Names have been through snake_case: `ISBN` would come back as `isbn` |
+| The data model | Names as they were first written. Types for a program that has no database | The choices of tables, columns and keys are made again, and must be the same |
+
+**The text uses one package**, `postgres`, also called Postgres.js. Its queries are written
+with the values in place, `where "name" = ${key.name}`, and it sends them apart from the
+SQL, so no value can be taken for SQL. The better known `pg` wants them numbered, `$1` and
+`$2`, and a grammar cannot count.
+
+### 13.2 The text to reach
+
+The file begins with
+
+```ts
+import type { ISql } from 'postgres';
+
+export type Numeric = string;
+
+export type Bigint = string;
+
+type Key<T, K extends keyof T> = { [P in K]: NonNullable<T[P]> };
+```
+
+and has this for each table, here `copy`:
+
+```ts
+export type Copy = {
+  name: string;
+  title: string | null;
+  onTheShelf: boolean;
+  setAsideFor: string | null;
+};
+
+export const Copy = (sql: ISql) => {
+  const table = sql("copy");
+  const column = {
+    name: sql("name"),
+    title: sql("title"),
+    onTheShelf: sql("on_the_shelf"),
+    setAsideFor: sql("set_aside_for"),
+  };
+  const all = sql`${column.name} as "name", ${column.title} as "title", ${column.onTheShelf} as "onTheShelf", ${column.setAsideFor} as "setAsideFor"`;
+  return {
+    all: async (): Promise<Copy[]> =>
+      await sql<Copy[]>`select ${all} from ${table}`,
+    get: async (key: Key<Copy, "name">): Promise<Copy | undefined> =>
+      (await sql<Copy[]>`select ${all} from ${table} where ${column.name} = ${key.name}`)[0],
+    byTitle: async (key: Key<Copy, "title">): Promise<Copy[]> =>
+      await sql<Copy[]>`select ${all} from ${table} where ${column.title} = ${key.title}`,
+    bySetAsideFor: async (key: Key<Copy, "setAsideFor">): Promise<Copy[]> =>
+      await sql<Copy[]>`select ${all} from ${table} where ${column.setAsideFor} = ${key.setAsideFor}`,
+    add: async (row: Pick<Copy, "name" | "title" | "onTheShelf" | "setAsideFor">): Promise<Copy> =>
+      (await sql<Copy[]>`insert into ${table} (${column.name}, ${column.title}, ${column.onTheShelf}, ${column.setAsideFor}) values (${row.name}, ${row.title}, ${row.onTheShelf}, ${row.setAsideFor}) returning ${all}`)[0]!,
+    change: async (row: Copy): Promise<Copy | undefined> =>
+      (await sql<Copy[]>`update ${table} set ${column.title} = ${row.title}, ${column.onTheShelf} = ${row.onTheShelf}, ${column.setAsideFor} = ${row.setAsideFor} where ${column.name} = ${row.name} returning ${all}`)[0],
+    remove: async (key: Key<Copy, "name">): Promise<Copy | undefined> =>
+      (await sql<Copy[]>`delete from ${table} where ${column.name} = ${key.name} returning ${all}`)[0],
+  };
+};
+```
+
+`Copy` is both a type and a value, which TypeScript keeps apart. A program writes
+
+```ts
+const copy = await Copy(sql).get({ name: "c1" });
+await sql.begin(async (t) => {
+  await Loan(t).add({ copy: "c1", member: "Ann" });
+});
+```
+
+The whole library was printed, and passed the TypeScript compiler (6.0) with its strict
+checks. It then ran against PostgreSQL 16 with the tables of §11.2. It added, found, changed
+and removed rows; a transaction could be undone; and a title called `Emma'; drop table copy
+--` was only a title. Seven wrong uses, such as a hold asked for with half of its key, were
+each refused by the compiler.
+
+### 13.3 What can be asked
+
+| | For | Gives |
+|---|---|---|
+| `all` | Every table | Every row |
+| `get` | Every table, by its primary key | The row, or nothing |
+| `byTitle` | Each column with a foreign key, unless it is the whole primary key | Every row with that value |
+| A lookup by a unique key | Each one that is given a name | The row, or nothing |
+| `add` | Every table with something to give. Columns that the database numbers are left out | The row as it was stored |
+| `change` | Every table with something to change | The row, or nothing. All of it is written |
+| `remove` | Every table | The row that went, or nothing |
+
+A table can be chosen to be `only read`, and then has none of the last three.
+
+### 13.4 The metamodel
+
+    domain: client
+    about: what a program sees of the tables of a database, and what it can ask of them
+
+    kinds: record type, property (properties), lookup
+
+    values:
+      sort: text, numeric, boolean, date, bigint
+      count: one, many
+
+    facts:
+      {record type} is kept in the table {text}
+        about: Its records are the rows of that table.
+        exactly one {text}
+
+      {record type} can be added to
+        about: The program can ask for a new record.
+
+      {record type} can be changed
+        about: The program can ask for other values in a record.
+
+      {record type} can be removed from
+        about: The program can ask that a record goes.
+
+      {property} is in {record type}
+        about: The property is one of the record type's own.
+        exactly one {record type}
+
+      {property} is kept in the column {text}
+        about: Its values are those of that column.
+        exactly one {text}
+
+      {property} holds {sort}
+        about: Its values are of this type.
+        exactly one {sort}
+
+      {property} may be null
+        about: A record can be without it.
+
+      {property} is in the key
+        about: With the other such properties, it tells one record from another.
+
+      {property} is given
+        about: The program says it when it adds a record. Otherwise the database does.
+
+      {property} can be other
+        about: It is one of those that change when a record is changed.
+
+      {lookup} is of {record type}
+        about: It finds records of the type.
+        exactly one {record type}
+
+      {lookup} goes by {property}
+        about: The program says the value of it, and of the other such properties.
+
+      {lookup} finds {count}
+        about: How many records there can be.
+        exactly one {count}
+
+    must hold:
+      record type names differ
+        for each: {a: record type}, {b: record type}
+        when: {a} is not {b}
+        then: the name of {a} is not the name of {b}
+
+      property names differ within a record type
+        for each: {a: property}, {b: property}, {r: record type}
+        when: {a} is in {r}
+        when: {b} is in {r}
+        when: {a} is not {b}
+        then: the name of {a} is not the name of {b}
+
+      lookup names differ within a record type
+        for each: {a: lookup}, {b: lookup}, {r: record type}
+        when: {a} is of {r}
+        when: {b} is of {r}
+        when: {a} is not {b}
+        then: the name of {a} is not the name of {b}
+
+      no lookup has the name of what is always there
+        for each: {l: lookup}
+        then: the name of {l} is not "all"
+        then: the name of {l} is not "get"
+        then: the name of {l} is not "add"
+        then: the name of {l} is not "change"
+        then: the name of {l} is not "remove"
+
+      every record type has a key
+        for each: {r: record type}
+        then: some {p: property} is in {r}
+        then: {p} is in the key
+
+      what is in the key is not null, and stays
+        for each: {p: property}
+        when: {p} is in the key
+        then: it is not so that {p} may be null
+        then: it is not so that {p} can be other
+
+      what can be added to has something given
+        for each: {r: record type}
+        when: {r} can be added to
+        then: some {p: property} is in {r}
+        then: {p} is given
+
+      what can be changed has something that can be other
+        for each: {r: record type}
+        when: {r} can be changed
+        then: some {p: property} is in {r}
+        then: {p} can be other
+
+      a lookup goes by something
+        for each: {l: lookup}
+        then: {l} goes by some {property}
+
+      a lookup goes by properties of its own record type
+        for each: {l: lookup}, {p: property}, {r: record type}
+        when: {l} goes by {p}
+        when: {l} is of {r}
+        then: {p} is in {r}
+
+It says nothing of TypeScript. Another language would be another grammar. Two things would
+still need a thought then: names in that language's own style, which the transformation
+settles, and what the package for it can do.
+
+### 13.5 The transformation
+
+    transformation: client from sql
+    about: a record type for each table, and a lookup for each foreign key
+    from: sql-schema
+    to: client
+
+    choices:
+      {t: table} is called {text}
+        about: The name of its record type, if it is not that of the table.
+        at most one {text}
+      {c: column} is called {text}
+        about: The name of its property, if it is not that of the column.
+        at most one {text}
+      {u: unique key} is looked up as {text}
+        about: The name of the lookup that goes by it. Without one there is none.
+        at most one {text}
+      {t: table} is only read
+        about: The program does not add, change or remove its records.
+
+    defines:
+      {c: column} shares its key
+        about: It takes another column too to tell one row from another.
+        when: {c} is in the primary key
+        when: {c} is in {t: table}
+        when: {o: column} is in {t}
+        when: {o} is in the primary key
+        when: {o} is not {c}
+      {c: column} is all of its key
+        about: There is no more than one row for each value of it.
+        when: {c} is in the primary key
+        when: it is not so that {c} shares its key
+      {t: table} has something to change
+        about: It has a column that the key does not need and the database does not number.
+        when: {c: column} is in {t}
+        when: it is not so that {c} is in the primary key
+        when: it is not so that {c} is numbered
+      {t: table} has something to give
+        about: It has a column that the database does not number.
+        when: {c: column} is in {t}
+        when: it is not so that {c} is numbered
+
+    rules:
+      the record type of {t: table}: a record type
+        named: {n} in PascalCase
+          when: {t} is called {n: text}
+        named: the name of {t} in PascalCase
+        so that:
+          it is kept in the table the name of {t}
+          it can be added to
+            when: it is not so that {t} is only read
+            when: {t} has something to give
+          it can be changed
+            when: it is not so that {t} is only read
+            when: {t} has something to change
+          it can be removed from
+            when: it is not so that {t} is only read
+
+      the property of {c: column}: a property
+        when: {c} is in {t: table}
+        named: {n} in camelCase
+          when: {c} is called {n: text}
+        named: the name of {c} in camelCase
+        so that:
+          it is in the record type of {t}
+          it is kept in the column the name of {c}
+          it holds {s}
+            when: {c} holds {s: sort}
+          it may be null
+            when: it is not so that {c} is required
+          it is in the key
+            when: {c} is in the primary key
+          it is given
+            when: it is not so that {c} is numbered
+            when: it is not so that {t} is only read
+          it can be other
+            when: it is not so that {c} is in the primary key
+            when: it is not so that {c} is numbered
+            when: it is not so that {t} is only read
+
+      the lookup by {c: column}: a lookup
+        about: One key can lead from many rows.
+        when: some {foreign key} is from {c}
+        when: it is not so that {c} is all of its key
+        when: {c} is in {t: table}
+        named: "by " {n} in camelCase
+          when: {c} is called {n: text}
+        named: "by " the name of {c} in camelCase
+        so that:
+          it is of the record type of {t}
+          it goes by the property of {c}
+          it finds many
+
+      the lookup for {u: unique key}: a lookup
+        when: {u} is on {t: table}
+        when: {u} is looked up as {n: text}
+        named: {n} in camelCase
+        so that:
+          it is of the record type of {t}
+          it goes by the property of {c}
+            when: {c: column} counts in {u}
+          it finds one
+
+The library needs no choice at all. A table's name can be changed for the program: with
+`class is called "course"`, the type is `Course` and the table is still `class`.
+
+This was tried from an SQL file alone, made to be hard: rows that the database numbers, a
+table with nothing else in it, keys of two columns, a unique key with a lookup, a table that
+is only read, and every sort of value. The file was parsed, made into a client, printed,
+parsed back, compiled, and run. A day came back as the same day in two time zones, and a
+number of twenty decimals with all of them.
+
+### 13.6 What the language needs
+
+Two small things, and a repair.
+
+**E19. A name in double quotes.** `{c: text} in double quotes` is there already. This adds
+`the name of {p} in double quotes`, for `"onTheShelf"`. The text in a grammar is itself in
+double quotes, so there was no way to write one.
+
+**E20. A value beside a name that is written again.** An `each` with `where:` could write
+the name alone. It can now also write a value that its `when:` finds:
+
+    each {p: property}, on a line of its own: the name of {p} ": sql(" {c: text} in double quotes "),"
+      where: {p} is in {r}
+      when: {p} is kept in the column {c}
+
+A property is first written in its type, and here its column is added.
+
+**The repair.** An `each` with a `where:` and no `when:` writes every thing of its kind, and
+not only those for which the `where:` holds. No text came out wrong: printing parses what
+it wrote, and refused. No grammar in the tool has such a line.
+
+### 13.7 The grammar
+
+    grammar: typescript
+    of: client
+    about: types and a client for PostgreSQL, by way of the package postgres
+
+    words:
+      name: a letter or "_", then letters, digits or "_"
+      but not: "ISql", "Numeric", "Bigint", "Date", "Key", "NonNullable", "Pick", "Promise"
+
+    skip: spaces, line ends, "//" to the end of its line
+
+    text:
+      the client:
+        "import type { ISql } from 'postgres';"
+        a blank line
+        "export type Numeric = string;"
+        a blank line
+        "export type Bigint = string;"
+        a blank line
+        "type Key<T, K extends keyof T> = { [P in K]: NonNullable<T[P]> };"
+        a blank line
+        each {r: record type}, with a blank line between: the record type {r}
+
+      the record type {r: record type}:
+        "export type " the name of {r} " = {"
+        each {p: property}, on a line of its own: the property {p}
+          when: {p} is in {r}
+        "}" ";"
+        a blank line
+        "export const " the name of {r} " = (sql: ISql) => {"
+        on a line of its own: "const table = sql(" {t: text} in double quotes ");"
+          when: {r} is kept in the table {t}
+        on a line of its own: the columns of {r}
+        on a line of its own: "const all = sql`" all of {r} "`;"
+        on a line of its own: what is asked of {r}
+        "}" ";"
+
+      the property {p: property}:
+        the name of {p} ": "
+        either: "string"
+          when: {p} holds text
+        or: "Numeric"
+          when: {p} holds numeric
+        or: "boolean"
+          when: {p} holds boolean
+        or: "Date"
+          when: {p} holds date
+        or: "Bigint"
+          when: {p} holds bigint
+        maybe: " | null"
+          when: {p} may be null
+        ";"
+
+      the columns of {r: record type}:
+        "const column = {"
+        each {p: property}, on a line of its own: the name of {p} ": sql(" {c: text} in double quotes "),"
+          where: {p} is in {r}
+          when: {p} is kept in the column {c}
+        "}" ";"
+
+      all of {r: record type}:
+        each {p: property}, with ", " between: "${column." the name of {p} "} as " the name of {p} in double quotes
+          where: {p} is in {r}
+
+      what is asked of {r: record type}:
+        "return {"
+        on a line of its own: all the records of {r}
+        on a line of its own: one record of {r}
+        each {l: lookup}, on a line of its own: the lookup {l}
+          when: {l} is of {r}
+        maybe: on a line of its own: adding to {r}
+          when: {r} can be added to
+        maybe: on a line of its own: a change in {r}
+          when: {r} can be changed
+        maybe: on a line of its own: a removal from {r}
+          when: {r} can be removed from
+        "}" ";"
+
+      all the records of {r: record type}:
+        "all: async (): Promise<" the name of {r} "[]> =>"
+        on a line of its own: "await sql<" the name of {r} "[]>`select ${all} from ${table}`,"
+
+      one record of {r: record type}:
+        "get: async (key: Key<" the name of {r} ", " the key of {r} ">): Promise<" the name of {r} " | undefined> =>"
+        on a line of its own: "(await sql<" the name of {r} "[]>`select ${all} from ${table} where " the row by key of {r} "`)[0],"
+
+      the lookup {l: lookup}:
+        the name of {l} ": async (key: Key<" the name of {r: record type} ", "
+          when: {l} is of {r}
+        each {p: property}, with " | " between: the name of {p} in double quotes
+          where: {l} is of {r: record type}
+          where: {p} is in {r}
+          when: {l} goes by {p}
+        ">): Promise<"
+        either: one found by {l}
+          when: {l} finds one
+        or: those found by {l}
+          when: {l} finds many
+
+      one found by {l: lookup}:
+        the name of {r: record type} " | undefined> =>"
+          when: {l} is of {r}
+        on a line of its own: "(await sql<" the name of {r: record type} "[]>`select ${all} from ${table} where " what is asked by {l} "`)[0],"
+          when: {l} is of {r}
+
+      those found by {l: lookup}:
+        the name of {r: record type} "[]> =>"
+          when: {l} is of {r}
+        on a line of its own: "await sql<" the name of {r: record type} "[]>`select ${all} from ${table} where " what is asked by {l} "`,"
+          when: {l} is of {r}
+
+      what is asked by {l: lookup}:
+        each {p: property}, with " and " between: "${column." the name of {p} "} = ${key." the name of {p} "}"
+          where: {l} is of {r: record type}
+          where: {p} is in {r}
+          when: {l} goes by {p}
+
+      adding to {r: record type}:
+        "add: async (row: Pick<" the name of {r} ", " what is given to {r} ">): Promise<" the name of {r} "> =>"
+        on a line of its own: "(await sql<" the name of {r} "[]>`insert into ${table} (" the columns given to {r} ") values (" the values given to {r} ") returning ${all}`)[0]!,"
+
+      a change in {r: record type}:
+        "change: async (row: " the name of {r} "): Promise<" the name of {r} " | undefined> =>"
+        on a line of its own: "(await sql<" the name of {r} "[]>`update ${table} set " what can be other in {r} " where " the row of {r} " returning ${all}`)[0],"
+
+      a removal from {r: record type}:
+        "remove: async (key: Key<" the name of {r} ", " the key of {r} ">): Promise<" the name of {r} " | undefined> =>"
+        on a line of its own: "(await sql<" the name of {r} "[]>`delete from ${table} where " the row by key of {r} " returning ${all}`)[0],"
+
+      the key of {r: record type}:
+        each {p: property}, with " | " between: the name of {p} in double quotes
+          where: {p} is in {r}
+          when: {p} is in the key
+
+      the row by key of {r: record type}:
+        each {p: property}, with " and " between: "${column." the name of {p} "} = ${key." the name of {p} "}"
+          where: {p} is in {r}
+          when: {p} is in the key
+
+      the row of {r: record type}:
+        each {p: property}, with " and " between: "${column." the name of {p} "} = ${row." the name of {p} "}"
+          where: {p} is in {r}
+          when: {p} is in the key
+
+      what is given to {r: record type}:
+        each {p: property}, with " | " between: the name of {p} in double quotes
+          where: {p} is in {r}
+          when: {p} is given
+
+      the columns given to {r: record type}:
+        each {p: property}, with ", " between: "${column." the name of {p} "}"
+          where: {p} is in {r}
+          when: {p} is given
+
+      the values given to {r: record type}:
+        each {p: property}, with ", " between: "${row." the name of {p} "}"
+          where: {p} is in {r}
+          when: {p} is given
+
+      what can be other in {r: record type}:
+        each {p: property}, with ", " between: "${column." the name of {p} "} = ${row." the name of {p} "}"
+          where: {p} is in {r}
+          when: {p} can be other
+
+It prints the library and parses it back to the same model.
+
+#### Limits to know of
+
+- `Numeric` and `Bigint` are text. That is how the package gives them, and a JavaScript
+  number would round a large one.
+- A `Date` for a day is midnight in UTC. A program that shows it in local time can show the
+  day before.
+- `all` has no order and no limit. There are no joins, and no change of only some
+  properties. The parts are plain SQL, so a program can write its own beside them.
+- Parsing reads what this grammar writes, in any layout. It does not read TypeScript in
+  general.
+- A comment cannot be printed, since parsing skips comments. So the file does not say that
+  it was made by a tool.
+- Lines are long, as a grammar does not break them. A formatter can.
+- A foreign key is the key of the other row, not the row. Nothing in the types says whose
+  key it is.
+- CI checks the text, and does not compile or run it. That is done by hand, as with
+  PostgreSQL and JanusGraph.
+
+### 13.8 Rulings
+
+Ruled by the maintainer 2026-12-28. Each was accepted as proposed:
+
+| # | Question | Ruling |
+|---|---|---|
+| Q31 | Does the client begin at the SQL schema? | Yes. Types for a program without a database can come from the data model later |
+| Q32 | Is it written for the package `postgres`? | Yes. `pg` would need grammars that count |
+| Q33 | Is `client` one metamodel for all languages, with a grammar for each? | Yes, and the next language will show whether it holds |
+| Q34 | Are large and exact numbers text in the program? | Yes. The alternative is JavaScript's `number`, which is easier to use and can be wrong |
+| Q35 | Are the seven rows of §13.3 what a client can be asked? | Yes. Joins, pages and partial changes wait until there is a use for them |
+| Q36 | Do grammars get E19 and E20? | Yes |
+
+### 13.9 Building it
+
+14. `client`, and the transformation from `sql-schema`. *Done when* the library gives a
+    client model written by hand, and the hard case and what must be refused are tested.
+15. E19, E20, the repair, and `typescript.grammar`. *Done when* the library's model prints as
+    the text of §13.2, which parses back to it, compiles, and runs against PostgreSQL.

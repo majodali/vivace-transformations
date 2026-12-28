@@ -175,13 +175,21 @@ Opinion on guarantees, which Q1 asks the project to form: stated in
 ## Next steps
 
 **The build orders of proposal §9, §10.10 (JSON Schema), §11.9 (SQL) and §12.9 (property
-graphs) are done.** What comes next is for the maintainer to choose, and is proposed in
-proposal.md before it is built. By the order below it is types and clients in one language.
+graphs) are done.**
+
+**Next are types and a client in TypeScript**, proposal §13, ruled 2026-12-28 (Q31 to Q36):
+
+- Step 14: `client.domain` and `client-from-sql.transform`, as drafted in §13.4 and §13.5.
+- Step 15: names in double quotes (E19), a value beside a name written again (E20), the
+  repair of an `each` with `where:` and no `when:` (§13.6), and `typescript.grammar`.
+
+All of it was tried on a copy of the tool, and the text compiled and ran against
+PostgreSQL 16.
 
 **The direction** (the maintainer, 2026-12-23): several schema metamodels, not only SQL;
 later, types and database clients in various languages; and one grammar model for both
-parsing and serializing. Order from here: types and clients in
-one language, proposed first.
+parsing and serializing. Order from here: types and
+a client in TypeScript.
 
 ## Working conventions
 
