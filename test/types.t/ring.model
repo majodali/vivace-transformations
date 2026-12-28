@@ -1,0 +1,13 @@
+model: ring
+metamodel: data-model
+record types: egg, hen
+fields:
+  a named "hen"
+  b named "egg"
+facts:
+  a is in egg
+  a points to hen
+  a identifies its record
+  b is in hen
+  b points to egg
+  b identifies its record

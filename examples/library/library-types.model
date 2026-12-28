@@ -1,0 +1,70 @@
+# What types-from-records should make of the library's data model (docs/proposal.md, 15.4),
+# written by hand from the text of 15.2.
+
+model: library types
+metamodel: types
+
+record types: Member, Title, Copy, Loan, Hold, Reminder
+
+key types: MemberKey, TitleKey, CopyKey, LoanKey, HoldKey, ReminderKey
+
+properties:
+  Member.name named "name"
+  Title.name named "name"
+  Copy.name named "name"
+  Copy.title named "title"
+  Copy.onTheShelf named "onTheShelf"
+  Copy.setAsideFor named "setAsideFor"
+  Loan.copy named "copy"
+  Loan.member named "member"
+  Hold.member named "member"
+  Hold.title named "title"
+  Reminder.member named "member"
+  Reminder.copy named "copy"
+
+facts:
+  Member.name is in Member
+  Member.name holds text
+  MemberKey is of Member
+  MemberKey is the value of Member.name
+
+  Title.name is in Title
+  Title.name holds text
+  TitleKey is of Title
+  TitleKey is the value of Title.name
+
+  Copy.name is in Copy
+  Copy.name holds text
+  Copy.title is in Copy
+  Copy.title holds TitleKey
+  Copy.title may be missing
+  Copy.onTheShelf is in Copy
+  Copy.onTheShelf holds boolean
+  Copy.setAsideFor is in Copy
+  Copy.setAsideFor holds MemberKey
+  Copy.setAsideFor may be missing
+  CopyKey is of Copy
+  CopyKey is the value of Copy.name
+
+  Loan.copy is in Loan
+  Loan.copy holds CopyKey
+  Loan.member is in Loan
+  Loan.member holds MemberKey
+  LoanKey is of Loan
+  LoanKey is the value of Loan.copy
+
+  Hold.member is in Hold
+  Hold.member holds MemberKey
+  Hold.title is in Hold
+  Hold.title holds TitleKey
+  HoldKey is of Hold
+  HoldKey has Hold.member
+  HoldKey has Hold.title
+
+  Reminder.member is in Reminder
+  Reminder.member holds MemberKey
+  Reminder.copy is in Reminder
+  Reminder.copy holds CopyKey
+  ReminderKey is of Reminder
+  ReminderKey has Reminder.member
+  ReminderKey has Reminder.copy

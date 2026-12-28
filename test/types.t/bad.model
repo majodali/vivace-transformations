@@ -1,0 +1,28 @@
+# One fault for each thing that must hold, but for the names.
+
+model: bad
+metamodel: types
+record types: Empty, Loan, Hold
+key types: one, other, neither, both
+properties: copy, member, note, nothing, day
+facts:
+  copy is in Loan
+  copy holds text
+  copy holds one
+  member is in Loan
+  member holds text
+  member may be missing
+  nothing is in Loan
+  note is in Hold
+  note holds text
+  day is in Hold
+  day holds date
+  day may be missing
+  one is of Loan
+  one is the value of member
+  other is of Loan
+  other has copy
+  neither is of Empty
+  both is of Hold
+  both is the value of note
+  both has day

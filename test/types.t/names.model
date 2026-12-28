@@ -1,0 +1,23 @@
+model: names
+metamodel: types
+record types:
+  a named "Loan"
+  b named "Loan"
+key types:
+  k named "Loan"
+  l named "Loan"
+properties:
+  p named "copy"
+  q named "copy"
+  r named "copy"
+facts:
+  p is in a
+  p holds text
+  q is in a
+  q holds number
+  r is in b
+  r holds k
+  k is of a
+  k is the value of p
+  l is of b
+  l is the value of r

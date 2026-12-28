@@ -1,0 +1,59 @@
+# The types of a program in TypeScript (docs/proposal.md, 15.6). The words that no name can be
+# are the types that the text uses itself.
+
+grammar: typescript-types
+of: types
+about: a type for each record type, and one for its key
+
+words:
+  name: a letter or "_", then letters, digits or "_"
+  but not: "Day", "Pick"
+
+skip: spaces, line ends, "//" to the end of its line
+
+text:
+  the types:
+    "export type Day = string;"
+    a blank line
+    each {r: record type}, with a blank line between: the record type {r}
+    a blank line
+    each {k: key type}, with a line end between: the key type {k}
+
+  the record type {r: record type}:
+    "export type " the name of {r} " = {"
+    each {p: property}, on a line of its own: the property {p}
+      when: {p} is in {r}
+    "}" ";"
+
+  the property {p: property}:
+    the name of {p}
+    either: "?: "
+      when: {p} may be missing
+    or: ": "
+    either: "string"
+      when: {p} holds text
+    or: "number"
+      when: {p} holds number
+    or: "boolean"
+      when: {p} holds boolean
+    or: "Day"
+      when: {p} holds date
+    or: the name of {k: key type}
+      when: {p} holds {k}
+    ";"
+
+  the key type {k: key type}:
+    "export type " the name of {k} " = "
+    either: the name of {r: record type} "[" the name of {p: property} in double quotes "]"
+      where: {p} is in {r}
+      when: {k} is of {r}
+      when: {k} is the value of {p}
+    or: "Pick<" the name of {r: record type} ", " the parts of {k} ">"
+      when: {k} is of {r}
+    ";"
+
+  the parts of {k: key type}:
+    each {p: property}, with " | " between: the name of {p} in double quotes
+      where: {k} is of {r: record type}
+      where: {p} is in {r}
+      when: {k} has {p}

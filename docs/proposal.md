@@ -1,6 +1,6 @@
 # Transformation metamodel: proposal
 
-> **Status: proposed 2026-12-20; ruled the same day (§8). Steps 1 to 4 of §9 are built ([reference](reference.md)). §7 is built. §10 is ruled and built. §11, SQL, is ruled and built. §12, property graphs, is ruled and built. §13, TypeScript, is ruled and built. §14, OCaml, is ruled and built. §15, types from the data model, is ruled and not built.** The example in §5 was
+> **Status: proposed 2026-12-20; ruled the same day (§8). Steps 1 to 4 of §9 are built ([reference](reference.md)). §7 is built. §10 is ruled and built. §11, SQL, is ruled and built. §12, property graphs, is ruled and built. §13, TypeScript, is ruled and built. §14, OCaml, is ruled and built. §15, types from the data model, is ruled, and its step 18 is built.** The example in §5 was
 > worked by hand. §8 records the rulings.
 
 ## 1. Purpose and scope
@@ -3347,9 +3347,8 @@ Ruled by the maintainer 2026-12-28. Each was accepted as proposed:
 
 ## 15. Types from the data model
 
-> **Status: proposed 2026-12-28, ruled 2026-12-28 (§15.8), and not built.** Everything
-> below was run: the metamodel, the transformation and the TypeScript on the tool as it stands, and
-> the OCaml on a copy of it with the addition of §15.5.
+> **Status: proposed 2026-12-28, ruled 2026-12-28 (§15.8). Step 18 is built.**
+> The OCaml was run on a copy of the tool with the addition of §15.5.
 
 ### 15.1 What it is for
 
@@ -3818,5 +3817,6 @@ Ruled by the maintainer 2026-12-28. Each was accepted as proposed:
 18. The metamodel `types`, `types-from-records.transform`, and `typescript-types.grammar`.
     *Done when* the library's model is one written by hand, its text is that of §15.2 and
     parses back, and both the library and a harder case compile.
+    *Built 2026-12-28.*
 19. E23 and `ocaml-types.grammar`. *Done when* the same holds in OCaml, and what a part
     beside a name must not write is still refused.

@@ -1,0 +1,57 @@
+# A harder case: numbers, dates, records that point to their own type, a key within a key, and
+# a record type that has the name of a type that the text uses.
+
+model: works
+metamodel: data-model
+record types: person, team, badge, shift report, day
+fields:
+  a named "number"
+  b named "born on"
+  c named "boss"
+  d named "team"
+  e named "town"
+  f named "name"
+  g named "holder"
+  h named "badge"
+  i named "date"
+  j named "hours worked"
+  k named "done"
+  l named "earlier report"
+  m named "when"
+facts:
+  a is in person
+  a holds number
+  a identifies its record
+  b is in person
+  b holds date
+  b may be missing
+  c is in person
+  c points to person
+  c may be missing
+  d is in person
+  d points to team
+  e is in team
+  e holds text
+  e identifies its record
+  f is in team
+  f holds text
+  f identifies its record
+  g is in badge
+  g points to person
+  g identifies its record
+  h is in shift report
+  h points to badge
+  h identifies its record
+  i is in shift report
+  i holds date
+  i identifies its record
+  j is in shift report
+  j holds number
+  k is in shift report
+  k holds yes/no
+  l is in shift report
+  l points to shift report
+  l may be missing
+  m is in day
+  m holds date
+  m identifies its record

@@ -12,6 +12,7 @@
   ../grammars/janusgraph.grammar
   ../grammars/typescript.grammar
   ../grammars/ocaml.grammar
+  ../grammars/typescript-types.grammar
   ../metamodels/domain-model.domain
   ../metamodels/data-model.domain
   ../metamodels/graphql-schema.domain
@@ -19,7 +20,8 @@
   ../metamodels/json.domain
   ../metamodels/sql-schema.domain
   ../metamodels/graph-schema.domain
-  ../metamodels/client.domain)
+  ../metamodels/client.domain
+  ../metamodels/types.domain)
  (action
   (with-stdout-to
    shipped.ml
@@ -40,6 +42,8 @@
     (cat ../metamodels/graph-schema.domain)
     (echo "|domain}); (\"client\", {domain|")
     (cat ../metamodels/client.domain)
+    (echo "|domain}); (\"types\", {domain|")
+    (cat ../metamodels/types.domain)
     (echo "|domain}) ]\nlet grammars = [ (\"graphql\", {grammar|")
     (cat ../grammars/graphql.grammar)
     (echo "|grammar}); (\"json\", {grammar|")
@@ -52,4 +56,6 @@
     (cat ../grammars/typescript.grammar)
     (echo "|grammar}); (\"ocaml\", {grammar|")
     (cat ../grammars/ocaml.grammar)
+    (echo "|grammar}); (\"typescript-types\", {grammar|")
+    (cat ../grammars/typescript-types.grammar)
     (echo "|grammar}) ]\n")))))

@@ -14,7 +14,7 @@ problem, the fallback is to look at standardising a shared library.
 
 First cases, in order: **domain model → data model** (done), then
 **data model → GraphQL schema → text** (done, and back from text), then
-**data model → JSON Schema → JSON → text** (done; text is parsed back as far as the JSON model), and **data model → SQL schema → text** (done, both ways between the last two), and **domain model → property graph schema → text** (done, for JanusGraph, both ways between the last two), and **SQL schema → client → TypeScript or OCaml** (done, both ways between the last two). Only one-way derivations for now.
+**data model → JSON Schema → JSON → text** (done; text is parsed back as far as the JSON model), and **data model → SQL schema → text** (done, both ways between the last two), and **domain model → property graph schema → text** (done, for JanusGraph, both ways between the last two), and **SQL schema → client → TypeScript or OCaml** (done, both ways between the last two), and **data model → types → TypeScript** (done, both ways between the last two). Only one-way derivations for now.
 
 Read next: [proposal.md](proposal.md) (design, worked example, rulings, order) and
 [reference.md](reference.md) (the notation that is built).
@@ -24,7 +24,7 @@ Read next: [proposal.md](proposal.md) (design, worked example, rulings, order) a
 Work is on branch `first-case`; cloud sessions work on a `claude/...` branch
 starting from it. There is no `main` branch yet.
 
-| Step (§9, §10.10 from 8, §11.9 from 11, §12.9 from 13, §13.9 from 14, and §14.8 from 16) | State |
+| Step (§9, §10.10 from 8, §11.9 from 11, §12.9 from 13, §13.9 from 14, §14.8 from 16, and §15.9 from 18) | State |
 |---|---|
 | 1. `.domain` with constraints (E1–E5); a `.model` checked against a metamodel | Built, tested |
 | 2. The two metamodels of §5; a `.domain` read as a model of `domain-model` | Built, tested |
@@ -43,6 +43,7 @@ starting from it. There is no `main` branch yet.
 | 15. Names in double quotes (E19), a value beside a name written again (E20), `typescript.grammar` | Built, tested |
 | 16. A part beside a name written again (E21), a thing found by a value (E22), names in snake_case | Built, tested |
 | 17. `ocaml.grammar` | Built, tested; the library's text and that of the hard case compiled, and ran against PostgreSQL 16 |
+| 18. `types`, data model → types, `typescript-types.grammar` | Built, tested; the library's text and that of a harder case compiled |
 
 The CLI (`bin/main.ml`) has six commands:
 
@@ -111,8 +112,8 @@ describe, read the output back, check it.
 | `lib/same.ml` | Compares two models but for their labels |
 | `lib/describe.ml` | A metamodel as a model of `domain-model`; counts what it leaves out |
 | `lib/report.ml` | `check`, `describe`; finds a model's metamodel (beside the file first, then shipped) |
-| `metamodels/*.domain` | `domain-model`, `data-model`, `graphql-schema`, `json-schema`, `json`, `sql-schema`, `graph-schema` and `client`, embedded in the binary via `lib/dune` → `shipped.ml` |
-| `grammars/graphql.grammar`, `grammars/json.grammar`, `grammars/sql.grammar`, `grammars/janusgraph.grammar`, `grammars/typescript.grammar`, `grammars/ocaml.grammar` | The grammars, embedded in the same way |
+| `metamodels/*.domain` | `domain-model`, `data-model`, `graphql-schema`, `json-schema`, `json`, `sql-schema`, `graph-schema`, `client` and `types`, embedded in the binary via `lib/dune` → `shipped.ml` |
+| `grammars/graphql.grammar`, `grammars/json.grammar`, `grammars/sql.grammar`, `grammars/janusgraph.grammar`, `grammars/typescript.grammar`, `grammars/ocaml.grammar`, `grammars/typescript-types.grammar` | The grammars, embedded in the same way |
 | `examples/library/library.graphql` | The text of §7.5, written by hand: the acceptance test for steps 6 and 7 |
 | `examples/library/library.domain` | Vivace's library domain: the input of the first case |
 | `examples/library/records-from-facts.transform` | The first transformation, §5.3 |
@@ -129,6 +130,7 @@ describe, read the output back, check it.
 | `examples/library/library.ts` | The text of §13.2, the whole of it |
 | `examples/library/client-from-sql.transform`, `library-client.apply`, `library-client.model` | SQL schema → client, §13.5, with the expected output by hand |
 | `examples/library/library-ocaml.apply`, `library-ocaml.model`, `library.ml` | The same client in OCaml, §14, with the expected model and text |
+| `examples/library/types-from-records.transform`, `library-types.apply`, `library-types.model`, `library-types.ts` | Data model → types, §15.4, with the expected model by hand, and the text of §15.2 |
 | `examples/vivace/` | Two more Vivace domains, used by the round-trip test |
 
 ## Decisions already made
@@ -192,9 +194,10 @@ stay as it is printed.
 2026-12-28 (Q42 to Q47).
 
 - Step 18: the metamodel `types`, `types-from-records.transform` and `typescript-types.grammar`.
-- Step 19: the names of other things in a part beside a name (E23), and `ocaml-types.grammar`.
+  Built.
+- Step 19, next: the names of other things in a part beside a name (E23), and `ocaml-types.grammar`.
 
-It was all tried, the OCaml on a copy of the tool. Left open so far:
+The OCaml was tried on a copy of the tool. Left open so far:
 
 - Joins, pages and partial changes in a client (Q35).
 - A vertex for a fact of three things (§12.8, Q29).
