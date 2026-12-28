@@ -1,6 +1,6 @@
 # Transformation metamodel: proposal
 
-> **Status: proposed 2026-12-20; ruled the same day (§8). Steps 1 to 4 of §9 are built ([reference](reference.md)). §7 is built. §10 is ruled and built. §11, SQL, is ruled and built. §12, property graphs, is ruled and built. §13, TypeScript, is ruled and built. §14, OCaml, is ruled, and its step 16 is built.** The example in §5 was
+> **Status: proposed 2026-12-20; ruled the same day (§8). Steps 1 to 4 of §9 are built ([reference](reference.md)). §7 is built. §10 is ruled and built. §11, SQL, is ruled and built. §12, property graphs, is ruled and built. §13, TypeScript, is ruled and built. §14, OCaml, is ruled and built.** The example in §5 was
 > worked by hand. §8 records the rulings.
 
 ## 1. Purpose and scope
@@ -2804,9 +2804,7 @@ Ruled by the maintainer 2026-12-28. Each was accepted as proposed:
 
 ## 14. A client in a second language, OCaml
 
-> **Status: proposed 2026-12-28, ruled 2026-12-28 (§14.7). Step 16 is built.** Everything
-> below was run: the transformation on the tool as it stands, and the grammar on a copy of it with the
-> two additions of §14.5.
+> **Status: proposed 2026-12-28, ruled the same day (§14.7), and built.**
 
 ### 14.1 What it is for
 
@@ -3343,3 +3341,5 @@ Ruled by the maintainer 2026-12-28. Each was accepted as proposed:
     *Built 2026-12-28.* The grammar of §14.6 is sound on it, and gives the text of §14.2.
 17. `ocaml.grammar`. *Done when* the library's text is that of §14.2, parses back to its
     model, compiles, and runs against PostgreSQL.
+    *Built 2026-12-28.* The hard schema's text also compiled and ran, and what §14.3 lists was
+    done again with the built tool.

@@ -337,6 +337,323 @@ Names in the style of another language.
   
   facts:
 
+The same in OCaml.
+
+  $ cp $E/library-ocaml.apply .
+  $ transform check ../../grammars/ocaml.grammar
+  ocaml (a grammar of client): 40 parts
+  
+  Sound.
+  $ transform apply library-ocaml.apply > ocaml.model
+  $ transform same ocaml.model $E/library-ocaml.model
+  The same, but for what things are called here.
+  $ transform print ocaml.model ocaml | diff - $E/library.ml
+  $ transform print $E/library-ocaml.model ocaml | diff - $E/library.ml
+  $ transform parse $E/library.ml ocaml > ocaml-back.model
+  $ transform same ocaml-back.model $E/library-ocaml.model
+  The same, but for what things are called here.
+  $ transform apply shop-ocaml.apply > shop-ocaml.model
+  $ transform print shop-ocaml.model ocaml | tee shop.ml
+  open Caqti.Templater
+  
+  module Row = Caqti.Template.Row_type
+  
+  type numeric = string
+  
+  let numeric : numeric Row.t = Row.string
+  
+  module Course = struct
+    type t = {
+      id : int64;
+      code : string;
+      year : numeric;
+      begins : Ptime.t option;
+      is_open : bool option;
+    }
+  
+    let t =
+      Row.product (fun id code year begins is_open -> Ok ({ id; code; year; begins; is_open } : t))
+        @@ Row.proj Row.int64 (fun (r : t) -> r.id)
+        @@ Row.proj Row.string (fun (r : t) -> r.code)
+        @@ Row.proj numeric (fun (r : t) -> r.year)
+        @@ Row.proj (Row.option Row.pdate) (fun (r : t) -> r.begins)
+        @@ Row.proj (Row.option Row.bool) (fun (r : t) -> r.is_open)
+        @@ Row.proj_end
+  
+    type key = {
+      id : int64;
+    }
+  
+    let key =
+      Row.product (fun id -> Ok ({ id } : key))
+        @@ Row.proj Row.int64 (fun (r : key) -> r.id)
+        @@ Row.proj_end
+  
+    let table = {|"class"|}
+  
+    let columns = {|"id" as "id", "code" as "code", "year" as "year", "begins" as "begins", "open" as "is_open"|}
+  
+    let all =
+      static T.(unit -->* t) @@
+        {|select |} ^ columns ^ {| from |} ^ table
+  
+    let get =
+      static T.(key -->? t) @@
+        {|select |} ^ columns ^ {| from |} ^ table ^ {| where "id" = ?::bigint|}
+  
+    type fresh = {
+      code : string;
+      year : numeric;
+      begins : Ptime.t option;
+      is_open : bool option;
+    }
+  
+    let fresh =
+      Row.product (fun code year begins is_open -> Ok ({ code; year; begins; is_open } : fresh))
+        @@ Row.proj Row.string (fun (r : fresh) -> r.code)
+        @@ Row.proj numeric (fun (r : fresh) -> r.year)
+        @@ Row.proj (Row.option Row.pdate) (fun (r : fresh) -> r.begins)
+        @@ Row.proj (Row.option Row.bool) (fun (r : fresh) -> r.is_open)
+        @@ Row.proj_end
+  
+    let add =
+      static T.(fresh -->! t) @@
+      {|insert into |} ^ table ^ {| ("code", "year", "begins", "open") select ?::text as "code", ?::numeric as "year", ?::date as "begins", ?::boolean as "open" returning |} ^ columns
+  
+    let changed =
+      Row.product (fun code year begins is_open (* by *) id -> Ok ({ id; code; year; begins; is_open } : t))
+        @@ Row.proj Row.string (fun (r : t) -> r.code)
+        @@ Row.proj numeric (fun (r : t) -> r.year)
+        @@ Row.proj (Row.option Row.pdate) (fun (r : t) -> r.begins)
+        @@ Row.proj (Row.option Row.bool) (fun (r : t) -> r.is_open)
+        (* by *)
+        @@ Row.proj Row.int64 (fun (r : t) -> r.id)
+        @@ Row.proj_end
+  
+    let change =
+      static T.(changed -->? t) @@
+      {|update |} ^ table ^ {| set "code" = ?::text, "year" = ?::numeric, "begins" = ?::date, "open" = ?::boolean where "id" = ?::bigint returning |} ^ columns
+  
+    let remove =
+      static T.(key -->? t) @@
+      {|delete from |} ^ table ^ {| where "id" = ?::bigint returning |} ^ columns
+  
+    type by_code = {
+      code : string;
+      year : numeric;
+    }
+  
+    let by_code =
+      Row.product (fun code year -> Ok ({ code; year } : by_code))
+        @@ Row.proj Row.string (fun (r : by_code) -> r.code)
+        @@ Row.proj numeric (fun (r : by_code) -> r.year)
+        @@ Row.proj_end
+  
+    let by_code =
+      static T.(by_code -->? t) @@
+      {|select |} ^ columns ^ {| from |} ^ table ^ {| where "code" = ?::text and "year" = ?::numeric|}
+  end
+  
+  module Ticket = struct
+    type t = {
+      id : int64;
+    }
+  
+    let t =
+      Row.product (fun id -> Ok ({ id } : t))
+        @@ Row.proj Row.int64 (fun (r : t) -> r.id)
+        @@ Row.proj_end
+  
+    type key = {
+      id : int64;
+    }
+  
+    let key =
+      Row.product (fun id -> Ok ({ id } : key))
+        @@ Row.proj Row.int64 (fun (r : key) -> r.id)
+        @@ Row.proj_end
+  
+    let table = {|"ticket"|}
+  
+    let columns = {|"id" as "id"|}
+  
+    let all =
+      static T.(unit -->* t) @@
+        {|select |} ^ columns ^ {| from |} ^ table
+  
+    let get =
+      static T.(key -->? t) @@
+        {|select |} ^ columns ^ {| from |} ^ table ^ {| where "id" = ?::bigint|}
+  
+    let remove =
+      static T.(key -->? t) @@
+      {|delete from |} ^ table ^ {| where "id" = ?::bigint returning |} ^ columns
+  
+  end
+  
+  module Seat = struct
+    type t = {
+      class_id : int64;
+      number : numeric;
+      constructor : string option;
+      next_class_id : int64 option;
+    }
+  
+    let t =
+      Row.product (fun class_id number constructor next_class_id -> Ok ({ class_id; number; constructor; next_class_id } : t))
+        @@ Row.proj Row.int64 (fun (r : t) -> r.class_id)
+        @@ Row.proj numeric (fun (r : t) -> r.number)
+        @@ Row.proj (Row.option Row.string) (fun (r : t) -> r.constructor)
+        @@ Row.proj (Row.option Row.int64) (fun (r : t) -> r.next_class_id)
+        @@ Row.proj_end
+  
+    type key = {
+      class_id : int64;
+      number : numeric;
+    }
+  
+    let key =
+      Row.product (fun class_id number -> Ok ({ class_id; number } : key))
+        @@ Row.proj Row.int64 (fun (r : key) -> r.class_id)
+        @@ Row.proj numeric (fun (r : key) -> r.number)
+        @@ Row.proj_end
+  
+    let table = {|"seat"|}
+  
+    let columns = {|"class_id" as "class_id", "number" as "number", "constructor" as "constructor", "next_class_id" as "next_class_id"|}
+  
+    let all =
+      static T.(unit -->* t) @@
+        {|select |} ^ columns ^ {| from |} ^ table
+  
+    let get =
+      static T.(key -->? t) @@
+        {|select |} ^ columns ^ {| from |} ^ table ^ {| where "class_id" = ?::bigint and "number" = ?::numeric|}
+  
+    type fresh = {
+      class_id : int64;
+      number : numeric;
+      constructor : string option;
+      next_class_id : int64 option;
+    }
+  
+    let fresh =
+      Row.product (fun class_id number constructor next_class_id -> Ok ({ class_id; number; constructor; next_class_id } : fresh))
+        @@ Row.proj Row.int64 (fun (r : fresh) -> r.class_id)
+        @@ Row.proj numeric (fun (r : fresh) -> r.number)
+        @@ Row.proj (Row.option Row.string) (fun (r : fresh) -> r.constructor)
+        @@ Row.proj (Row.option Row.int64) (fun (r : fresh) -> r.next_class_id)
+        @@ Row.proj_end
+  
+    let add =
+      static T.(fresh -->! t) @@
+      {|insert into |} ^ table ^ {| ("class_id", "number", "constructor", "next_class_id") select ?::bigint as "class_id", ?::numeric as "number", ?::text as "constructor", ?::bigint as "next_class_id" returning |} ^ columns
+  
+    let changed =
+      Row.product (fun constructor next_class_id (* by *) class_id number -> Ok ({ class_id; number; constructor; next_class_id } : t))
+        @@ Row.proj (Row.option Row.string) (fun (r : t) -> r.constructor)
+        @@ Row.proj (Row.option Row.int64) (fun (r : t) -> r.next_class_id)
+        (* by *)
+        @@ Row.proj Row.int64 (fun (r : t) -> r.class_id)
+        @@ Row.proj numeric (fun (r : t) -> r.number)
+        @@ Row.proj_end
+  
+    let change =
+      static T.(changed -->? t) @@
+      {|update |} ^ table ^ {| set "constructor" = ?::text, "next_class_id" = ?::bigint where "class_id" = ?::bigint and "number" = ?::numeric returning |} ^ columns
+  
+    let remove =
+      static T.(key -->? t) @@
+      {|delete from |} ^ table ^ {| where "class_id" = ?::bigint and "number" = ?::numeric returning |} ^ columns
+  
+    type by_class_id = {
+      class_id : int64;
+    }
+  
+    let by_class_id =
+      Row.product (fun class_id -> Ok ({ class_id } : by_class_id))
+        @@ Row.proj Row.int64 (fun (r : by_class_id) -> r.class_id)
+        @@ Row.proj_end
+  
+    let by_class_id =
+      static T.(by_class_id -->* t) @@
+      {|select |} ^ columns ^ {| from |} ^ table ^ {| where "class_id" = ?::bigint|}
+  
+    type by_next_class_id = {
+      next_class_id : int64;
+    }
+  
+    let by_next_class_id =
+      Row.product (fun next_class_id -> Ok ({ next_class_id } : by_next_class_id))
+        @@ Row.proj Row.int64 (fun (r : by_next_class_id) -> r.next_class_id)
+        @@ Row.proj_end
+  
+    let by_next_class_id =
+      static T.(by_next_class_id -->* t) @@
+      {|select |} ^ columns ^ {| from |} ^ table ^ {| where "next_class_id" = ?::bigint|}
+  end
+  
+  module Country = struct
+    type t = {
+      code : string;
+      title : string option;
+    }
+  
+    let t =
+      Row.product (fun code title -> Ok ({ code; title } : t))
+        @@ Row.proj Row.string (fun (r : t) -> r.code)
+        @@ Row.proj (Row.option Row.string) (fun (r : t) -> r.title)
+        @@ Row.proj_end
+  
+    type key = {
+      code : string;
+    }
+  
+    let key =
+      Row.product (fun code -> Ok ({ code } : key))
+        @@ Row.proj Row.string (fun (r : key) -> r.code)
+        @@ Row.proj_end
+  
+    let table = {|"country"|}
+  
+    let columns = {|"code" as "code", "title" as "title"|}
+  
+    let all =
+      static T.(unit -->* t) @@
+        {|select |} ^ columns ^ {| from |} ^ table
+  
+    let get =
+      static T.(key -->? t) @@
+        {|select |} ^ columns ^ {| from |} ^ table ^ {| where "code" = ?::text|}
+  
+  end
+  $ transform parse shop.ml ocaml > shop-ocaml-back.model
+  $ transform same shop-ocaml-back.model shop-ocaml.model
+  The same, but for what things are called here.
+
+A field that would have the name of one of OCaml's words, and a file in which one thing is
+no longer so: the key of a loan is not among the columns that find it.
+
+  $ transform apply snake.apply > snake.model
+  $ sed 's/named "is_open"/named "open"/' snake.model > open.model
+  $ transform print open.model ocaml
+  shop as ocaml
+  
+  Cannot be printed (1)
+    - The property "open" has a name that ocaml keeps for itself. Give it another.
+  [1]
+  $ sed '/^module Loan/,/^end/s/where "copy" = /where "cpoy" = /' $E/library.ml > cpoy.ml
+  $ transform parse cpoy.ml ocaml
+  cpoy.ml as ocaml
+  
+  Problems (3)
+    - The text does not say that {p} is kept in the column "cpoy". [line 240]
+    - The text does not say that {p} is kept in the column "cpoy". [line 266]
+    - The text does not say that {p} is kept in the column "cpoy". [line 270]
+  
+  Not a valid model of client.
+  [1]
+
 Names that clash.
 
   $ for f in one-name one-column always two-lookups; do echo "-- $f"; transform apply $f.apply; done

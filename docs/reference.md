@@ -13,7 +13,7 @@ as `NAME.grammar` and names one.
 | `transform check FILE` | Says what is wrong with a metamodel, a model, a transformation or a grammar |
 | `transform describe NAME.domain` | Writes a metamodel as a model of `domain-model` |
 | `transform apply NAME.apply` | Applies a transformation, and writes the model it makes |
-| `transform print NAME.model GRAMMAR` | Writes a model as text, by `GRAMMAR.grammar` beside it or one that the tool carries (`graphql`, `json`, `sql`, `janusgraph` and `typescript`) |
+| `transform print NAME.model GRAMMAR` | Writes a model as text, by `GRAMMAR.grammar` beside it or one that the tool carries (`graphql`, `json`, `sql`, `janusgraph`, `typescript` and `ocaml`) |
 | `transform parse FILE GRAMMAR` | Reads a text as a model, by the same grammar |
 | `transform same A.model B.model` | Says whether two models are the same but for the labels of their things |
 
@@ -247,13 +247,14 @@ with the things of the input in its slots, as `the part for copy of {copy} is le
 ## A grammar
 
 A grammar says how the models of one metamodel are written as text. It is
-read both ways, to print and to parse. The five that the tool carries are
+read both ways, to print and to parse. The six that the tool carries are
 [`graphql.grammar`](../grammars/graphql.grammar),
 [`json.grammar`](../grammars/json.grammar), which serves every JSON file,
 [`sql.grammar`](../grammars/sql.grammar),
 [`janusgraph.grammar`](../grammars/janusgraph.grammar), for the schema of a property graph
-in JanusGraph, and [`typescript.grammar`](../grammars/typescript.grammar), for types and a
-PostgreSQL client in TypeScript.
+in JanusGraph, [`typescript.grammar`](../grammars/typescript.grammar), for types and a
+PostgreSQL client in TypeScript, and [`ocaml.grammar`](../grammars/ocaml.grammar), for the
+same in OCaml.
 
 | Line | Meaning |
 |---|---|
