@@ -1,0 +1,60 @@
+# One fault for each thing that must hold of a list, and of a value two steps off.
+
+model: far wrong
+metamodel: client
+record types: Loan
+properties:
+  copy named "copy"
+  unlisted named "unlisted"
+  alone named "alone"
+  astray named "astray"
+  maybe named "maybe"
+  halfway named "halfway"
+  off named "off"
+facts:
+  Loan is kept in the table "loan"
+  copy is in Loan
+  copy is kept in the column "copy"
+  copy holds text
+  copy is in the key
+  unlisted is in Loan
+  unlisted is gathered by the column "copy"
+  unlisted is read from the table "copy"
+  unlisted is read from the column "name"
+  unlisted is looked for in the column "name"
+  unlisted holds text
+  alone is in Loan
+  alone is kept in the column "alone"
+  alone is a list
+  alone holds text
+  astray is in Loan
+  astray is a list
+  astray is gathered by the column "elsewhere"
+  astray is read from the table "copy"
+  astray is read from the column "name"
+  astray is looked for in the column "name"
+  astray holds text
+  maybe is in Loan
+  maybe is a list
+  maybe is gathered by the column "copy"
+  maybe is read from the table "copy"
+  maybe is read from the column "name"
+  maybe is looked for in the column "name"
+  maybe holds text
+  maybe may be null
+  maybe is given
+  halfway is in Loan
+  halfway is found by way of the column "copy"
+  halfway is read from the table "copy"
+  halfway is read from the column "name"
+  halfway is looked for in the column "name"
+  halfway holds text
+  off is in Loan
+  off is found by way of the column "elsewhere"
+  off passes through the table "copy"
+  off is met there in the column "name"
+  off goes on from the column "title"
+  off is read from the table "title"
+  off is read from the column "name"
+  off is looked for in the column "name"
+  off holds text

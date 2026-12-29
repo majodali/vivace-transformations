@@ -8,6 +8,7 @@ type Key<T, K extends keyof T> = { [P in K]: NonNullable<T[P]> };
 
 export type Member = {
   name: string;
+  borrowed: string[];
 };
 
 export const Member = (sql: ISql) => {
@@ -15,7 +16,7 @@ export const Member = (sql: ISql) => {
   const column = {
     name: sql("name"),
   };
-  const all = sql`this.${column.name} as "name"`;
+  const all = sql`this.${column.name} as "name", array(select other.${sql("copy")} from ${sql("loan")} as other where other.${sql("member")} = this.${sql("name")} order by 1) as "borrowed"`;
   return {
     all: async (): Promise<Member[]> =>
       await sql<Member[]>`select ${all} from ${table} as this`,
@@ -94,6 +95,7 @@ export type Loan = {
   copy: string;
   member: string;
   title: string | null;
+  heading: string | null;
 };
 
 export const Loan = (sql: ISql) => {
@@ -102,7 +104,7 @@ export const Loan = (sql: ISql) => {
     copy: sql("copy"),
     member: sql("member"),
   };
-  const all = sql`this.${column.copy} as "copy", this.${column.member} as "member", (select other.${sql("title")} from ${sql("copy")} as other where other.${sql("name")} = this.${sql("copy")}) as "title"`;
+  const all = sql`this.${column.copy} as "copy", this.${column.member} as "member", (select other.${sql("title")} from ${sql("copy")} as other where other.${sql("name")} = this.${sql("copy")}) as "title", (select other.${sql("name")} from ${sql("title")} as other where other.${sql("name")} = (select other.${sql("title")} from ${sql("copy")} as other where other.${sql("name")} = this.${sql("copy")})) as "heading"`;
   return {
     all: async (): Promise<Loan[]> =>
       await sql<Loan[]>`select ${all} from ${table} as this`,

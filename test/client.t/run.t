@@ -4,18 +4,18 @@ can ask, set down by hand.
   $ E=../../examples/library
   $ cp $E/client-from-sql.transform $E/library-sql.model .
   $ transform check ../../metamodels/client.domain
-  client (a metamodel): 3 kinds of thing, 18 facts, 15 constraints
+  client (a metamodel): 3 kinds of thing, 24 facts, 20 constraints
   
   Sound.
   $ transform check client-from-sql.transform
-  client from sql (a transformation from sql-schema to client): 6 choices, 4 definitions, 1 requirement, 5 rules
+  client from sql (a transformation from sql-schema to client): 8 choices, 4 definitions, 5 requirements, 7 rules
   
   Sound.
   $ transform apply $E/library-client.apply > library.model
   $ transform check library.model
-  library sql (a model of client): 26 things, 110 facts
+  library sql (a model of client): 28 things, 127 facts
   
-  Valid: every limit and all 15 constraints of client hold.
+  Valid: every limit and all 20 constraints of client hold.
   $ transform same library.model $E/library-client.model
   The same, but for what things are called here.
 
@@ -23,7 +23,7 @@ It is the same from the text of the tables, where a foreign key has a number.
 
   $ rm -f library-sql.model
   $ transform parse $E/library.sql sql > library-sql.model
-  $ sed 's|loan to copy brings copy.title|foreign key 3 brings copy / title|' $E/library-client.apply > library-client.apply
+  $ sed 's|loan to copy brings copy.title|foreign key 3 brings copy / title|; s|loan to copy then copy to title brings title.name|foreign key 3 then foreign key 1 brings title / name|; s|loan to member gathers loan.copy|foreign key 4 gathers loan / copy|' $E/library-client.apply > library-client.apply
   $ transform apply library-client.apply > from-text.model
   $ transform same from-text.model $E/library-client.model
   The same, but for what things are called here.
@@ -35,7 +35,7 @@ From an SQL file alone, made to be hard.
   $ transform check shop-client.model
   shop (a model of client): 19 things, 81 facts
   
-  Valid: every limit and all 15 constraints of client hold.
+  Valid: every limit and all 20 constraints of client hold.
   $ cat shop-client.model
   # Made by applying client from sql to shop.
   # The choices:
@@ -309,8 +309,8 @@ a property out.
   less.ts as typescript
   
   Problems (2)
-    - The text does not say that "title" is kept in the column {c: text}. [line 71]
-    - The text does not say that "title" is kept in the column {c: text}. [line 133]
+    - The text does not say that "title" is kept in the column {c: text}. [line 72]
+    - The text does not say that "title" is kept in the column {c: text}. [line 135]
   
   Not a valid model of client.
   [1]
@@ -349,7 +349,7 @@ The same in OCaml.
 
   $ cp $E/library-ocaml.apply $E/library-sql.model .
   $ transform check ../../grammars/ocaml.grammar
-  ocaml (a grammar of client): 50 parts
+  ocaml (a grammar of client): 51 parts
   
   Sound.
   $ transform apply library-ocaml.apply > ocaml.model
@@ -375,6 +375,16 @@ The same in OCaml.
     @@ Row.proj Row.bool Option.is_some
     @@ Row.proj (Row.option c) Fun.id
     @@ Row.proj_end
+  
+  let list of_text =
+    let byte s i = Char.chr (int_of_string ({|0x|} ^ String.sub s (2 * i) 2)) in
+    let text s = String.init (String.length s / 2) (byte s) in
+    let read s = List.map (fun s -> of_text (text s)) (String.split_on_char ',' s) in
+    Row.product (fun s -> Ok (Option.fold ~none:[] ~some:read s))
+    @@ Row.proj (Row.option Row.string) (fun _ -> invalid_arg {|A list is only read.|})
+    @@ Row.proj_end
+  
+  let day s = Scanf.sscanf s {|%d-%d-%d|} (fun y m d -> Option.get (Ptime.of_date (y, m, d)))
   
   module Course = struct
     type t = {
@@ -730,9 +740,9 @@ no longer so: the key of a loan is not among the columns that find it.
   cpoy.ml as ocaml
   
   Problems (3)
-    - The text does not say that {p} is kept in the column "cpoy". [line 306]
-    - The text does not say that {p} is kept in the column "cpoy". [line 340]
-    - The text does not say that {p} is kept in the column "cpoy". [line 344]
+    - The text does not say that {p} is kept in the column "cpoy". [line 320]
+    - The text does not say that {p} is kept in the column "cpoy". [line 354]
+    - The text does not say that {p} is kept in the column "cpoy". [line 358]
   
   Not a valid model of client.
   [1]
@@ -784,6 +794,117 @@ same table.
   $ transform same brought-back.model brought.model
   The same, but for what things are called here.
 
+Lists of every sort, and values two steps off, one of them never null.
+
+  $ transform parse trips.sql sql > trips.model
+  $ transform apply trips.apply > trips-client.model
+  $ transform print trips-client.model typescript > trips.ts
+  $ sed -n '/^export type/,/^};/p' trips.ts
+  export type Numeric = string;
+  
+  export type Bigint = string;
+  
+  type Key<T, K extends keyof T> = { [P in K]: NonNullable<T[P]> };
+  
+  export type Country = {
+    id: Bigint;
+    name: string;
+    founded: Date | null;
+    towns: string[];
+  };
+  export type Town = {
+    name: string;
+    country_id: Bigint;
+    days: Date[];
+    numbers: Numeric[];
+    wets: boolean[];
+    notes: string[];
+    walks: Bigint[];
+  };
+  export type Visit = {
+    day: Date;
+    number: Numeric;
+    town: string;
+    wet: boolean;
+    note: string;
+    steps: Bigint;
+    seen_from: string | null;
+    country: string;
+    founded: Date | null;
+    seen_from_country: string | null;
+  };
+  $ grep 'const all' trips.ts
+    const all = sql`this.${column.id} as "id", this.${column.name} as "name", this.${column.founded} as "founded", array(select other.${sql("name")} from ${sql("town")} as other where other.${sql("country_id")} = this.${sql("id")} order by 1) as "towns"`;
+    const all = sql`this.${column.name} as "name", this.${column.country_id} as "country_id", array(select other.${sql("day")} from ${sql("visit")} as other where other.${sql("town")} = this.${sql("name")} order by 1) as "days", array(select other.${sql("number")} from ${sql("visit")} as other where other.${sql("town")} = this.${sql("name")} order by 1) as "numbers", array(select other.${sql("wet")} from ${sql("visit")} as other where other.${sql("town")} = this.${sql("name")} order by 1) as "wets", array(select other.${sql("note")} from ${sql("visit")} as other where other.${sql("town")} = this.${sql("name")} order by 1) as "notes", array(select other.${sql("steps")} from ${sql("visit")} as other where other.${sql("town")} = this.${sql("name")} order by 1) as "walks"`;
+    const all = sql`this.${column.day} as "day", this.${column.number} as "number", this.${column.town} as "town", this.${column.wet} as "wet", this.${column.note} as "note", this.${column.steps} as "steps", this.${column.seen_from} as "seen_from", (select other.${sql("name")} from ${sql("country")} as other where other.${sql("id")} = (select other.${sql("country_id")} from ${sql("town")} as other where other.${sql("name")} = this.${sql("town")})) as "country", (select other.${sql("founded")} from ${sql("country")} as other where other.${sql("id")} = (select other.${sql("country_id")} from ${sql("town")} as other where other.${sql("name")} = this.${sql("town")})) as "founded", (select other.${sql("name")} from ${sql("country")} as other where other.${sql("id")} = (select other.${sql("country_id")} from ${sql("town")} as other where other.${sql("name")} = this.${sql("seen_from")})) as "seen_from_country"`;
+  $ transform parse trips.ts typescript > trips-back.model
+  $ transform same trips-back.model trips-client.model
+  The same, but for what things are called here.
+  $ transform print trips-client.model ocaml > trips.ml
+  $ sed -n '/^let list/,/^let day/p' trips.ml
+  let list of_text =
+    let byte s i = Char.chr (int_of_string ({|0x|} ^ String.sub s (2 * i) 2)) in
+    let text s = String.init (String.length s / 2) (byte s) in
+    let read s = List.map (fun s -> of_text (text s)) (String.split_on_char ',' s) in
+    Row.product (fun s -> Ok (Option.fold ~none:[] ~some:read s))
+    @@ Row.proj (Row.option Row.string) (fun _ -> invalid_arg {|A list is only read.|})
+    @@ Row.proj_end
+  
+  let day s = Scanf.sscanf s {|%d-%d-%d|} (fun y m d -> Option.get (Ptime.of_date (y, m, d)))
+  $ grep ' list;\|let columns\|proj (list' trips.ml
+      towns : string list;
+        @@ Row.proj (list Fun.id) (fun (r : t) -> r.towns)
+    let columns = {|this."id" as "id", this."name" as "name", this."founded" as "founded", (select string_agg(encode(convert_to(to_json(other."name") #>> '{}', 'UTF8'), 'hex'), ',' order by other."name") from "town" as other where other."country_id" = this."id") as "towns"|}
+      days : Ptime.t list;
+      numbers : numeric list;
+      wets : bool list;
+      notes : string list;
+      walks : int64 list;
+        @@ Row.proj (list day) (fun (r : t) -> r.days)
+        @@ Row.proj (list (Fun.id : string -> numeric)) (fun (r : t) -> r.numbers)
+        @@ Row.proj (list bool_of_string) (fun (r : t) -> r.wets)
+        @@ Row.proj (list Fun.id) (fun (r : t) -> r.notes)
+        @@ Row.proj (list Int64.of_string) (fun (r : t) -> r.walks)
+    let columns = {|this."name" as "name", this."country_id" as "country_id", (select string_agg(encode(convert_to(to_json(other."day") #>> '{}', 'UTF8'), 'hex'), ',' order by other."day") from "visit" as other where other."town" = this."name") as "days", (select string_agg(encode(convert_to(to_json(other."number") #>> '{}', 'UTF8'), 'hex'), ',' order by other."number") from "visit" as other where other."town" = this."name") as "numbers", (select string_agg(encode(convert_to(to_json(other."wet") #>> '{}', 'UTF8'), 'hex'), ',' order by other."wet") from "visit" as other where other."town" = this."name") as "wets", (select string_agg(encode(convert_to(to_json(other."note") #>> '{}', 'UTF8'), 'hex'), ',' order by other."note") from "visit" as other where other."town" = this."name") as "notes", (select string_agg(encode(convert_to(to_json(other."steps") #>> '{}', 'UTF8'), 'hex'), ',' order by other."steps") from "visit" as other where other."town" = this."name") as "walks"|}
+    let columns = {|this."day" as "day", this."number" as "number", this."town" as "town", this."wet" as "wet", this."note" as "note", this."steps" as "steps", this."seen_from" as "seen_from", (select other."name" from "country" as other where other."id" = (select other."country_id" from "town" as other where other."name" = this."town")) as "country", (select other."founded" from "country" as other where other."id" = (select other."country_id" from "town" as other where other."name" = this."town")) as "founded", (select other."name" from "country" as other where other."id" = (select other."country_id" from "town" as other where other."name" = this."seen_from")) as "seen_from_country"|}
+  $ transform parse trips.ml ocaml > trips-back.model
+  $ transform same trips-back.model trips-client.model
+  The same, but for what things are called here.
+
+What two keys cannot bring, and what cannot be gathered.
+
+  $ far() { sed "/^choices:/,\$d" trips.apply; printf 'choices:\n  %s as "x"\n' "$1"; }
+  $ for c in 'foreign key 1 then foreign key 2 brings town / name' 'foreign key 2 then foreign key 1 brings town / name' 'foreign key 2 gathers town / name' 'foreign key 3 gathers visit / seen_from'; do far "$c" > far.apply; transform apply far.apply | sed '/^Not applied/d;/^$/d'; done
+  client from sql applied to trips
+  Requirements not met (1)
+    - "a second foreign key goes on from where the first leads" fails where {k} is "foreign key 1", {j} is "foreign key 2", {c} is "town / name", {t} is "country" and {o} is "visit / town": this must hold: "visit / town" is in "country".
+  client from sql applied to trips
+  Requirements not met (1)
+    - "two foreign keys bring what is in the table the second leads to" fails where {k} is "foreign key 2", {j} is "foreign key 1", {c} is "town / name" and {t} is "country": this must hold: "town / name" is in "country".
+  client from sql applied to trips
+  Requirements not met (1)
+    - "a foreign key gathers what is in the table it is from" fails where {k} is "foreign key 2", {c} is "town / name", {o} is "visit / town" and {t} is "visit": this must hold: "town / name" is in "visit".
+  client from sql applied to trips
+  Requirements not met (1)
+    - "what is gathered is never null" fails where {k} is "foreign key 3" and {c} is "visit / seen_from": this must hold: "visit / seen_from" is required.
+
+What must hold of a list, and of what is two steps off.
+
+  $ transform check far-wrong.model
+  far wrong (a model of client): 8 things, 46 facts
+  
+  Does not hold (7)
+    - "what is two records away says by which" fails where {p} is "halfway": this must hold: "halfway" passes through the table some {text}; and "halfway" is met there in the column some {text}; and "halfway" goes on from the column some {text}.
+    - "what leads two records away is a column of the same one" fails where {p} is "off", {r} is "Loan" and {c} is "elsewhere": this must hold: some {q: property} is in "Loan"; and {q} is kept in the column "elsewhere".
+    - "what gathers a list is a column of the same one" fails where {p} is "astray", {r} is "Loan" and {c} is "elsewhere": this must hold: some {q: property} is in "Loan"; and {q} is kept in the column "elsewhere".
+    - "what is gathered is a list" fails where {p} is "maybe": this must hold: "maybe" is a list; and it is not so that "maybe" may be null.
+    - "what is gathered is a list" fails where {p} is "unlisted": this must hold: "unlisted" is a list; and it is not so that "unlisted" may be null.
+    - "a list is gathered" fails where {p} is "alone": this must hold: "alone" is gathered by the column some {text}.
+    - "what is found in another record is only read" fails where {p} is "maybe": this must hold: it is not so that "maybe" is in the key; and it is not so that "maybe" is given; and it is not so that "maybe" can be other.
+  
+  Not a valid model of client.
+  [1]
+
 What a foreign key cannot bring, and what must hold of what is brought.
 
   $ transform apply astray.apply
@@ -797,10 +918,11 @@ What a foreign key cannot bring, and what must hold of what is brought.
   $ transform check brought-wrong.model
   brought wrong (a model of client): 8 things, 32 facts
   
-  Does not hold (6)
-    - "a property is kept in a column, or found in another record" fails where {p} is "both": these must not both hold: "both" is kept in the column some {text}; and "both" is found through the column some {text}.
-    - "a property is kept in a column, or found in another record" fails where {p} is "neither": one of these must hold: "neither" is kept in the column some {text}; or "neither" is found through the column some {text}.
+  Does not hold (7)
+    - "a property is kept in a column, or found in another record" fails where {p} is "both": only one of these can hold: "both" is kept in the column some {text}; and "both" is found through the column some {text}.
+    - "a property is kept in a column, or found in another record" fails where {p} is "neither": one of these must hold: "neither" is kept in the column some {text}; or "neither" is found through the column some {text}; or "neither" is found by way of the column some {text}; or "neither" is gathered by the column some {text}.
     - "what is found in another record says where" fails where {p} is "lost": this must hold: "lost" is read from the table some {text}; and "lost" is read from the column some {text}; and "lost" is looked for in the column some {text}.
+    - "what is found in another record says where" fails where {p} is "neither": this must hold: "neither" is read from the table some {text}; and "neither" is read from the column some {text}; and "neither" is looked for in the column some {text}.
     - "what leads to another record is a column of the same one" fails where {p} is "lost", {r} is "Loan" and {c} is "elsewhere": this must hold: some {q: property} is in "Loan"; and {q} is kept in the column "elsewhere".
     - "what is found in another record is only read" fails where {p} is "title": this must hold: it is not so that "title" is in the key; and it is not so that "title" is given; and it is not so that "title" can be other.
     - "no lookup goes by what is found in another record" fails where {l} is "byTitle" and {p} is "title": this must hold: "title" is kept in the column some {text}.
@@ -824,23 +946,23 @@ Half of a key in one place, and two values that changed places.
   half.ts as typescript
   
   Does not agree with itself (3)
-    - The property "Hold / title" is left out here. Elsewhere the text says that it belongs. [line 140]
-    - The property "Hold / title" is left out here. Elsewhere the text says that it belongs. [line 144]
+    - The property "Hold / title" is left out here. Elsewhere the text says that it belongs. [line 142]
     - The property "Hold / title" is left out here. Elsewhere the text says that it belongs. [line 146]
+    - The property "Hold / title" is left out here. Elsewhere the text says that it belongs. [line 148]
   [1]
   $ sed 's/values (${row.member}, ${row.title}/values (${row.title}, ${row.member}/' $E/library.ts > placed.ts
   $ transform parse placed.ts typescript
   placed.ts as typescript
   
   Does not agree with itself (1)
-    - The properties here are not in the order in which they are first written: "Hold / member" and "Hold / title". [line 148]
+    - The properties here are not in the order in which they are first written: "Hold / member" and "Hold / title". [line 150]
   [1]
   $ sed 's|where (this."member", this."title") >|where (this."title", this."member") >|' $E/library.ml > placed.ml
   $ transform parse placed.ml ocaml
   placed.ml as ocaml
   
   Does not agree with itself (1)
-    - The properties here are not in the order in which they are first written: "Hold / member" and "Hold / title". [line 405]
+    - The properties here are not in the order in which they are first written: "Hold / member" and "Hold / title". [line 419]
   [1]
 
 Pages of a lookup.

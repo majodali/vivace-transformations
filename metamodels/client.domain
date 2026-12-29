@@ -33,6 +33,29 @@ facts:
     about: Its value is in another record, which that column of its own table leads to.
     at most one {text}
 
+  {property} is found by way of the column {text}
+    about: Its value is two records away. That column of its own table leads to the first.
+    at most one {text}
+
+  {property} passes through the table {text}
+    about: The table of that first record.
+    at most one {text}
+
+  {property} is met there in the column {text}
+    about: The column of that table with the value of the column that leads there.
+    at most one {text}
+
+  {property} goes on from the column {text}
+    about: The column of that table that leads to the second record.
+    at most one {text}
+
+  {property} is gathered by the column {text}
+    about: It is a list, of a value from each record that leads to that column of its own table.
+    at most one {text}
+
+  {property} is a list
+    about: It has any number of values, and not one.
+
   {property} is read from the table {text}
     about: The table of that other record.
     at most one {text}
@@ -107,14 +130,48 @@ must hold:
     for each: {p: property}
     either: {p} is kept in the column some {text}
     or: {p} is found through the column some {text}
-    not both
+    or: {p} is found by way of the column some {text}
+    or: {p} is gathered by the column some {text}
+    only one
 
   what is found in another record says where
     for each: {p: property}
-    when: {p} is found through the column some {text}
+    when: it is not so that {p} is kept in the column some {text}
     then: {p} is read from the table some {text}
     then: {p} is read from the column some {text}
     then: {p} is looked for in the column some {text}
+
+  what is two records away says by which
+    for each: {p: property}
+    when: {p} is found by way of the column some {text}
+    then: {p} passes through the table some {text}
+    then: {p} is met there in the column some {text}
+    then: {p} goes on from the column some {text}
+
+  what leads two records away is a column of the same one
+    for each: {p: property}, {r: record type}
+    when: {p} is found by way of the column {c: text}
+    when: {p} is in {r}
+    then: some {q: property} is in {r}
+    then: {q} is kept in the column {c}
+
+  what gathers a list is a column of the same one
+    for each: {p: property}, {r: record type}
+    when: {p} is gathered by the column {c: text}
+    when: {p} is in {r}
+    then: some {q: property} is in {r}
+    then: {q} is kept in the column {c}
+
+  what is gathered is a list
+    for each: {p: property}
+    when: {p} is gathered by the column some {text}
+    then: {p} is a list
+    then: it is not so that {p} may be null
+
+  a list is gathered
+    for each: {p: property}
+    when: {p} is a list
+    then: {p} is gathered by the column some {text}
 
   what leads to another record is a column of the same one
     for each: {p: property}, {r: record type}
@@ -125,7 +182,7 @@ must hold:
 
   what is found in another record is only read
     for each: {p: property}
-    when: {p} is found through the column some {text}
+    when: it is not so that {p} is kept in the column some {text}
     then: it is not so that {p} is in the key
     then: it is not so that {p} is given
     then: it is not so that {p} can be other

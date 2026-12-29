@@ -12,14 +12,26 @@ let or_same c =
   @@ Row.proj (Row.option c) Fun.id
   @@ Row.proj_end
 
+let list of_text =
+  let byte s i = Char.chr (int_of_string ({|0x|} ^ String.sub s (2 * i) 2)) in
+  let text s = String.init (String.length s / 2) (byte s) in
+  let read s = List.map (fun s -> of_text (text s)) (String.split_on_char ',' s) in
+  Row.product (fun s -> Ok (Option.fold ~none:[] ~some:read s))
+  @@ Row.proj (Row.option Row.string) (fun _ -> invalid_arg {|A list is only read.|})
+  @@ Row.proj_end
+
+let day s = Scanf.sscanf s {|%d-%d-%d|} (fun y m d -> Option.get (Ptime.of_date (y, m, d)))
+
 module Member = struct
   type t = {
     name : string;
+    borrowed : string list;
   }
 
   let t =
-    Row.product (fun name -> Ok ({ name } : t))
+    Row.product (fun name borrowed -> Ok ({ name; borrowed } : t))
       @@ Row.proj Row.string (fun (r : t) -> r.name)
+      @@ Row.proj (list Fun.id) (fun (r : t) -> r.borrowed)
       @@ Row.proj_end
 
   type key = {
@@ -33,7 +45,7 @@ module Member = struct
 
   let table = {|"member"|}
 
-  let columns = {|this."name" as "name"|}
+  let columns = {|this."name" as "name", (select string_agg(encode(convert_to(to_json(other."copy") #>> '{}', 'UTF8'), 'hex'), ',' order by other."copy") from "loan" as other where other."member" = this."name") as "borrowed"|}
 
   let all =
     static T.(unit -->* t) @@
@@ -267,13 +279,15 @@ module Loan = struct
     copy : string;
     member : string;
     title : string option;
+    heading : string option;
   }
 
   let t =
-    Row.product (fun copy member title -> Ok ({ copy; member; title } : t))
+    Row.product (fun copy member title heading -> Ok ({ copy; member; title; heading } : t))
       @@ Row.proj Row.string (fun (r : t) -> r.copy)
       @@ Row.proj Row.string (fun (r : t) -> r.member)
       @@ Row.proj (Row.option Row.string) (fun (r : t) -> r.title)
+      @@ Row.proj (Row.option Row.string) (fun (r : t) -> r.heading)
       @@ Row.proj_end
 
   type key = {
@@ -287,7 +301,7 @@ module Loan = struct
 
   let table = {|"loan"|}
 
-  let columns = {|this."copy" as "copy", this."member" as "member", (select other."title" from "copy" as other where other."name" = this."copy") as "title"|}
+  let columns = {|this."copy" as "copy", this."member" as "member", (select other."title" from "copy" as other where other."name" = this."copy") as "title", (select other."name" from "title" as other where other."name" = (select other."title" from "copy" as other where other."name" = this."copy")) as "heading"|}
 
   let all =
     static T.(unit -->* t) @@
