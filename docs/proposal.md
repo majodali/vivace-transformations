@@ -1,7 +1,7 @@
 # Transformation metamodel: proposal
 
 > **Status: proposed 2026-12-20; ruled the same day (§8). Steps 1 to 4 of §9 are built ([reference](reference.md)). §7 is built. §10 is ruled and built. §11, SQL, is ruled and built. §12, property graphs, is ruled and built. §13, TypeScript, is ruled and built. §14, OCaml, is ruled and built. §15, types from the data model, is ruled and built. §16, more for clients, is ruled and built. §17, stricter
-> parsing, is ruled and built.** The example in §5 was
+> parsing, is ruled and built. §18, lists, two steps and pages of lookups, is ruled and not built.** The example in §5 was
 > worked by hand. §8 records the rulings.
 
 ## 1. Purpose and scope
@@ -4308,3 +4308,206 @@ written. In SQL, `primary key (number, room)` is right whatever the order of the
 | Q54 | Is a text refused where it does not agree with itself, or parsed with a warning? | Refused. A model must not come from a text that says two things |
 | Q55 | Is the order of what is named again held to, unless the grammar says `in any order`? | Yes. Otherwise two values that change places are not noticed |
 | Q56 | Do the keys of SQL stay in any order? | Yes, as §11.7 has it. The model does not keep that order |
+
+## 18. Lists, two steps, and pages of lookups
+
+> **Proposed and ruled as proposed, 2026-12-29 (§18.8). Not built.** Everything below was run with a copy of
+> the tool. The language needs one small thing, E25.
+
+### 18.1 What it is for
+
+§16.6 left three things open. A program can now have:
+
+| | Example in the library | How it is had |
+|---|---|---|
+| A list from the records that lead to one | A member with the copies they have borrowed | A choice |
+| A value from two records away | A loan with the title of its copy, from `title` itself | A choice |
+| Pages of a lookup | The first 20 loans of a member, then the next 20 | Always there |
+
+      loan to member gathers loan.copy as "borrowed"
+      loan to copy then copy to title brings title.name as "heading"
+
+### 18.2 A list
+
+`member.borrowed` is then `string[]` in TypeScript and `string list` in OCaml, in the order
+of its values, and empty when there are none. It is a list of one value each, and not of
+whole records: those are what the lookup `byMember` gives. In TypeScript:
+
+      const all = sql`this.${column.name} as "name", array(select other.${sql("copy")} from ${sql("loan")} as other where other.${sql("member")} = this.${sql("name")} order by 1) as "borrowed"`;
+
+The package `postgres` reads an array as it reads the values in it. `caqti` 3 has no arrays.
+So in OCaml a list comes as one text, each value written in hexadecimal digits, with commas
+between. No value can then be taken for two:
+
+    (select string_agg(encode(convert_to(to_json(other."copy") #>> '{}', 'UTF8'), 'hex'), ',' order by other."copy") from "loan" as other where other."member" = this."name")
+
+and is read by a few lines at the top of the text, which need no other package:
+
+    let list of_text =
+      let byte s i = Char.chr (int_of_string ({|0x|} ^ String.sub s (2 * i) 2)) in
+      let text s = String.init (String.length s / 2) (byte s) in
+      let read s = List.map (fun s -> of_text (text s)) (String.split_on_char ',' s) in
+      Row.product (fun s -> Ok (Option.fold ~none:[] ~some:read s))
+      @@ Row.proj (Row.option Row.string) (fun _ -> invalid_arg {|A list is only read.|})
+      @@ Row.proj_end
+
+    let day s = Scanf.sscanf s {|%d-%d-%d|} (fun y m d -> Option.get (Ptime.of_date (y, m, d)))
+
+What is gathered must be a column that is never null, so that no list has a null in it.
+
+### 18.3 Two steps
+
+One query stands within the other. The inner `other` hides the outer one, so it needs no
+other name, and `this` can be seen from both:
+
+    (select other.${sql("name")} from ${sql("title")} as other where other.${sql("name")} = (select other.${sql("title")} from ${sql("copy")} as other where other.${sql("name")} = this.${sql("copy")}))
+
+The value may be null if either key or the column itself may be. Lists go one step only.
+
+### 18.4 Pages of lookups
+
+In TypeScript a lookup that finds many takes two more arguments, both optional. What was
+written for it before still compiles:
+
+        byMember: async (key: Key<Loan, "member">, limit?: number, after?: Key<Loan, "copy">): Promise<Loan[]> =>
+          await sql<Loan[]>`select ${all} from ${table} as this where this.${column.member} = ${key.member} ${after ? sql`and (this.${column.copy}) > (${after.copy})` : sql``} order by this.${column.copy} limit ${limit ?? null}`,
+
+In OCaml a request has fixed arguments, so there are two more requests beside `by_member`:
+
+      let first_by_member =
+        static T.(t2 by_member int -->* t) @@
+        {|select |} ^ columns ^ {| from |} ^ table ^ {| as this where this."member" = ?::text order by this."copy" limit ?::integer|}
+
+      let after_by_member =
+        static T.(t3 by_member key int -->* t) @@
+        {|select |} ^ columns ^ {| from |} ^ table ^ {| as this where this."member" = ?::text and (this."copy") > (?::text /* "copy" */) order by this."copy" limit ?::integer|}
+
+A lookup that finds many now always gives its records in the order of the key. Before, it
+gave them in any order.
+
+### 18.5 The changes
+
+**The metamodel `client`** gets these facts. Of the four of §16, three also serve here:
+what table and column a value is read from, and by which column it is looked for.
+
+      {property} is found by way of the column {text}
+        about: Its value is two records away. That column of its own table leads to the first.
+        at most one {text}
+
+      {property} passes through the table {text}
+        about: The table of that first record.
+        at most one {text}
+
+      {property} is met there in the column {text}
+        about: The column of that table with the value of the column that leads there.
+        at most one {text}
+
+      {property} goes on from the column {text}
+        about: The column of that table that leads to the second record.
+        at most one {text}
+
+      {property} is gathered by the column {text}
+        about: It is a list, of a value from each record that leads to that column of its own table.
+        at most one {text}
+
+      {property} is a list
+        about: It has any number of values, and not one.
+
+A property is kept, found through a column, found by way of one, or gathered: `only one`. What
+is not kept is only read, as in §16. A list is gathered, what is gathered is a list, and it is
+never null.
+
+**The transformation** gets two choices, four requirements and two rules. The rule for two
+steps is that of §16.6 with one more key; that for a list is:
+
+      {k: foreign key} then {j: foreign key} brings {c: column} as {text}
+        about: The same, of the row that the second key leads to from there.
+        at most one {text}
+      {k: foreign key} gathers {c: column} as {text}
+        about: The records that it leads to also have a list, of that value of each row it leads from.
+        at most one {text}
+
+    ...
+
+      the list that {k: foreign key} gathers from {c: column}: a property
+        when: {k} gathers {c} as {n: text}
+        when: {k} leads to {t: table}
+        named: {n} in snake_case
+          when: names are in snake_case
+        named: {n} in camelCase
+        so that:
+          it is in the record type of {t}
+          it is a list
+          it is gathered by the column the name of {i}
+            when: {i: column} is in {t}
+            when: {i} is in the primary key
+          it is read from the table the name of {other}
+            when: {c} is in {other: table}
+          it is read from the column the name of {c}
+          it is looked for in the column the name of {o}
+            when: {k} is from {o: column}
+          it holds {s}
+            when: {c} holds {s: sort}
+
+**E25. A name can go on from a text.** `"let first_" the name of {l}` prints
+`let first_by_member`, and today no text with it could be parsed: a quoted word ends where a
+name would. When a text that ends as a name can is followed by a name, the parser should read
+the two as one word, with nothing skipped between. Until now such a grammar could print
+nothing, so none changes. It is some 25 lines in the parser. Python's `get_x` or Java's `getX`
+would need it as well.
+
+### 18.6 What was tried
+
+- Both clients of the library and of a schema with lists of every sort, compiled and run
+  against PostgreSQL 16: empty lists, texts with commas, quotes, braces, line ends and none at
+  all, whole numbers past 2^53, dates in Los Angeles, and values two steps off with no key.
+- Pages of a lookup: the first, the next, all after one, and past the end.
+- 150 random schemas in each language, with some 3,000 values brought, 2,000 lists and 2,000
+  values two steps off. All parsed back and compiled. In TypeScript 500 tables were read, and
+  357 lookups asked for a page.
+- 10,000 damaged texts: none was taken for a model that it does not say.
+- Five wrong choices were refused, each with its reason, and four wrong uses in TypeScript.
+  Wrong uses in OCaml are still to be tried.
+
+With 100,000 loans of 1,000 members:
+
+| | Without an index on `loan.member` | With one on `member, copy` |
+|---|---|---|
+| All members with their lists, by the query of TypeScript | 4,200 ms | 73 ms |
+| The same, by that of OCaml | not measured | 130 ms |
+| A page of 20 loans of one member | 2.5 ms | 0.8 ms |
+
+1,000 loans with a value two steps off took 3.5 ms, and with one a step off 2.5 ms.
+
+### 18.7 Limits to know of
+
+- **A list needs an index.** PostgreSQL makes none for a foreign key, and the SQL that we
+  write has none (§11.7). Without one, each record with a list reads the whole other table.
+- A list has no limit. A member with 10,000 loans has all of them in each record.
+- A list has one column, and goes one step. What has a list of whole records is a lookup.
+- Two lists of one record are each in the order of their own values, so they cannot be read
+  side by side.
+- In OCaml a unique key looked up as "first by member" hides the page request
+  `first_by_member`. No constraint can say so, since none can join texts. A program that
+  asks for the hidden one does not compile.
+- Two keys may lead one after the other, and no more.
+
+### 18.8 Rulings
+
+| | Question | Ruling |
+|---|---|---|
+| Q57 | Is a list one of values, and not of records? | Yes. Records in a record would need their own types and reading in both languages |
+| Q58 | Must what is gathered never be null? | Yes. The alternative is to leave nulls out, and the list would not say so |
+| Q59 | Does OCaml read lists by its own few lines, from hexadecimal digits? | Yes. JSON would need another package |
+| Q60 | Do two steps have their own choice, and three wait? | Yes |
+| Q61 | Does every lookup that finds many have pages, unasked, and the order of the key? | Yes. Without an order there are no pages, and existing programs still compile |
+| Q62 | Do grammars get E25? | Yes |
+| Q63 | Do the library's examples get `borrowed` and `heading`? | Yes, so that the examples and their tests show them |
+
+### 18.9 Building it
+
+22. E25, and pages of lookups in both grammars. *Done when* E25 is tested, and the library's
+    lookups have pages in texts that parse back, compile and run.
+23. Lists and two steps: the metamodel, the transformation, and both grammars. *Done when* the
+    library has both, what must not hold is refused, and what §18.6 lists has been done again
+    with the built tool, with wrong uses in OCaml as well.

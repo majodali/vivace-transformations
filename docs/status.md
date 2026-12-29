@@ -196,9 +196,11 @@ The OCaml client is for the package `caqti` 3. CI compares the texts in TypeScri
 and does not compile them. The OCaml ones in `examples/library` are kept from `dune fmt` by
 `.ocamlformat-ignore`, since they must stay as they are printed.
 
+**Next is step 22 of §18.9**: E25, and pages of lookups. Then step 23: lists, and values two
+steps off. Both are ruled.
+
 Left open so far:
 
-- A list brought the other way, values two steps off, and pages of lookups (§16.6).
 - A vertex for a fact of three things (§12.8, Q29).
 
 **The direction** (the maintainer, 2026-12-23): several schema metamodels, not only SQL;
