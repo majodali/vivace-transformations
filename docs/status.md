@@ -199,6 +199,9 @@ The OCaml client is for the package `caqti` 3. CI compares the texts in TypeScri
 and does not compile them. The OCaml ones in `examples/library` are kept from `dune fmt` by
 `.ocamlformat-ignore`, since they must stay as they are printed.
 
+**Next is step 25 of §20.9**: transformations with two inputs, and texts written as names and in
+single quotes. Step 26 is changing a database that is in use. Both are ruled.
+
 Left open so far:
 
 - A vertex for a fact of three things (§12.8, Q29).

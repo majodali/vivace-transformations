@@ -1,7 +1,7 @@
 # Transformation metamodel: proposal
 
 > **Status: proposed 2026-12-20; ruled the same day (§8). Steps 1 to 4 of §9 are built ([reference](reference.md)). §7 is built. §10 is ruled and built. §11, SQL, is ruled and built. §12, property graphs, is ruled and built. §13, TypeScript, is ruled and built. §14, OCaml, is ruled and built. §15, types from the data model, is ruled and built. §16, more for clients, is ruled and built. §17, stricter
-> parsing, is ruled and built. §18, lists, two steps and pages of lookups, is ruled and built. §19, indexes, is ruled and built.** The example in §5 was
+> parsing, is ruled and built. §18, lists, two steps and pages of lookups, is ruled and built. §19, indexes, is ruled and built. §20, changing a database that is in use, is ruled and not built.** The example in §5 was
 > worked by hand. §8 records the rulings.
 
 ## 1. Purpose and scope
@@ -24,7 +24,7 @@ Agreed so far:
 - **Separate from Vivace.** This is a prototype of the metamodel and language. It
   reuses Vivace's OCaml where that is practical.
 
-Not now: several inputs, updating an existing output, running backwards,
+Not now: several inputs (§20 has since ruled for two), updating an existing output, running backwards,
 performance.
 
 ## 2. What `.domain` needs
@@ -4649,3 +4649,268 @@ over the indexes. SQL without indexes is still read, and printed as before.
     five indexes, parses back and loads, the clients made from it are as before, and what
     §19.4 lists has been done again with the built tool.
     *Built 2026-12-29.*
+
+## 20. Changing a database that is in use
+
+> **Proposed and ruled as proposed, 2026-12-29 (§20.8). Not built.** The metamodel, the transformation and the
+> grammar below are drafted in full, and ran on the tool as it stands. The language needs
+> three things for it, E26 to E28. A script stood in for those.
+
+### 20.1 What it is for
+
+The tool writes a whole schema. That serves an empty database. One that is in use has rows,
+and needs the steps from the schema it has to the one that it should have. Even the indexes
+of §19 now have to be worked out by hand.
+
+    the schema it has  \
+                        ->  a change  ->  text
+    the one it needs   /
+                 choices         sql-change.grammar
+
+Both schemas are models of `sql-schema`. The first is what was printed the last time, or its
+text parsed: `transform parse library.sql sql`. The tool does not look into a database.
+
+### 20.2 The text to reach
+
+Say that the library wants the day on which each member joined, and the pages of a title. It
+keeps visits, no longer keeps reminders, and `set_aside_for` is now called `kept_for`:
+
+```sql
+begin;
+
+alter table reminder drop constraint reminder_member_fkey;
+alter table reminder drop constraint reminder_copy_fkey;
+
+alter table copy rename column set_aside_for to kept_for;
+
+create table visit (
+  member text not null,
+  day date not null,
+  primary key (member, day)
+);
+
+alter table member add column joined date not null default '2026-01-01';
+alter table title add column pages bigint;
+
+alter table member alter column joined drop default;
+
+alter table visit add foreign key (member) references member;
+
+drop table reminder;
+
+commit;
+```
+
+The choices behind it:
+
+    apply: sql change
+    to:
+      old: library-in-use
+      new: library-next
+
+    choices:
+      copy / kept_for was copy / set_aside_for
+      reminder is dropped
+      member / joined is filled with "2026-01-01"
+
+It is one transaction. If a step fails, the database is as it was.
+
+### 20.3 Nothing is lost unasked
+
+What has the same name is the same thing. For the rest the tool cannot tell a new name from
+a column that went and another that came. The first keeps the values and the second loses
+them. So it does not guess. Without the choices above nothing is made:
+
+    - "a table that is no longer there was renamed, or is dropped" fails where {o} is
+      "reminder": one of these must hold: "reminder" stays; or "reminder" is dropped.
+    - "a column that is no longer there was renamed, or is dropped" fails where {o} is
+      "copy / set_aside_for" and {t} is "copy": ...
+    - "a new column that is required is filled" fails where {n} is "member / joined" and
+      {t} is "member": this must hold: "member / joined" is filled with some {text}.
+
+A column can change its type only where each value stays what it is, or the change fails:
+
+| From | To |
+|---|---|
+| Any | text |
+| bigint | numeric |
+| text | numeric, bigint. It fails if some text is not a number |
+
+The others are refused. `numeric` to `bigint` would round, and what a text means as a date
+depends on how the database is set.
+
+### 20.4 What the language needs
+
+**E26. A transformation can have two inputs.** Each has a word, which is put before its kinds:
+
+    transformation: sql change
+    from:
+      old: sql-schema
+      new: sql-schema
+    to: sql-change
+
+`{o: old table}` is a table of the first, and `{n: new table}` one of the second. Facts keep
+their words, and the kinds in their slots say which model is meant: `{c: old column} is in
+{t: old table}`. Kinds of value are shared. The two can have different metamodels as well.
+Each input is a valid model by itself, before anything else is looked at. Such a pair can
+serve later for holding two models against each other, which §1 puts off.
+
+**E27. A text can be written as a name**: `{t: text} as a name`. It is held to what `words:`
+says of names. A step speaks of a table that is in the database already, so its text does not
+write the table anywhere, and there is no thing to take the name of.
+
+**E28. A text can be written `in single quotes`**, as SQL has it, with each `'` in it doubled.
+
+### 20.5 The changes
+
+**The metamodel `sql-change`** has a kind for each of 15 sorts of step, none with a name,
+such as:
+
+      {renamed table} was {text}
+        exactly one {text}
+      {renamed table} becomes {text}
+        exactly one {text}
+
+A new table is written whole, as in `sql-schema`.
+
+**The transformation `sql change`** has these choices:
+
+    choices:
+      {n: new table} was {o: old table}
+        about: It has another name now. One of the same name is the same table unasked.
+        at most one {o}
+      {n: new column} was {o: old column}
+        about: It has another name now. One of the same name is the same column unasked.
+        at most one {o}
+      {o: old table} is dropped
+        about: Its rows are lost.
+      {o: old column} is dropped
+        about: Its values are lost.
+      {n: new column} is filled with {text}
+        about: What it holds in the rows that are there and have nothing in it.
+        at most one {text}
+      {k: old foreign key} is called {text}
+        about: Its name in the database, if it is not the one that PostgreSQL gives.
+        at most one {text}
+      {u: old unique key} is called {text}
+        about: Its name in the database, if it is not the one that PostgreSQL gives.
+        at most one {text}
+      {i: old index} is called {text}
+        about: Its name in the database, if it is not the one that PostgreSQL gives.
+        at most one {text}
+      {t: old table} has a key called {text}
+        about: Its name in the database, if it is not the one that PostgreSQL gives.
+        at most one {text}
+
+A default cannot be a thing, so that one name means one table is said by definitions.
+`goes on from` has two ways to hold, a choice or the name, and a definition has one. So it is
+the denial of a denial:
+
+      {n: new table} is renamed
+        when: {n} was {o: old table}
+      {o: old table} has another name
+        when: {n: new table} was {o}
+      {n: new table} keeps the name of {o: old table}
+        when: the name of {n} is the name of {o}
+        when: it is not so that {n} is renamed
+        when: it is not so that {o} has another name
+      {n: new table} is none of {o: old table}
+        when: it is not so that {n} was {o}
+        when: it is not so that {n} keeps the name of {o}
+      {n: new table} goes on from {o: old table}
+        when: it is not so that {n} is none of {o}
+
+Columns are the same, within their tables. Keys and indexes have no names, and are the same
+when their columns are. There are 35 definitions, 15 requirements and 23 rules, one or two for
+each sort of step:
+
+      the renaming of {t: new table}: a renamed table
+        when: {t} goes on from {o: old table}
+        when: the name of {t} is not the name of {o}
+        so that:
+          it was the name of {o}
+          it becomes the name of {t}
+
+      the adding of {c: new column}: an added column
+        when: {c} is in {t: new table}
+        when: {t} was there
+        when: it is not so that {c} was there
+        so that:
+          it is in the table the name of {t}
+          it is the column the name of {c}
+          it holds {s}
+            when: {c} holds {s: sort}
+          it is required
+            when: {c} is required
+          it is numbered
+            when: {c} is numbered
+          it is filled with {x}
+            when: {c} is filled with {x: text}
+
+**The grammar `sql-change`** sets the order of the steps, which matters:
+
+1. Foreign keys, unique keys, primary keys and indexes that go.
+2. New names of tables, then of columns.
+3. New tables, then new columns, then changed types.
+4. Empty places filled, and what is required or no longer so.
+5. New primary and unique keys, then foreign keys, then indexes.
+6. Columns that go, then tables that go.
+
+A foreign key whose column or target changes its type, or whose target has another key, goes
+and comes back.
+
+### 20.6 What was tried
+
+- **660 random changes** of random schemas in PostgreSQL 16, with rows in the tables and
+  choices to match. Of the last 600, all gave exactly the schema that the new model gives in
+  an empty database, and every value that was kept was still there. They had about 1,200
+  columns with a new name, 1,500 with a new type, 1,100 dropped, 300 changed keys and 300 new
+  names of tables. Of the first 60, 15 did not agree. In
+  14 the schema had a unique key that repeated the primary key, which PostgreSQL leaves out,
+  and in one a unique key was asked for a column with duplicates. The test no longer makes
+  either.
+- The change of §20.2, on a library with rows.
+- Eight choices: seven wrong ones refused, among them a column that is both renamed and
+  dropped, two columns from one, and two that swap names. The eighth was right, and made.
+- A step that fails half way: the database was as before.
+- 1,000 damaged texts of a change. None was taken for a model that it does not say.
+- A new column is filled by a default that is dropped again. For 1,000,000 rows that took
+  60 ms, and an update of each row 4.4 seconds.
+
+Not tried: E26 to E28 themselves.
+
+### 20.7 Limits to know of
+
+- **The old schema must be the one that the database has.** If a step does not fit, it fails
+  and nothing is changed. But a table that only the database has goes unnoticed.
+- **The names of keys and indexes are those that PostgreSQL gives.** One that has another name,
+  as after its table was renamed, must have it said: `index 3 is called "loan_by"`. Without
+  that the step fails.
+- **It can drop the wrong index** in one case. An index on `a (b_c)` and one on `a_b (c)` both
+  want the name `a_b_c_idx`, and the later one gets `a_b_c_idx1`. That costs speed, not rows.
+- A new column is filled with one value for all rows. One worked out from others needs a step
+  by hand.
+- No column becomes numbered, or stops being so. Two names cannot be swapped in one change.
+- The tables that are changed are locked until it is done, also while indexes are made. For
+  a big table in heavy use that can be long.
+- There is no way back but another change. That one does not bring back what was dropped.
+
+### 20.8 Rulings
+
+| | Question | Ruling |
+|---|---|---|
+| Q68 | Is a change made from two models, without looking into the database? | Yes. The tool stays one that reads and writes text |
+| Q69 | Can a transformation have two inputs, with a word before their kinds (E26)? | Yes. Conditions stay as they are |
+| Q70 | Must each table and column that goes be said to be dropped, or renamed? | Yes. No rows are lost by a guess |
+| Q71 | Are only the changes of type in §20.3 made? | Yes |
+| Q72 | Are PostgreSQL's own names taken for keys and indexes, unless a choice says another? | Yes. A name that does not fit fails |
+| Q73 | Is the text one transaction, with `begin` and `commit` in it? | Yes |
+| Q74 | Are E27 and E28 added to grammars? | Yes |
+
+### 20.9 Building it
+
+25. E26, E27 and E28. *Done when* a small transformation with two inputs of different
+    metamodels is checked, applied and refused as it should be, and texts are printed and
+    parsed as names and in single quotes.
+26. `sql-change`: the metamodel, the transformation and the grammar. *Done when* the change of
+    §20.2 comes of its choices, and what §20.6 lists has been done again with the built tool.
