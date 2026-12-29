@@ -30,6 +30,8 @@ text:
     each {t: table}, with a blank line between: the table {t}
     a blank line
     each {k: foreign key}, with a line end between: the foreign key {k}
+    a blank line
+    each {i: index}, with a line end between: the index {i}
 
   the table {t: table}:
     "create table " the name of {t} " ("
@@ -66,3 +68,8 @@ text:
       where: {c} is in {t}
       when: {k} is from {c}
       when: {k} leads to {o}
+
+  the index {i: index}:
+    "create index on " the name of {t: table} " (" the name of {c: column} ");"
+      where: {c} is in {t}
+      when: {i} is of {c}

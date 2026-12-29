@@ -2,7 +2,7 @@ domain: sql-schema
 about: the tables of one PostgreSQL schema, their columns and their keys
 
 kinds: table, column
-nameless kinds: unique key, foreign key
+nameless kinds: unique key, foreign key, index (indexes)
 
 values:
   sort: text, numeric, boolean, date, bigint
@@ -39,6 +39,10 @@ facts:
   {foreign key} leads to {table}
     about: That is where the row is.
     exactly one {table}
+
+  {index} is of {column}
+    about: The database finds rows by the column without reading them all.
+    exactly one {column}
 
 must hold:
   table names differ
@@ -78,6 +82,12 @@ must hold:
     when: {c} counts in {u}
     when: {u} is on {t}
     then: {c} is in {t}
+
+  a column has one index
+    for each: {a: index}, {b: index}, {c: column}
+    when: {a} is of {c}
+    when: {b} is of {c}
+    then: {a} is {b}
 
   a foreign key leads to a primary key of one column
     for each: {k: foreign key}, {t: table}, {a: column}, {b: column}

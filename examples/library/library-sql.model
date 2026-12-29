@@ -1,4 +1,5 @@
-# The tables of docs/proposal.md, 11.2, set down by hand from the SQL there.
+# The tables of docs/proposal.md, 11.2, set down by hand from the SQL there, with
+# the indexes of 19.2.
 
 model: library sql
 metamodel: sql-schema
@@ -28,6 +29,13 @@ foreign keys:
   hold to title
   reminder to member
   reminder to copy
+
+indexes:
+  copy by title
+  copy by member
+  loan by member
+  hold by title
+  reminder by copy
 
 facts:
   member.name is in member
@@ -94,3 +102,9 @@ facts:
   reminder to member leads to member
   reminder to copy is from reminder.copy
   reminder to copy leads to copy
+
+  copy by title is of copy.title
+  copy by member is of copy.set_aside_for
+  loan by member is of loan.member
+  hold by title is of hold.title
+  reminder by copy is of reminder.copy

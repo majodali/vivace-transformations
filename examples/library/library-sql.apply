@@ -1,5 +1,10 @@
-# Tables for the library (docs/proposal.md, 11.5). There is nothing to choose: each
-# record that is pointed to has a key of one plain field.
+# Tables for the library (docs/proposal.md, 11.5). Each record that is pointed to
+# has a key of one plain field, so none is given a number. What comes first in a primary key
+# is found by that key, and needs no index (19.2).
 
 apply: sql from records
 to: library-records
+
+choices:
+  hold / member has no index
+  reminder / member has no index

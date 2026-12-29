@@ -20,6 +20,8 @@ unique keys: empty, strayed
 
 foreign keys: to a pair, of another type
 
+indexes: first, second
+
 facts:
   a1 is in a
   a1 holds bigint
@@ -46,3 +48,5 @@ facts:
   to a pair leads to pair
   of another type is from b1
   of another type leads to a
+  first is of b1
+  second is of b1

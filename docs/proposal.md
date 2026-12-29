@@ -1,7 +1,7 @@
 # Transformation metamodel: proposal
 
 > **Status: proposed 2026-12-20; ruled the same day (§8). Steps 1 to 4 of §9 are built ([reference](reference.md)). §7 is built. §10 is ruled and built. §11, SQL, is ruled and built. §12, property graphs, is ruled and built. §13, TypeScript, is ruled and built. §14, OCaml, is ruled and built. §15, types from the data model, is ruled and built. §16, more for clients, is ruled and built. §17, stricter
-> parsing, is ruled and built. §18, lists, two steps and pages of lookups, is ruled and built.** The example in §5 was
+> parsing, is ruled and built. §18, lists, two steps and pages of lookups, is ruled and built. §19, indexes, is ruled and built.** The example in §5 was
 > worked by hand. §8 records the rulings.
 
 ## 1. Purpose and scope
@@ -1315,6 +1315,8 @@ clients, later.
 
 ### 11.2 The text to reach
 
+(§19 has since put the indexes after it.)
+
 ```sql
 create table member (
   name text not null,
@@ -1732,8 +1734,8 @@ The whole of `but not:` is the 101 words that PostgreSQL 16 lists as reserved.
 - The parser reads the SQL that the grammar writes, in any layout and in capitals or not.
   It does not read all SQL: not `name text primary key`, nor what `pg_dump` writes. A
   grammar writes one form, and a second one that is only read is not proposed.
-- There are no indexes, defaults, checks or `on delete`. PostgreSQL makes an index for a
-  primary key and a unique key, and none for a foreign key.
+- There are no defaults, checks or `on delete`. PostgreSQL makes an index for a primary key
+  and a unique key, and none for a foreign key. (§19 adds those.)
 - The order of the columns in a key is that of the table. It matters for speed only. (Since
   §17 the grammar says so, with `in any order`.)
 - PostgreSQL cuts a name to 63 letters. A longer one is printed whole, and two that begin
@@ -4481,8 +4483,8 @@ With 100,000 loans of 1,000 members:
 
 ### 18.7 Limits to know of
 
-- **A list needs an index.** PostgreSQL makes none for a foreign key, and the SQL that we
-  write has none (§11.7). Without one, each record with a list reads the whole other table.
+- **A list needs an index.** PostgreSQL makes none for a foreign key. Without one, each
+  record with a list reads the whole other table. (The SQL that we write has them since §19.)
 - A list has no limit. A member with 10,000 loans has all of them in each record.
 - A list has one column, and goes one step. What has a list of whole records is a lookup.
 - Two lists of one record are each in the order of their own values, so they cannot be read
@@ -4512,4 +4514,138 @@ With 100,000 loans of 1,000 members:
 23. Lists and two steps: the metamodel, the transformation, and both grammars. *Done when* the
     library has both, what must not hold is refused, and what §18.6 lists has been done again
     with the built tool, with wrong uses in OCaml as well.
+    *Built 2026-12-29.*
+
+## 19. Indexes for foreign keys
+
+> **Proposed and ruled as proposed, 2026-12-29 (§19.6), and built.** Everything below was run, on the tool as
+> it stands: the language needs nothing new.
+
+### 19.1 What it is for
+
+PostgreSQL makes an index for a primary key and for a unique key, and none for a foreign key.
+The clients look rows up by foreign keys: each lookup such as `byMember`, and each list
+(§18.2). Without an index each of these reads the whole table. So does PostgreSQL itself when
+a member is removed, to see that no loan leads to them.
+
+With 200,000 loans of 1,000 members:
+
+| | No index | On `member` | On `member, copy` |
+|---|---|---|---|
+| 111 members, each with their list | 1,377 ms | 16 ms | 2.6 ms |
+| All loans of one member | 9.5 ms | 0.30 ms | 0.03 ms |
+| Removing 20 members | 250 ms | 1.4 ms | 1.2 ms |
+| Adding 20,000 loans | 141 ms | 169 ms | 189 ms |
+| Size, beside a table of 12 MB | | 2.6 MB | 11 MB |
+
+An index on the one column has nearly all of the gain. One that has the key too is faster
+still, and four times the size. It would need the order of its columns to be said, which the
+model does not keep (§11.7).
+
+### 19.2 The text to reach
+
+After the foreign keys of §11.2:
+
+```sql
+create index on copy (title);
+create index on copy (set_aside_for);
+create index on loan (member);
+create index on hold (title);
+create index on reminder (copy);
+```
+
+PostgreSQL gives each a name, such as `loan_member_idx`. There is none for `loan.copy`, which
+is the whole of its table's primary key. Nor is there one for `hold.member` or
+`reminder.member`. Each comes first in a primary key of two columns, and PostgreSQL finds rows
+by the first column of a key: its plan for the holds of a member uses `hold_pkey`.
+
+### 19.3 The changes
+
+**The metamodel `sql-schema`** gets a kind without a name, a fact and a constraint:
+
+    nameless kinds: unique key, foreign key, index (indexes)
+
+    ...
+
+      {index} is of {column}
+        about: The database finds rows by the column without reading them all.
+        exactly one {column}
+
+    ...
+
+      a column has one index
+        for each: {a: index}, {b: index}, {c: column}
+        when: {a} is of {c}
+        when: {b} is of {c}
+        then: {a} is {b}
+
+**The transformation `sql from records`** makes one for each field that points to a record,
+unless the field is the whole of its record's key, or a choice says that it has none:
+
+      {f: field} has no index
+        about: The database is not to find rows by it faster than by reading them all.
+
+    ...
+
+      the index of {f: field}: an index
+        about: What a record is pointed to by is looked for.
+        when: {f} points to some {record type}
+        when: it is not so that {f} is all of its key
+        when: it is not so that {f} has no index
+        so that:
+          it is of the column of {f}
+
+with two definitions, `{f: field} shares its key` and `{f: field} is all of its key`, as in
+§13.5. No rule can see which column comes first in a key, since the model has no order for
+them. So the library says it with two choices:
+
+    choices:
+      hold / member has no index
+      reminder / member has no index
+
+**The grammar `sql`** writes them after the foreign keys:
+
+      the index {i: index}:
+        "create index on " the name of {t: table} " (" the name of {c: column} ");"
+          where: {c} is in {t}
+          when: {i} is of {c}
+
+The clients do not change. `client from sql` reads the tables, columns and keys, and passes
+over the indexes. SQL without indexes is still read, and printed as before.
+
+### 19.4 What was tried
+
+- The library's SQL, printed, parsed back as the same model, and loaded in PostgreSQL 16.
+  The plans of a list and of two lookups use an index each.
+- The harder data model of §11.3, with records that are given a number.
+- 150 random schemas with 870 indexes: printed, parsed back, and loaded.
+- 1,500 damaged texts. The one that was let by has the columns of a key in another order,
+  which SQL may (Q56).
+- Two indexes on one column are refused, as is an index with a name or with two columns.
+
+### 19.5 Limits to know of
+
+- An index has one column and no name. One made by hand with more is not read by the grammar.
+- Only foreign keys get one. A lookup by another unique key has that key's own index.
+- A foreign key that comes first in a key of several columns gets an index that it does not
+  need, unless a choice says so. It costs a little time and space, and does no harm.
+- The choice is right only while the column does come first. Where the keys are written by
+  hand in another order, `hold / member has no index` would leave the holds of a member slow.
+- A schema that is in use gets no index from this. That needs a change of the database, which
+  the tool does not write.
+
+### 19.6 Rulings
+
+| | Question | Ruling |
+|---|---|---|
+| Q64 | Does every foreign key get an index unasked, unless it is the whole key? | Yes. Lookups, lists and removals all need it |
+| Q65 | Is an index on the one column only? | Yes. It has nearly all of the gain, at a quarter of the size |
+| Q66 | Is there a choice for a field to have none? | Yes. The library uses it for the two that a primary key covers |
+| Q67 | Are indexes without names in the text? | Yes. PostgreSQL names them |
+
+### 19.7 Building it
+
+24. The metamodel, the transformation and the grammar. *Done when* the library's SQL has its
+    five indexes, parses back and loads, the clients made from it are as before, and what
+    §19.4 lists has been done again with the built tool.
     *Built 2026-12-29.*

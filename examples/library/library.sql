@@ -42,3 +42,9 @@ alter table hold add foreign key (member) references member;
 alter table hold add foreign key (title) references title;
 alter table reminder add foreign key (member) references member;
 alter table reminder add foreign key (copy) references copy;
+
+create index on copy (title);
+create index on copy (set_aside_for);
+create index on loan (member);
+create index on hold (title);
+create index on reminder (copy);
