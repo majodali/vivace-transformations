@@ -13,6 +13,15 @@ let solve (s : Condition.store) env (l : Grammar.line) : Condition.env list =
   if l.wheres = [] then envs
   else List.map of_note envs |> List.sort_uniq compare
 
+(** The things that a list has, in the order of the model. *)
+let due (s : Condition.store) env ~var ~kind (l : Grammar.line) =
+  let all = s.things kind in
+  if l.whens = [] && l.wheres = [] then all
+  else
+    let found = List.map (List.assoc_opt var) (solve s env l) in
+    if List.mem None found then all
+    else List.filter (fun x -> List.mem (Some x) found) all
+
 (** A text being laid out. Breaks that meet make one, the longest; and none
     begins or ends the whole. *)
 type laid = Text of string | Break of int | Further_in of laid list
@@ -149,7 +158,7 @@ let model (g : Grammar.t) (m : Model.t) :
            |> List.map (List.assoc_opt v)
            |> List.sort_uniq compare |> List.length < 2
   and piece p env = function
-    | Each { var; kind; layout; line } -> (
+    | Each { var; kind; layout; line; _ } -> (
         let scope = Option.to_list p.slot @ [ (var, kind) ] in
         (* What the facts give, by thing; then the things as they are listed. *)
         let found = Hashtbl.create 16 in

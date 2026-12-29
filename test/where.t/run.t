@@ -86,6 +86,85 @@ Names that find nothing.
   Not a valid model of shop.
   [1]
 
+A name left out of the only place that says so is another model. No parser could tell.
+
+  $ sed 's/dear: emma, dracula/dear: emma/' good.shop > fewer.shop
+  $ transform parse fewer.shop shop | grep dear
+    south / emma is dear
+
+A name that is there twice, and names in another order than elsewhere.
+
+  $ sed 's/dear: emma, dracula/dear: emma, dracula, emma/' good.shop > twice.shop
+  $ transform parse twice.shop shop
+  twice.shop as shop
+  
+  Does not agree with itself (1)
+    - One book is here more than once. [line 8]
+  [1]
+  $ sed 's/dear: emma, dracula/dear: dracula, emma/' good.shop > turned.shop
+  $ transform parse turned.shop shop
+  turned.shop as shop
+  
+  Does not agree with itself (1)
+    - The books here are not in the order in which they are first written: "south / emma" and "south / dracula". [line 8]
+  [1]
+
+A grammar can say that a list has no order.
+
+  $ sed 's/{b: book}, with ", " between/{b: book}, in any order, with ", " between/; s/^grammar: shop/grammar: loose/' shop.grammar > loose.grammar
+  $ transform check loose.grammar
+  loose (a grammar of shop): 4 parts
+  
+  Sound.
+  $ transform parse turned.shop loose > turned.model
+  $ transform same good.model turned.model
+  The same, but for what things are called here.
+  $ transform parse twice.shop loose
+  twice.shop as loose
+  
+  Does not agree with itself (1)
+    - One book is here more than once. [line 8]
+  [1]
+
+What is first written has the order that it is written in.
+
+  $ sed 's/{b: book}, on a line/{b: book}, in any order, on a line/' shop.grammar > first.grammar
+  $ transform check first.grammar
+  shop (a grammar of shop): 4 parts
+  
+  Problems (1)
+    - `in any order` is for what is named again, by a `where:`. What is first written here gives the order. [line 15]
+  
+  Not sound: 1 problem to fix.
+  [1]
+
+A line that is there or not by what is said elsewhere, and a choice between two.
+
+  $ sed '/" on " the name/i\    either: "dear "\n      where: {n} is about {d: book}\n      where: {d} is dear\n    or: "cheap "' shop.grammar | sed 's/^    "note " the name/    "of " the name/; s/^  the note {n: note}:/&\n    "note "/' > marked.grammar
+  $ transform check marked.grammar
+  shop (a grammar of shop): 4 parts
+  
+  Sound.
+  $ transform print good.model marked | tee good.marked | tail -2
+  note dear of emma on south
+  note cheap of emma on north re ulysses
+  $ sed 's/note dear of emma on south/note cheap of emma on south/' good.marked > cheap.marked
+  $ transform parse cheap.marked marked
+  cheap.marked as shop
+  
+  Does not agree with itself (1)
+    - Something is left out here. Elsewhere the text says that "note 1" is about "south / emma" and "south / emma" is dear. [line 12]
+  [1]
+  $ sed '/dear:/d' good.marked > unsaid.marked
+  $ transform parse unsaid.marked marked
+  unsaid.marked as shop
+  
+  Problems (1)
+    - The text does not say that "south / emma" is dear. [line 11]
+  
+  Not a valid model of shop.
+  [1]
+
 Faults in a grammar.
 
   $ transform check broken.grammar

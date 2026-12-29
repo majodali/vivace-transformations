@@ -164,3 +164,30 @@ What fits the grammar, and is not a schema.
   
   Not a valid model of sql-schema.
   [1]
+
+The columns of a key can be in any order, and none can be there twice.
+
+  $ cat > turned.sql <<'E'
+  > create table seat (
+  >   room text not null,
+  >   number numeric not null,
+  >   badge text not null,
+  >   unique (badge, room),
+  >   primary key (number, room)
+  > );
+  > E
+  $ transform parse turned.sql sql | grep 'key'
+  unique keys:
+    seat / unique key 1
+    seat / badge counts in seat / unique key 1
+    seat / room counts in seat / unique key 1
+    seat / unique key 1 is on seat
+    seat / number is in the primary key
+    seat / room is in the primary key
+  $ sed 's/(number, room)/(number, room, number)/' turned.sql > again.sql
+  $ transform parse again.sql sql
+  again.sql as sql
+  
+  Does not agree with itself (1)
+    - One column is here more than once. [line 6]
+  [1]

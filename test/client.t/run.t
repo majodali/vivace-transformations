@@ -801,6 +801,30 @@ What a foreign key cannot bring, and what must hold of what is brought.
   Not a valid model of client.
   [1]
 
+Half of a key in one place, and two values that changed places.
+
+  $ sed 's/ order by this.${column.member}, this.${column.title} limit/ order by this.${column.member} limit/' $E/library.ts > half.ts
+  $ transform parse half.ts typescript
+  half.ts as typescript
+  
+  Does not agree with itself (1)
+    - The property "Hold / title" is left out here. Elsewhere the text says that it belongs. [line 140]
+  [1]
+  $ sed 's/values (${row.member}, ${row.title}/values (${row.title}, ${row.member}/' $E/library.ts > placed.ts
+  $ transform parse placed.ts typescript
+  placed.ts as typescript
+  
+  Does not agree with itself (1)
+    - The properties here are not in the order in which they are first written: "Hold / member" and "Hold / title". [line 148]
+  [1]
+  $ sed 's|where (this."member", this."title") >|where (this."title", this."member") >|' $E/library.ml > placed.ml
+  $ transform parse placed.ml ocaml
+  placed.ml as ocaml
+  
+  Does not agree with itself (1)
+    - The properties here are not in the order in which they are first written: "Hold / member" and "Hold / title". [line 381]
+  [1]
+
 Pages, by a key of two columns, and a page in the order of what is not the key.
 
   $ sed -n '/^export const Hold/,/^};/p' $E/library.ts | grep -A 1 page:

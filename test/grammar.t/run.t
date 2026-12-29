@@ -116,7 +116,7 @@ Faults in a grammar.
     - I can't read "runes" as a sort of character. There are letters, small letters, digits, and characters in double quotes: `a letter or "_", then letters, digits or "_"`. [line 5]
     - Under `words:` there is `name:`, which says what a name can be. There can also be `in any case` and `but not:`. [line 6]
     - I can't read "tabs" as something to skip. There are `spaces`, `line ends`, `commas`, and `"#" to the end of its line`. [line 7]
-    - I can't read this line. It is `each {f: field}`, then nothing, `, on a line of its own`, `, with a line end between`, `, with a blank line between`, `, with ", " between` or `, on a line of its own, with "," between`, then a colon and what to write. [line 10]
+    - I can't read this line. It is `each {f: field}`, then nothing, `, on a line of its own`, `, with a line end between`, `, with a blank line between`, `, with ", " between` or `, on a line of its own, with "," between`, then a colon and what to write. What is named again can be `, in any order` before these. [line 10]
     - "plate" is not a kind of thing in menu. [line 11]
     - `the sauce {s: sauce}` writes a sauce, and {d} is a dish. [line 12]
     - Nothing here is called {q}. To give a name on this line, add its kind, as in `{x: q}`, and a `when:` that finds it. [line 13]

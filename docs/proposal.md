@@ -1,6 +1,7 @@
 # Transformation metamodel: proposal
 
-> **Status: proposed 2026-12-20; ruled the same day (§8). Steps 1 to 4 of §9 are built ([reference](reference.md)). §7 is built. §10 is ruled and built. §11, SQL, is ruled and built. §12, property graphs, is ruled and built. §13, TypeScript, is ruled and built. §14, OCaml, is ruled and built. §15, types from the data model, is ruled and built. §16, more for clients, is ruled and built.** The example in §5 was
+> **Status: proposed 2026-12-20; ruled the same day (§8). Steps 1 to 4 of §9 are built ([reference](reference.md)). §7 is built. §10 is ruled and built. §11, SQL, is ruled and built. §12, property graphs, is ruled and built. §13, TypeScript, is ruled and built. §14, OCaml, is ruled and built. §15, types from the data model, is ruled and built. §16, more for clients, is ruled and built. §17, stricter
+> parsing, is ruled and built.** The example in §5 was
 > worked by hand. §8 records the rulings.
 
 ## 1. Purpose and scope
@@ -1733,7 +1734,8 @@ The whole of `but not:` is the 101 words that PostgreSQL 16 lists as reserved.
   grammar writes one form, and a second one that is only read is not proposed.
 - There are no indexes, defaults, checks or `on delete`. PostgreSQL makes an index for a
   primary key and a unique key, and none for a foreign key.
-- The order of the columns in a key is that of the table. It matters for speed only.
+- The order of the columns in a key is that of the table. It matters for speed only. (Since
+  §17 the grammar says so, with `in any order`.)
 - PostgreSQL cuts a name to 63 letters. A longer one is printed whole, and two that begin
   alike could then clash.
 - `number` becomes `numeric`, which keeps every figure and is slower than whole numbers.
@@ -4216,6 +4218,7 @@ tell otherwise.
   `page(50, last.at(-1))` begins again at the start: a program stops at a page that is not full.
 - Parsing does not notice when one of several mentions is gone, such as the second column of
   a key in `order by` or in `get`. What is left says the same model. It has been so since §13.
+  (§17 has changed this.)
 
 ### 16.7 Rulings
 
@@ -4241,3 +4244,67 @@ Ruled by the maintainer 2026-12-29. Each was accepted as proposed:
 21. Pages in both grammars. *Done when* they are in the library's texts, and what §16.5 lists
     has been done again with the built tool.
     *Built 2026-12-29.*
+
+## 17. A text that agrees with itself
+
+> **Built, and ruled as proposed, 2026-12-29 (§17.5).**
+
+### 17.1 What was wrong
+
+A client says each column many times. If one mention was deleted by hand, the text was still
+parsed, as the same model, though it no longer did the same:
+
+| Damage to `library.ts` or `library.ml` | What the program would do |
+|---|---|
+| `order by member, title` loses `title` | Skip or repeat records between pages |
+| `where member = … and title = …` loses the second in `get` | Give a record of another key |
+| `values (${row.member}, ${row.title})` turned round | Write each value in the other's column |
+
+The parser took what was there, stated its facts, and never asked whether more was due.
+
+### 17.2 The rule
+
+**What the grammar would print at a place must be there.** The printer already decides this,
+from the facts. So the parser now notes what it took at each `each`, `maybe:` and `either:`.
+Once the whole text is read, it asks of each what the printer would have written, and refuses
+the text where the two differ:
+
+    Does not agree with itself (1)
+      - The property "Hold / title" is left out here. Elsewhere the text says that it belongs. [line 140]
+
+This is a change to the parser alone. Every grammar gains it, and none had to be changed for
+it but one.
+
+**E24. `in any order`.** The order of a list is held to that in which its things are first
+written. In SQL, `primary key (number, room)` is right whatever the order of the columns, and
+§11.7 lets it pass. So a grammar can say that a list which names things again has no order:
+
+      each {c: column}, in any order, with ", " between: the name of {c}
+
+`sql.grammar` says it of its two kinds of key. Nothing may be there twice, also then.
+
+### 17.3 What was tried
+
+- About 21,900 damaged texts in all eight grammars: pieces and lines cut, doubled and turned
+  round, words put for others. Each was refused, or was the exact text of another model.
+  Of some 10,000 such texts, the parser before took 61 whose damage it did not notice. With
+  `in any order`, the same 10,000 were run again: only SQL keys in another order are let by.
+- 300 random schemas with clients in both languages were printed and parsed back as before,
+  and so were all the texts by hand in the tests. None was refused wrongly.
+- A schema of 400 tables with 12 columns each parses in 2.5 seconds and not 1.6. Printing its
+  client, which parses it again, takes 38 seconds and not 32.
+
+### 17.4 Limits to know of
+
+- What is said in one place only cannot be missed. A column deleted from an SQL table is a
+  table without that column.
+- It is the text that is checked, and not the program that it is. A text that agrees with
+  itself can still be wrong about the database.
+
+### 17.5 Rulings
+
+| | Question | Ruling |
+|---|---|---|
+| Q54 | Is a text refused where it does not agree with itself, or parsed with a warning? | Refused. A model must not come from a text that says two things |
+| Q55 | Is the order of what is named again held to, unless the grammar says `in any order`? | Yes. Otherwise two values that change places are not noticed |
+| Q56 | Do the keys of SQL stay in any order? | Yes, as §11.7 has it. The model does not keep that order |
