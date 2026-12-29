@@ -34,8 +34,14 @@ type layout =
 
 type piece =
   | Write of line
-  | Each of { var : string; kind : string; layout : layout; line : line }
-      (** with [wheres], it names again what is written elsewhere *)
+  | Each of {
+      var : string;
+      kind : string;
+      any_order : bool;
+          (** its order in a text is not held to that elsewhere *)
+      layout : layout;
+      line : line;
+    }  (** with [wheres], it names again what is written elsewhere *)
   | Either of line list
   | Maybe of line
   | Blank  (** a blank line, if there is something on both sides *)
@@ -614,7 +620,8 @@ let read ~(of_ : Metamodel.t) text : (checked, int * string) result =
           "`each {f: field}`, then nothing, `, on a line of its own`, `, with \
            a line end between`, `, with a blank line between`, `, with \", \" \
            between` or `, on a line of its own, with \",\" between`, then a \
-           colon and what to write"
+           colon and what to write. What is named again can be `, in any \
+           order` before these"
         in
         let bad () =
           problem n.line (sprintf "I can't read this line. It is %s." shape);
@@ -630,6 +637,14 @@ let read ~(of_ : Metamodel.t) text : (checked, int * string) result =
                 let how =
                   String.trim
                     (String.sub head (j + 1) (String.length head - j - 1))
+                in
+                let any = ", in any order" in
+                let any_order = String.starts_with ~prefix:any how in
+                let how =
+                  if any_order then
+                    let k = String.length any in
+                    String.sub how k (String.length how - k)
+                  else how
                 in
                 let own = ", on a line of its own" in
                 let between how =
@@ -683,6 +698,11 @@ let read ~(of_ : Metamodel.t) text : (checked, int * string) result =
                           problem n.line
                             "How `each` is laid out goes before its colon: \
                              `each {f: field}, on a line of its own: ...`.";
+                        if any_order && l.wheres = [] then
+                          problem n.line
+                            "`in any order` is for what is named again, by a \
+                             `where:`. What is first written here gives the \
+                             order.";
                         let known_by (w : Condition.t) =
                           mentions var w
                           && List.exists
@@ -702,7 +722,7 @@ let read ~(of_ : Metamodel.t) text : (checked, int * string) result =
                                 written elsewhere. Write `the name of {%s}` \
                                 here, or a value that a `where:` finds it by."
                                var);
-                        Each { var; kind; layout; line = l })
+                        Each { var; kind; any_order; layout; line = l })
                       (line (scope @ [ (var, kind) ]) n.line rest n.children))
             | _ -> bad ())
       in

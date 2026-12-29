@@ -1,7 +1,7 @@
 # Status and next steps
 
-For a new session picking this project up. Last updated 2026-12-28, at the end of
-step 12, the last of SQL ([proposal.md §11.9](proposal.md#119-building-it)).
+For a new session picking this project up. Last updated 2026-12-29, with
+stricter parsing ([proposal.md §17](proposal.md#17-a-text-that-agrees-with-itself)).
 
 ## What the project is
 
@@ -47,6 +47,7 @@ starting from it. There is no `main` branch yet.
 | 19. The names of other things in a part beside a name (E23), `ocaml-types.grammar` | Built, tested; the texts compiled |
 | 20. Values brought along a foreign key, and partial changes, in clients | Built, tested; the texts of the library and the hard case compiled, and ran against PostgreSQL 16 |
 | 21. Pages in clients | Built, tested; compiled, and ran in the same way |
+| Stricter parsing (§17): a text must agree with itself; `in any order` (E24) | Built, tested |
 
 The CLI (`bin/main.ml`) has six commands:
 
@@ -197,7 +198,6 @@ and does not compile them. The OCaml ones in `examples/library` are kept from `d
 
 Left open so far:
 
-- Parsing does not notice when one of several mentions of a thing is gone from a text (§16.6).
 - A list brought the other way, values two steps off, and pages of lookups (§16.6).
 - A vertex for a fact of three things (§12.8, Q29).
 

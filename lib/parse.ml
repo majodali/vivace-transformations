@@ -28,7 +28,25 @@ type search = {
 (** A line with [where:]. What it names is found once the facts that it is found
     by are settled. *)
 
+type taken = {
+  spot : int;
+  about : (string * value) list;  (** the thing that the part is about *)
+  took : took;
+}
+(** What was read at a place, to be held against all that the text says. *)
+
+and took =
+  | Listed of {
+      var : string;
+      kind : string;
+      any_order : bool;
+      line : Grammar.line;
+      all : value list;
+    }
+  | Passed of Grammar.line  (** a line that was not there *)
+
 type state = {
+  taken : taken list;  (** the last first *)
   searches : search list;  (** the last first *)
   pos : int;
   next : int;
@@ -267,23 +285,44 @@ let read (g : Grammar.t) text : (state, int * string) result =
     List.fold_left
       (fun st piece -> Option.bind st (fun st -> read_piece p env st piece))
       (Some st) p.body
+  and passed env spot st l =
+    { st with taken = { spot; about = env; took = Passed l } :: st.taken }
   and read_piece p env st = function
     | Write l -> line env st l
-    | Maybe l -> Some (Option.value (line env st l) ~default:st)
-    | Either ls -> List.find_map (line env st) ls
+    | Maybe l -> (
+        match line env st l with
+        | Some st -> Some st
+        | None -> Some (passed env st.pos st l))
+    | Either ls ->
+        let rec first before = function
+          | [] -> None
+          | l :: rest -> (
+              match line env st l with
+              | None -> first (l :: before) rest
+              | Some st' -> Some (List.fold_left (passed env st.pos) st' before)
+              )
+        in
+        first [] ls
     | Blank -> Some st
-    | Each { var; kind; layout; line = l } ->
+    | Each { var; kind; any_order; layout; line = l } ->
         let within =
           match p.slot with
           | Some (v, _) -> (
               match List.assoc v env with Thing i -> Some i | _ -> None)
           | None -> None
         in
-        let again st = line env st { l with binds = (var, kind) :: l.binds } in
+        (* What is named again is found by the search of its line. *)
+        let again st =
+          let* st = line env st { l with binds = (var, kind) :: l.binds } in
+          Some (st, Sought (List.length st.searches - 1, var))
+        in
         let one st =
           let id = st.next in
           let things = Ints.add id { kind; within; name = None } st.things in
-          line (env @ [ (var, Thing id) ]) { st with next = id + 1; things } l
+          let* st =
+            line (env @ [ (var, Thing id) ]) { st with next = id + 1; things } l
+          in
+          Some (st, Thing id)
         in
         let once = if l.wheres = [] then one else again in
         let between st =
@@ -293,15 +332,27 @@ let read (g : Grammar.t) text : (state, int * string) result =
               Some { st with pos }
           | _ -> Some st
         in
-        let rec more st =
+        let rec more st all =
           match Option.bind (between st) once with
-          | Some st' when st'.pos > st.pos -> more st'
-          | _ -> st
+          | Some (st', x) when st'.pos > st.pos -> more st' (x :: all)
+          | _ -> (st, List.rev all)
         in
-        Some (match once st with Some st -> more st | None -> st)
+        let spot = st.pos in
+        let st, all =
+          match once st with Some (st, x) -> more st [ x ] | None -> (st, [])
+        in
+        let took = Listed { var; kind; any_order; line = l; all } in
+        Some { st with taken = { spot; about = env; took } :: st.taken }
   in
   let start =
-    { pos = 0; next = 0; things = Ints.empty; facts = []; searches = [] }
+    {
+      pos = 0;
+      next = 0;
+      things = Ints.empty;
+      facts = [];
+      searches = [];
+      taken = [];
+    }
   in
   let ended st =
     find "the end" (fun pos -> if pos >= n then Some st else None) st.pos
@@ -359,10 +410,68 @@ let labels (g : Grammar.t) st =
     st.things;
   labels
 
-(** The model that a text says, with a problem for each name that is not the
-    name of one thing. [Error] when the text does not fit the grammar. *)
-let model (g : Grammar.t) ~name text :
-    (Model.t * (int * string) list, int * string) result =
+(** Where a text does not say what it says elsewhere: the grammar would have
+    printed more there, or in another order. *)
+let disagreements (g : Grammar.t) text st ~value (m : Model.t) =
+  let store = Model.store m in
+  let say_of { spot; about; took } =
+    let env = List.map (fun (v, x) -> (v, value x)) about in
+    let say s = Some (line_of text spot, s) in
+    match took with
+    | Passed l ->
+        let fact e (w : Condition.t) = Condition.render e w.text in
+        List.nth_opt
+          (Condition.solve_facts store [ env ] (l.whens @ l.wheres))
+          0
+        |> Fun.flip Option.bind (fun e ->
+            say
+              (sprintf
+                 "Something is left out here. Elsewhere the text says that %s."
+                 (Words.and_list (List.map (fact e) (l.whens @ l.wheres)))))
+    | Listed { var; kind; any_order; line; all } -> (
+        let all = List.map value all in
+        let due = Print.due store env ~var ~kind line in
+        let named ls = Words.and_list (List.map quoted ls) in
+        match List.filter (fun l -> not (List.mem l all)) due with
+        | [ l ] ->
+            say
+              (sprintf
+                 "The %s %s is left out here. Elsewhere the text says that it \
+                  belongs."
+                 kind (quoted l))
+        | _ :: _ as ls ->
+            say
+              (sprintf
+                 "The %s %s are left out here. Elsewhere the text says that \
+                  they belong."
+                 (Metamodel.plural g.of_ kind)
+                 (named ls))
+        | [] when List.compare_lengths all due > 0 ->
+            say (sprintf "One %s is here more than once." kind)
+        | [] when all <> due && not any_order ->
+            say
+              (sprintf
+                 "The %s here are not in the order in which they are first \
+                  written: %s."
+                 (Metamodel.plural g.of_ kind)
+                 (named due))
+        | [] -> None)
+  in
+  List.filter_map say_of (List.rev st.taken)
+  |> List.fold_left (fun ps p -> if List.mem p ps then ps else p :: ps) []
+  |> List.rev
+
+type read = {
+  model : Model.t;
+  problems : (int * string) list;
+      (** a problem for each name that is not the name of one thing *)
+  disagrees : (int * string) list;
+      (** where the text does not say what it says elsewhere *)
+}
+
+(** The model that a text says. [Error] when the text does not fit the grammar.
+*)
+let model (g : Grammar.t) ~name text : (read, int * string) result =
   Result.map
     (fun st ->
       let labels = labels g st in
@@ -573,6 +682,14 @@ let model (g : Grammar.t) ~name text :
           | `Is f when new_one f -> Some f
           | _ -> None)
       in
-      ( model facts,
-        List.stable_sort (fun (a, _) (b, _) -> compare a b) !problems ))
+      let by_line = List.stable_sort (fun (a, _) (b, _) -> compare a b) in
+      let model = model facts in
+      let value x = match arg x with `Is w -> w | _ -> assert false in
+      {
+        model;
+        problems = by_line !problems;
+        disagrees =
+          (if !problems = [] then by_line (disagreements g text st ~value model)
+           else []);
+      })
     (read g text)

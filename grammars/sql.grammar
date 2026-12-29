@@ -50,14 +50,14 @@ text:
 
   the unique key {u: unique key}:
     "unique ("
-    each {c: column}, with ", " between: the name of {c}
+    each {c: column}, in any order, with ", " between: the name of {c}
       where: {u} is on {t: table}
       where: {c} is in {t}
       when: {c} counts in {u}
     ")"
 
   the primary key of {t: table}:
-    each {c: column}, with ", " between: the name of {c}
+    each {c: column}, in any order, with ", " between: the name of {c}
       where: {c} is in {t}
       when: {c} is in the primary key
 

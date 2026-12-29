@@ -426,15 +426,17 @@ let print ~read_file ~exists path name =
                     | Error problems -> refused problems
                     | Ok (text, order) -> (
                         match Parse.model g ~name:m.name text with
-                        | Ok (back, [])
+                        | Ok { model = back; problems = []; disagrees = [] }
                           when Print.is_back d.metamodel m order back ->
                             (0, text)
                         | back ->
                             let why =
                               match back with
-                              | Error e | Ok (_, e :: _) -> " " ^ at e
-                              | Ok (_, []) ->
-                                  " It would be parsed as another model."
+                              | Error e
+                              | Ok { problems = e :: _; _ }
+                              | Ok { disagrees = e :: _; _ } ->
+                                  " " ^ at e
+                              | Ok _ -> " It would be parsed as another model."
                             in
                             refused
                               [
@@ -454,7 +456,7 @@ let parse ~read_file ~exists path name =
           let name = Filename.remove_extension (Filename.basename path) in
           match Parse.model g ~name text with
           | Error e -> unread path e
-          | Ok (m, problems) -> (
+          | Ok { model = m; problems; disagrees } -> (
               let refused heading lines =
                 let b = Buffer.create 256 in
                 Printf.bprintf b "%s as %s\n" path g.name;
@@ -465,5 +467,11 @@ let parse ~read_file ~exists path name =
               if problems <> [] then refused "Problems" (List.map at problems)
               else
                 match Model.failures d.metamodel d.rules m with
+                | [] when disagrees <> [] ->
+                    let b = Buffer.create 256 in
+                    Printf.bprintf b "%s as %s\n" path g.name;
+                    section b "Does not agree with itself"
+                      (List.map at disagrees);
+                    (1, Buffer.contents b)
                 | [] -> (0, Model.print d.metamodel m)
                 | broken -> refused "Does not hold" (says broken))))

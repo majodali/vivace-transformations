@@ -321,8 +321,10 @@ with `when:`. Parsing does not state it, and finds by it the thing that a name m
 - There can also be a part for the same thing: `the sort of {c} " " the name of {c}`. Such
   a part, and those that it writes, do not write that name too, and have no `each` and no
   `where:`. They can write the names of other things.
-- With no `when:`, such a list says nothing. Parsing finds its names, and does not ask that
-  all of them are there.
+- With no `when:`, such a list says nothing new. All that the facts put in it must still be
+  there when it is parsed.
+- Its names are in the order in which they are first written. `each {c: column}, in any
+  order, with ", " between` lets a text have them in another, which the model does not keep.
 - It can name something that the line does not write: `where: {u} is on {t: table}`. If a
   `when:` speaks of that, there must be one such thing.
 - What a name means is found once the facts that it is found by are settled. A grammar in
@@ -353,3 +355,8 @@ fits states the facts beneath it.
 - The model is named after the file. A thing is called by its name, after that of the
   thing it is written within: `Copy / title`. One without a name is numbered: `value 1.2`
   is the second in `value 1`. The model must be valid.
+- **A text must agree with itself.** Once all of it is read, each place is held against what
+  the whole text says. It is refused, with the line, where an `each` has left out a thing,
+  has one twice, or has another order than the text elsewhere; and where a line of `maybe:`
+  or `either:` is not there, though its facts are said elsewhere. What a text says in one
+  place only cannot be missed: without it, it is the text of another model.
