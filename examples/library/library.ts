@@ -19,6 +19,8 @@ export const Member = (sql: ISql) => {
   return {
     all: async (): Promise<Member[]> =>
       await sql<Member[]>`select ${all} from ${table} as this`,
+    page: async (limit: number, after?: Key<Member, "name">): Promise<Member[]> =>
+      await sql<Member[]>`select ${all} from ${table} as this ${after ? sql`where (this.${column.name}) > (${after.name})` : sql``} order by this.${column.name} limit ${limit}`,
     get: async (key: Key<Member, "name">): Promise<Member | undefined> =>
       (await sql<Member[]>`select ${all} from ${table} as this where this.${column.name} = ${key.name}`)[0],
     add: async (row: Pick<Member, "name">): Promise<Member> =>
@@ -41,6 +43,8 @@ export const Title = (sql: ISql) => {
   return {
     all: async (): Promise<Title[]> =>
       await sql<Title[]>`select ${all} from ${table} as this`,
+    page: async (limit: number, after?: Key<Title, "name">): Promise<Title[]> =>
+      await sql<Title[]>`select ${all} from ${table} as this ${after ? sql`where (this.${column.name}) > (${after.name})` : sql``} order by this.${column.name} limit ${limit}`,
     get: async (key: Key<Title, "name">): Promise<Title | undefined> =>
       (await sql<Title[]>`select ${all} from ${table} as this where this.${column.name} = ${key.name}`)[0],
     add: async (row: Pick<Title, "name">): Promise<Title> =>
@@ -69,6 +73,8 @@ export const Copy = (sql: ISql) => {
   return {
     all: async (): Promise<Copy[]> =>
       await sql<Copy[]>`select ${all} from ${table} as this`,
+    page: async (limit: number, after?: Key<Copy, "name">): Promise<Copy[]> =>
+      await sql<Copy[]>`select ${all} from ${table} as this ${after ? sql`where (this.${column.name}) > (${after.name})` : sql``} order by this.${column.name} limit ${limit}`,
     get: async (key: Key<Copy, "name">): Promise<Copy | undefined> =>
       (await sql<Copy[]>`select ${all} from ${table} as this where this.${column.name} = ${key.name}`)[0],
     byTitle: async (key: Key<Copy, "title">): Promise<Copy[]> =>
@@ -100,6 +106,8 @@ export const Loan = (sql: ISql) => {
   return {
     all: async (): Promise<Loan[]> =>
       await sql<Loan[]>`select ${all} from ${table} as this`,
+    page: async (limit: number, after?: Key<Loan, "copy">): Promise<Loan[]> =>
+      await sql<Loan[]>`select ${all} from ${table} as this ${after ? sql`where (this.${column.copy}) > (${after.copy})` : sql``} order by this.${column.copy} limit ${limit}`,
     get: async (key: Key<Loan, "copy">): Promise<Loan | undefined> =>
       (await sql<Loan[]>`select ${all} from ${table} as this where this.${column.copy} = ${key.copy}`)[0],
     byMember: async (key: Key<Loan, "member">): Promise<Loan[]> =>
@@ -128,6 +136,8 @@ export const Hold = (sql: ISql) => {
   return {
     all: async (): Promise<Hold[]> =>
       await sql<Hold[]>`select ${all} from ${table} as this`,
+    page: async (limit: number, after?: Key<Hold, "member" | "title">): Promise<Hold[]> =>
+      await sql<Hold[]>`select ${all} from ${table} as this ${after ? sql`where (this.${column.member}, this.${column.title}) > (${after.member}, ${after.title})` : sql``} order by this.${column.member}, this.${column.title} limit ${limit}`,
     get: async (key: Key<Hold, "member" | "title">): Promise<Hold | undefined> =>
       (await sql<Hold[]>`select ${all} from ${table} as this where this.${column.member} = ${key.member} and this.${column.title} = ${key.title}`)[0],
     byMember: async (key: Key<Hold, "member">): Promise<Hold[]> =>
@@ -156,6 +166,8 @@ export const Reminder = (sql: ISql) => {
   return {
     all: async (): Promise<Reminder[]> =>
       await sql<Reminder[]>`select ${all} from ${table} as this`,
+    page: async (limit: number, after?: Key<Reminder, "member" | "copy">): Promise<Reminder[]> =>
+      await sql<Reminder[]>`select ${all} from ${table} as this ${after ? sql`where (this.${column.member}, this.${column.copy}) > (${after.member}, ${after.copy})` : sql``} order by this.${column.member}, this.${column.copy} limit ${limit}`,
     get: async (key: Key<Reminder, "member" | "copy">): Promise<Reminder | undefined> =>
       (await sql<Reminder[]>`select ${all} from ${table} as this where this.${column.member} = ${key.member} and this.${column.copy} = ${key.copy}`)[0],
     byMember: async (key: Key<Reminder, "member">): Promise<Reminder[]> =>

@@ -59,6 +59,12 @@ text:
     "let all ="
     on a line of its own: the request for all of {r}
     a blank line
+    "let first ="
+    on a line of its own: the request for the first of {r}
+    a blank line
+    "let after ="
+    on a line of its own: the request for those after one of {r}
+    a blank line
     "let get ="
     on a line of its own: the request for one of {r}
     a blank line
@@ -279,6 +285,27 @@ text:
   the request for all of {r: record type}:
     "static T.(unit -->* t) @@"
     on a line of its own: "{|select |} ^ columns ^ {| from |} ^ table ^ {| as this|}"
+
+  the request for the first of {r: record type}:
+    "static T.(int -->* t) @@"
+    on a line of its own: "{|select |} ^ columns ^ {| from |} ^ table ^ {| as this order by " the order of {r} " limit ?::integer|}"
+
+  the request for those after one of {r: record type}:
+    "static T.(t2 key int -->* t) @@"
+    on a line of its own: "{|select |} ^ columns ^ {| from |} ^ table ^ {| as this where (" the order of {r} ") > (" the sorts of a key of {r} ") order by " the order of {r} " limit ?::integer|}"
+
+  the order of {r: record type}:
+    each {p: property}, with ", " between: "this." {c: text} in double quotes
+      where: {p} is in {r}
+      where: {p} is kept in the column {c}
+      when: {p} is in the key
+
+  the sorts of a key of {r: record type}:
+    each {p: property}, with ", " between: "?::" {s: sort} " /* " {c: text} in double quotes " */"
+      where: {p} is in {r}
+      where: {p} is kept in the column {c}
+      when: {p} is in the key
+      when: {p} holds {s}
 
   the request for one of {r: record type}:
     "static T.(key -->? t) @@"

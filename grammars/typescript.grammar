@@ -77,6 +77,7 @@ text:
   what is asked of {r: record type}:
     "return {"
     on a line of its own: all the records of {r}
+    on a line of its own: a page of {r}
     on a line of its own: one record of {r}
     each {l: lookup}, on a line of its own: the lookup {l}
       when: {l} is of {r}
@@ -91,6 +92,20 @@ text:
   all the records of {r: record type}:
     "all: async (): Promise<" the name of {r} "[]> =>"
     on a line of its own: "await sql<" the name of {r} "[]>`select ${all} from ${table} as this`,"
+
+  a page of {r: record type}:
+    "page: async (limit: number, after?: Key<" the name of {r} ", " the key of {r} ">): Promise<" the name of {r} "[]> =>"
+    on a line of its own: "await sql<" the name of {r} "[]>`select ${all} from ${table} as this ${after ? sql`where (" the order of {r} ") > (" what comes before in {r} ")` : sql``} order by " the order of {r} " limit ${limit}`,"
+
+  the order of {r: record type}:
+    each {p: property}, with ", " between: "this.${column." the name of {p} "}"
+      where: {p} is in {r}
+      when: {p} is in the key
+
+  what comes before in {r: record type}:
+    each {p: property}, with ", " between: "${after." the name of {p} "}"
+      where: {p} is in {r}
+      when: {p} is in the key
 
   one record of {r: record type}:
     "get: async (key: Key<" the name of {r} ", " the key of {r} ">): Promise<" the name of {r} " | undefined> =>"

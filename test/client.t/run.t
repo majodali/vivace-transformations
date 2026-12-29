@@ -157,7 +157,7 @@ From an SQL file alone, made to be hard.
 Its text, in TypeScript.
 
   $ transform check ../../grammars/typescript.grammar
-  typescript (a grammar of client): 24 parts
+  typescript (a grammar of client): 27 parts
   
   Sound.
   $ transform print library.model typescript | diff - $E/library.ts
@@ -195,6 +195,8 @@ Its text, in TypeScript.
     return {
       all: async (): Promise<Course[]> =>
         await sql<Course[]>`select ${all} from ${table} as this`,
+      page: async (limit: number, after?: Key<Course, "id">): Promise<Course[]> =>
+        await sql<Course[]>`select ${all} from ${table} as this ${after ? sql`where (this.${column.id}) > (${after.id})` : sql``} order by this.${column.id} limit ${limit}`,
       get: async (key: Key<Course, "id">): Promise<Course | undefined> =>
         (await sql<Course[]>`select ${all} from ${table} as this where this.${column.id} = ${key.id}`)[0],
       byCode: async (key: Key<Course, "code" | "year">): Promise<Course | undefined> =>
@@ -221,6 +223,8 @@ Its text, in TypeScript.
     return {
       all: async (): Promise<Ticket[]> =>
         await sql<Ticket[]>`select ${all} from ${table} as this`,
+      page: async (limit: number, after?: Key<Ticket, "id">): Promise<Ticket[]> =>
+        await sql<Ticket[]>`select ${all} from ${table} as this ${after ? sql`where (this.${column.id}) > (${after.id})` : sql``} order by this.${column.id} limit ${limit}`,
       get: async (key: Key<Ticket, "id">): Promise<Ticket | undefined> =>
         (await sql<Ticket[]>`select ${all} from ${table} as this where this.${column.id} = ${key.id}`)[0],
       remove: async (key: Key<Ticket, "id">): Promise<Ticket | undefined> =>
@@ -247,6 +251,8 @@ Its text, in TypeScript.
     return {
       all: async (): Promise<Seat[]> =>
         await sql<Seat[]>`select ${all} from ${table} as this`,
+      page: async (limit: number, after?: Key<Seat, "classId" | "number">): Promise<Seat[]> =>
+        await sql<Seat[]>`select ${all} from ${table} as this ${after ? sql`where (this.${column.classId}, this.${column.number}) > (${after.classId}, ${after.number})` : sql``} order by this.${column.classId}, this.${column.number} limit ${limit}`,
       get: async (key: Key<Seat, "classId" | "number">): Promise<Seat | undefined> =>
         (await sql<Seat[]>`select ${all} from ${table} as this where this.${column.classId} = ${key.classId} and this.${column.number} = ${key.number}`)[0],
       byClassId: async (key: Key<Seat, "classId">): Promise<Seat[]> =>
@@ -277,6 +283,8 @@ Its text, in TypeScript.
     return {
       all: async (): Promise<Country[]> =>
         await sql<Country[]>`select ${all} from ${table} as this`,
+      page: async (limit: number, after?: Key<Country, "code">): Promise<Country[]> =>
+        await sql<Country[]>`select ${all} from ${table} as this ${after ? sql`where (this.${column.code}) > (${after.code})` : sql``} order by this.${column.code} limit ${limit}`,
       get: async (key: Key<Country, "code">): Promise<Country | undefined> =>
         (await sql<Country[]>`select ${all} from ${table} as this where this.${column.code} = ${key.code}`)[0],
     };
@@ -301,8 +309,8 @@ a property out.
   less.ts as typescript
   
   Problems (2)
-    - The text does not say that "title" is kept in the column {c: text}. [line 67]
-    - The text does not say that "title" is kept in the column {c: text}. [line 125]
+    - The text does not say that "title" is kept in the column {c: text}. [line 71]
+    - The text does not say that "title" is kept in the column {c: text}. [line 133]
   
   Not a valid model of client.
   [1]
@@ -341,7 +349,7 @@ The same in OCaml.
 
   $ cp $E/library-ocaml.apply $E/library-sql.model .
   $ transform check ../../grammars/ocaml.grammar
-  ocaml (a grammar of client): 44 parts
+  ocaml (a grammar of client): 48 parts
   
   Sound.
   $ transform apply library-ocaml.apply > ocaml.model
@@ -402,6 +410,14 @@ The same in OCaml.
     let all =
       static T.(unit -->* t) @@
         {|select |} ^ columns ^ {| from |} ^ table ^ {| as this|}
+  
+    let first =
+      static T.(int -->* t) @@
+        {|select |} ^ columns ^ {| from |} ^ table ^ {| as this order by this."id" limit ?::integer|}
+  
+    let after =
+      static T.(t2 key int -->* t) @@
+        {|select |} ^ columns ^ {| from |} ^ table ^ {| as this where (this."id") > (?::bigint /* "id" */) order by this."id" limit ?::integer|}
   
     let get =
       static T.(key -->? t) @@
@@ -498,6 +514,14 @@ The same in OCaml.
       static T.(unit -->* t) @@
         {|select |} ^ columns ^ {| from |} ^ table ^ {| as this|}
   
+    let first =
+      static T.(int -->* t) @@
+        {|select |} ^ columns ^ {| from |} ^ table ^ {| as this order by this."id" limit ?::integer|}
+  
+    let after =
+      static T.(t2 key int -->* t) @@
+        {|select |} ^ columns ^ {| from |} ^ table ^ {| as this where (this."id") > (?::bigint /* "id" */) order by this."id" limit ?::integer|}
+  
     let get =
       static T.(key -->? t) @@
         {|select |} ^ columns ^ {| from |} ^ table ^ {| as this where this."id" = ?::bigint|}
@@ -542,6 +566,14 @@ The same in OCaml.
     let all =
       static T.(unit -->* t) @@
         {|select |} ^ columns ^ {| from |} ^ table ^ {| as this|}
+  
+    let first =
+      static T.(int -->* t) @@
+        {|select |} ^ columns ^ {| from |} ^ table ^ {| as this order by this."class_id", this."number" limit ?::integer|}
+  
+    let after =
+      static T.(t2 key int -->* t) @@
+        {|select |} ^ columns ^ {| from |} ^ table ^ {| as this where (this."class_id", this."number") > (?::bigint /* "class_id" */, ?::numeric /* "number" */) order by this."class_id", this."number" limit ?::integer|}
   
     let get =
       static T.(key -->? t) @@
@@ -649,6 +681,14 @@ The same in OCaml.
       static T.(unit -->* t) @@
         {|select |} ^ columns ^ {| from |} ^ table ^ {| as this|}
   
+    let first =
+      static T.(int -->* t) @@
+        {|select |} ^ columns ^ {| from |} ^ table ^ {| as this order by this."code" limit ?::integer|}
+  
+    let after =
+      static T.(t2 key int -->* t) @@
+        {|select |} ^ columns ^ {| from |} ^ table ^ {| as this where (this."code") > (?::text /* "code" */) order by this."code" limit ?::integer|}
+  
     let get =
       static T.(key -->? t) @@
         {|select |} ^ columns ^ {| from |} ^ table ^ {| as this where this."code" = ?::text|}
@@ -674,9 +714,9 @@ no longer so: the key of a loan is not among the columns that find it.
   cpoy.ml as ocaml
   
   Problems (3)
-    - The text does not say that {p} is kept in the column "cpoy". [line 258]
-    - The text does not say that {p} is kept in the column "cpoy". [line 292]
-    - The text does not say that {p} is kept in the column "cpoy". [line 296]
+    - The text does not say that {p} is kept in the column "cpoy". [line 290]
+    - The text does not say that {p} is kept in the column "cpoy". [line 324]
+    - The text does not say that {p} is kept in the column "cpoy". [line 328]
   
   Not a valid model of client.
   [1]
@@ -761,6 +801,43 @@ What a foreign key cannot bring, and what must hold of what is brought.
   Not a valid model of client.
   [1]
 
+Pages, by a key of two columns, and a page in the order of what is not the key.
+
+  $ sed -n '/^export const Hold/,/^};/p' $E/library.ts | grep -A 1 page:
+      page: async (limit: number, after?: Key<Hold, "member" | "title">): Promise<Hold[]> =>
+        await sql<Hold[]>`select ${all} from ${table} as this ${after ? sql`where (this.${column.member}, this.${column.title}) > (${after.member}, ${after.title})` : sql``} order by this.${column.member}, this.${column.title} limit ${limit}`,
+  $ sed -n '/^module Hold/,/^end/p' $E/library.ml | sed -n '/let first/,/let get/p'
+    let first =
+      static T.(int -->* t) @@
+        {|select |} ^ columns ^ {| from |} ^ table ^ {| as this order by this."member", this."title" limit ?::integer|}
+  
+    let after =
+      static T.(t2 key int -->* t) @@
+        {|select |} ^ columns ^ {| from |} ^ table ^ {| as this where (this."member", this."title") > (?::text /* "member" */, ?::text /* "title" */) order by this."member", this."title" limit ?::integer|}
+  
+    let get =
+  $ sed 's/order by this."copy" limit/order by this."member" limit/' $E/library.ml > disorder.ml
+  $ transform parse disorder.ml ocaml
+  disorder.ml as ocaml
+  
+  Does not hold (1)
+    - "what is in the key is not null, and stays" fails where {p} is "Loan / member": this must hold: it is not so that "Loan / member" may be null; and it is not so that "Loan / member" can be other.
+  
+  Not a valid model of client.
+  [1]
+  $ sed 's/looked up as "get"/looked up as "page"/' always.apply > page.apply
+  $ transform apply page.apply
+  client from sql applied to shop
+  
+  What it makes is not a valid model of client (1)
+    - "no lookup has the name of what is always there" fails where {l} is "the lookup for class / unique key 1": this must hold: the name of "the lookup for class / unique key 1" is not "all"; and the name of "the lookup for class / unique key 1" is not "page"; and the name of "the lookup for class / unique key 1" is not "first"; and the name of "the lookup for class / unique key 1" is not "after"; and the name of "the lookup for class / unique key 1" is not "get"; and the name of "the lookup for class / unique key 1" is not "add"; and the name of "the lookup for class / unique key 1" is not "change"; and the name of "the lookup for class / unique key 1" is not "remove".
+  
+  The choices behind it (1)
+    - "the lookup for class / unique key 1": It rests on `class / unique key 1 is looked up as "page"`. Nothing is chosen for `names are in snake_case`.
+  
+  Nothing is made. The input and the choices met every requirement of client from sql, so it lacks one that would have caught this.
+  [1]
+
 Names that clash.
 
   $ for f in one-name one-column always two-lookups; do echo "-- $f"; transform apply $f.apply; done
@@ -791,7 +868,7 @@ Names that clash.
   client from sql applied to shop
   
   What it makes is not a valid model of client (1)
-    - "no lookup has the name of what is always there" fails where {l} is "the lookup for class / unique key 1": this must hold: the name of "the lookup for class / unique key 1" is not "all"; and the name of "the lookup for class / unique key 1" is not "get"; and the name of "the lookup for class / unique key 1" is not "add"; and the name of "the lookup for class / unique key 1" is not "change"; and the name of "the lookup for class / unique key 1" is not "remove".
+    - "no lookup has the name of what is always there" fails where {l} is "the lookup for class / unique key 1": this must hold: the name of "the lookup for class / unique key 1" is not "all"; and the name of "the lookup for class / unique key 1" is not "page"; and the name of "the lookup for class / unique key 1" is not "first"; and the name of "the lookup for class / unique key 1" is not "after"; and the name of "the lookup for class / unique key 1" is not "get"; and the name of "the lookup for class / unique key 1" is not "add"; and the name of "the lookup for class / unique key 1" is not "change"; and the name of "the lookup for class / unique key 1" is not "remove".
   
   The choices behind it (1)
     - "the lookup for class / unique key 1": It rests on `class / unique key 1 is looked up as "get"`. Nothing is chosen for `names are in snake_case`.
@@ -823,9 +900,9 @@ Every constraint on clients, broken.
     - "record type names differ" fails where {a} is "A" and {b} is "B" (and the other way round): this must hold: the name of "A" is not the name of "B".
     - "property names differ within a record type" fails where {a} is "A.p", {b} is "A.q" and {r} is "A" (and the other way round): this must hold: the name of "A.p" is not the name of "A.q".
     - "lookup names differ within a record type" fails where {a} is "one", {b} is "two" and {r} is "A" (and the other way round): this must hold: the name of "one" is not the name of "two".
-    - "no lookup has the name of what is always there" fails where {l} is "one": this must hold: the name of "one" is not "all"; and the name of "one" is not "get"; and the name of "one" is not "add"; and the name of "one" is not "change"; and the name of "one" is not "remove".
-    - "no lookup has the name of what is always there" fails where {l} is "three": this must hold: the name of "three" is not "all"; and the name of "three" is not "get"; and the name of "three" is not "add"; and the name of "three" is not "change"; and the name of "three" is not "remove".
-    - "no lookup has the name of what is always there" fails where {l} is "two": this must hold: the name of "two" is not "all"; and the name of "two" is not "get"; and the name of "two" is not "add"; and the name of "two" is not "change"; and the name of "two" is not "remove".
+    - "no lookup has the name of what is always there" fails where {l} is "one": this must hold: the name of "one" is not "all"; and the name of "one" is not "page"; and the name of "one" is not "first"; and the name of "one" is not "after"; and the name of "one" is not "get"; and the name of "one" is not "add"; and the name of "one" is not "change"; and the name of "one" is not "remove".
+    - "no lookup has the name of what is always there" fails where {l} is "three": this must hold: the name of "three" is not "all"; and the name of "three" is not "page"; and the name of "three" is not "first"; and the name of "three" is not "after"; and the name of "three" is not "get"; and the name of "three" is not "add"; and the name of "three" is not "change"; and the name of "three" is not "remove".
+    - "no lookup has the name of what is always there" fails where {l} is "two": this must hold: the name of "two" is not "all"; and the name of "two" is not "page"; and the name of "two" is not "first"; and the name of "two" is not "after"; and the name of "two" is not "get"; and the name of "two" is not "add"; and the name of "two" is not "change"; and the name of "two" is not "remove".
     - "every record type has a key" fails where {r} is "C": this must hold: some {p: property} is in "C"; and {p} is in the key.
     - "what is in the key is not null, and stays" fails where {p} is "A.p": this must hold: it is not so that "A.p" may be null; and it is not so that "A.p" can be other.
     - "what can be added to has something given" fails where {r} is "A": this must hold: some {p: property} is in "A"; and {p} is given.

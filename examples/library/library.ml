@@ -39,6 +39,14 @@ module Member = struct
     static T.(unit -->* t) @@
       {|select |} ^ columns ^ {| from |} ^ table ^ {| as this|}
 
+  let first =
+    static T.(int -->* t) @@
+      {|select |} ^ columns ^ {| from |} ^ table ^ {| as this order by this."name" limit ?::integer|}
+
+  let after =
+    static T.(t2 key int -->* t) @@
+      {|select |} ^ columns ^ {| from |} ^ table ^ {| as this where (this."name") > (?::text /* "name" */) order by this."name" limit ?::integer|}
+
   let get =
     static T.(key -->? t) @@
       {|select |} ^ columns ^ {| from |} ^ table ^ {| as this where this."name" = ?::text|}
@@ -88,6 +96,14 @@ module Title = struct
   let all =
     static T.(unit -->* t) @@
       {|select |} ^ columns ^ {| from |} ^ table ^ {| as this|}
+
+  let first =
+    static T.(int -->* t) @@
+      {|select |} ^ columns ^ {| from |} ^ table ^ {| as this order by this."name" limit ?::integer|}
+
+  let after =
+    static T.(t2 key int -->* t) @@
+      {|select |} ^ columns ^ {| from |} ^ table ^ {| as this where (this."name") > (?::text /* "name" */) order by this."name" limit ?::integer|}
 
   let get =
     static T.(key -->? t) @@
@@ -144,6 +160,14 @@ module Copy = struct
   let all =
     static T.(unit -->* t) @@
       {|select |} ^ columns ^ {| from |} ^ table ^ {| as this|}
+
+  let first =
+    static T.(int -->* t) @@
+      {|select |} ^ columns ^ {| from |} ^ table ^ {| as this order by this."name" limit ?::integer|}
+
+  let after =
+    static T.(t2 key int -->* t) @@
+      {|select |} ^ columns ^ {| from |} ^ table ^ {| as this where (this."name") > (?::text /* "name" */) order by this."name" limit ?::integer|}
 
   let get =
     static T.(key -->? t) @@
@@ -253,6 +277,14 @@ module Loan = struct
     static T.(unit -->* t) @@
       {|select |} ^ columns ^ {| from |} ^ table ^ {| as this|}
 
+  let first =
+    static T.(int -->* t) @@
+      {|select |} ^ columns ^ {| from |} ^ table ^ {| as this order by this."copy" limit ?::integer|}
+
+  let after =
+    static T.(t2 key int -->* t) @@
+      {|select |} ^ columns ^ {| from |} ^ table ^ {| as this where (this."copy") > (?::text /* "copy" */) order by this."copy" limit ?::integer|}
+
   let get =
     static T.(key -->? t) @@
       {|select |} ^ columns ^ {| from |} ^ table ^ {| as this where this."copy" = ?::text|}
@@ -340,6 +372,14 @@ module Hold = struct
     static T.(unit -->* t) @@
       {|select |} ^ columns ^ {| from |} ^ table ^ {| as this|}
 
+  let first =
+    static T.(int -->* t) @@
+      {|select |} ^ columns ^ {| from |} ^ table ^ {| as this order by this."member", this."title" limit ?::integer|}
+
+  let after =
+    static T.(t2 key int -->* t) @@
+      {|select |} ^ columns ^ {| from |} ^ table ^ {| as this where (this."member", this."title") > (?::text /* "member" */, ?::text /* "title" */) order by this."member", this."title" limit ?::integer|}
+
   let get =
     static T.(key -->? t) @@
       {|select |} ^ columns ^ {| from |} ^ table ^ {| as this where this."member" = ?::text and this."title" = ?::text|}
@@ -420,6 +460,14 @@ module Reminder = struct
   let all =
     static T.(unit -->* t) @@
       {|select |} ^ columns ^ {| from |} ^ table ^ {| as this|}
+
+  let first =
+    static T.(int -->* t) @@
+      {|select |} ^ columns ^ {| from |} ^ table ^ {| as this order by this."member", this."copy" limit ?::integer|}
+
+  let after =
+    static T.(t2 key int -->* t) @@
+      {|select |} ^ columns ^ {| from |} ^ table ^ {| as this where (this."member", this."copy") > (?::text /* "member" */, ?::text /* "copy" */) order by this."member", this."copy" limit ?::integer|}
 
   let get =
     static T.(key -->? t) @@

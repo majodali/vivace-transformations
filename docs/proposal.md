@@ -1,6 +1,6 @@
 # Transformation metamodel: proposal
 
-> **Status: proposed 2026-12-20; ruled the same day (§8). Steps 1 to 4 of §9 are built ([reference](reference.md)). §7 is built. §10 is ruled and built. §11, SQL, is ruled and built. §12, property graphs, is ruled and built. §13, TypeScript, is ruled and built. §14, OCaml, is ruled and built. §15, types from the data model, is ruled and built. §16, more for clients, is ruled, and its step 20 is built.** The example in §5 was
+> **Status: proposed 2026-12-20; ruled the same day (§8). Steps 1 to 4 of §9 are built ([reference](reference.md)). §7 is built. §10 is ruled and built. §11, SQL, is ruled and built. §12, property graphs, is ruled and built. §13, TypeScript, is ruled and built. §14, OCaml, is ruled and built. §15, types from the data model, is ruled and built. §16, more for clients, is ruled and built.** The example in §5 was
 > worked by hand. §8 records the rulings.
 
 ## 1. Purpose and scope
@@ -2257,7 +2257,8 @@ SQL, so no value can be taken for SQL. The better known `pg` wants them numbered
 
 ### 13.2 The text to reach
 
-(§16 has since altered it: a table is called `this`, and `change` writes only what is given.)
+(§16 has since altered it: a table is called `this`, `change` writes only what is given, and
+there are pages.)
 
 The file begins with
 
@@ -2822,7 +2823,8 @@ written, so a table's columns are gone through many more times.
 
 ### 14.2 The text to reach
 
-(§16 has since altered it: a table is called `this`, and `change` writes only what is given.)
+(§16 has since altered it: a table is called `this`, `change` writes only what is given, and
+there are pages.)
 
 It uses the package `caqti`, 3.1. The file begins with
 
@@ -3827,8 +3829,8 @@ Ruled by the maintainer 2026-12-28. Each was accepted as proposed:
 
 ## 16. More that a client can be asked
 
-> **Status: proposed 2026-12-29, ruled 2026-12-29 (§16.7). Step 20 is built.** The language
-> needs nothing new.
+> **Status: proposed 2026-12-29, ruled 2026-12-29 (§16.7), and built.** The language
+> needed nothing new.
 
 ### 16.1 What it is for
 
@@ -4212,6 +4214,8 @@ tell otherwise.
 - Pages have the order of the key only, and lookups have no pages.
 - In TypeScript a value that is `undefined` counts as not given. So after an empty page,
   `page(50, last.at(-1))` begins again at the start: a program stops at a page that is not full.
+- Parsing does not notice when one of several mentions is gone, such as the second column of
+  a key in `order by` or in `get`. What is left says the same model. It has been so since §13.
 
 ### 16.7 Rulings
 
@@ -4236,3 +4240,4 @@ Ruled by the maintainer 2026-12-29. Each was accepted as proposed:
     `all`, so a text that had lost one of them was still taken. It now says it once, as in §13.
 21. Pages in both grammars. *Done when* they are in the library's texts, and what §16.5 lists
     has been done again with the built tool.
+    *Built 2026-12-29.*

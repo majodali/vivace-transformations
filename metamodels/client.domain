@@ -95,6 +95,9 @@ must hold:
   no lookup has the name of what is always there
     for each: {l: lookup}
     then: the name of {l} is not "all"
+    then: the name of {l} is not "page"
+    then: the name of {l} is not "first"
+    then: the name of {l} is not "after"
     then: the name of {l} is not "get"
     then: the name of {l} is not "add"
     then: the name of {l} is not "change"
