@@ -1,0 +1,10 @@
+# Spaces, commas and comments are where GraphQL allows them.
+type Query{shelves:[Shelf ! ] !, typeOf : String}   # type is a word, typeOf a name
+type
+  Shelf { width:Float!
+	books: [ Book! ],}
+
+type Book {
+  # type Hidden { }
+  Stringy: Int, shelf: Shelf
+}

@@ -1,0 +1,11 @@
+domain: menu
+kinds: dish, sauce
+facts:
+  {dish} comes with {sauce}
+    about: On the side.
+    not so: {dish} comes without {sauce}
+  {dish} costs {number}
+    about: In euros.
+    at most one {number}
+  {dish} is hot
+    about: As in spicy.

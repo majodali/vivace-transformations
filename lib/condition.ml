@@ -16,6 +16,9 @@ type term = Var of string | Name_of of string * string | Const of string
 type body =
   | Fact of int * arg list
   | No_fact of int * arg list  (** no such fact is stated *)
+  | Only of int * int * arg list
+      (** the fact is stated, and with the other places as filled it is stated
+          of nothing else in this place *)
   | Compare of string * term * string * bool * term
       (** kind, left, the comparison's words, whether it is to hold, right *)
 
@@ -34,8 +37,8 @@ let quoted = Words.quoted
 
 type raw = Braces of string * string | Literal of string
 
-(** Every way a text fits a phrase, a slot taking braces (with [some] or [no]
-    before them) or a value written out. *)
+(** Every way a text fits a phrase, a slot taking braces (with [some], [no] or
+    [only] before them) or a value written out. *)
 let fits m (phrase : Phrase.t) text : raw list list =
   let len = String.length text in
   let lower = Words.lower text in
@@ -60,7 +63,7 @@ let fits m (phrase : Phrase.t) text : raw list list =
                       (fun r -> Braces (String.trim before, inside) :: r)
                       (go rest (j + 1))
               else [])
-            [ ""; "some "; "no " ]
+            [ ""; "some "; "no "; "only " ]
         in
         let literal =
           match (words_of m k, Value.scan k) with
@@ -121,7 +124,11 @@ let slot m place ~denied ~outer (scope : scope) kind raw :
   | Braces (before, inside) -> (
       let var, k = cut_slot inside in
       match (before, var) with
-      | "", None -> (
+      | "only", _ when denied || outer ->
+          Error
+            "A denial of `only` can be read two ways: of none, or of more than \
+             one. Say which."
+      | ("" | "only"), None -> (
           match find_var scope k with
           | Some (v, vk) ->
               if vk = kind then Ok (Ref v, false, scope)
@@ -167,13 +174,19 @@ let slot m place ~denied ~outer (scope : scope) kind raw :
             | Some k' -> (
                 let ok = Ok (Bind v, false, scope @ [ (v, k') ]) in
                 match (place, before) with
-                | When, "" | Must, "some" -> ok
+                | When, ("" | "only") | Must, "some" -> ok
                 | When, _ ->
                     Error
                       (sprintf
                          "Under `when:` a name stands for every match, so \
                           `some` does not fit. Write `{%s}`."
                          inside)
+                | Must, "only" ->
+                    Error
+                      (sprintf
+                         "`only {%s}` gives a name here. Give the name on a \
+                          line before, and write `only {%s}`."
+                         inside v)
                 | Must, _ ->
                     Error
                       (sprintf
@@ -192,12 +205,23 @@ let sentence m place ~denied ~outer scope i (f : form) raws =
   in
   match go scope (List.map (fun s -> s.kind) f.slots) raws [] false with
   | Error e -> Error e
-  | Ok (args, none, scope') ->
+  | Ok (args, none, scope') -> (
       let has p =
         List.exists (function Braces (b, _) -> p b | _ -> false) raws
       in
       let binds = List.exists (function Bind _ -> true | _ -> false) args in
-      if none && has (( = ) "some") then
+      let onlys =
+        List.mapi (fun i r -> (i, r)) raws
+        |> List.filter_map (function
+          | i, Braces ("only", _) -> Some i
+          | _ -> None)
+      in
+      if List.length onlys > 1 || (onlys <> [] && (none || has (( = ) "some")))
+      then
+        Error
+          "`only` stands once in a sentence, without `some` or `no`. Say it in \
+           two lines."
+      else if none && has (( = ) "some") then
         Error
           "`some` and `no` in one sentence can be read two ways. Say it in two \
            lines."
@@ -206,13 +230,17 @@ let sentence m place ~denied ~outer scope i (f : form) raws =
           "A sentence with `no` cannot also give a name. Name the thing on a \
            line before."
       else if none || denied || outer then Ok (No_fact (i, args), scope)
-      else Ok (Fact (i, args), scope')
+      else
+        match onlys with
+        | [ at ] -> Ok (Only (i, at, args), scope')
+        | _ -> Ok (Fact (i, args), scope'))
 
 (** {2 Comparisons} *)
 
 type side = Typed of term * string | Word of string
 
-let side scope s : (side, string) result option =
+(** An error is what to say. *)
+let side m scope s : (side, string) result option =
   let n = String.length s in
   let braces s =
     let n = String.length s in
@@ -222,16 +250,20 @@ let side scope s : (side, string) result option =
   in
   let var v k =
     match find_var scope v with
-    | Some (v, vk) -> Some (Ok (k v vk))
-    | None -> Some (Error v)
+    | Some (v, vk) -> Some (k v vk)
+    | None -> Some (Error (unknown_name m scope v))
   in
   let name_of = "the name of " in
   match braces s with
-  | Some v -> var v (fun v k -> Typed (Var v, k))
+  | Some v -> var v (fun v k -> Ok (Typed (Var v, k)))
   | None -> (
       let rest = if Words.starts name_of s then Words.after name_of s else "" in
       match braces rest with
-      | Some v -> var v (fun v k -> Typed (Name_of (v, k), "text"))
+      | Some v ->
+          var v (fun v k ->
+              match no_name m v k with
+              | Some why -> Error why
+              | None -> Ok (Typed (Name_of (v, k), "text")))
       | None ->
           if n = 0 || String.contains s '{' then None
           else
@@ -276,10 +308,9 @@ let compare_readings m scope text =
     (fun w ->
       List.filter_map
         (fun (l, r) ->
-          match (side scope l, side scope r) with
+          match (side m scope l, side m scope r) with
           | None, _ | _, None -> None
-          | Some (Error v), _ | _, Some (Error v) ->
-              Some (Error (unknown_name m scope v))
+          | Some (Error e), _ | _, Some (Error e) -> Some (Error e)
           | Some (Ok l), Some (Ok r) -> (
               let make k l r =
                 match
@@ -398,6 +429,8 @@ type store = {
   things : string -> string list;  (** the labels of a kind *)
   name_of : string -> string -> string;  (** kind, label *)
   rows : int -> string list list;  (** the facts stated of a form *)
+  rows_with : int -> int -> string -> string list list;
+      (** those with a given thing or value in a given slot *)
 }
 
 type env = (string * string) list
@@ -415,13 +448,36 @@ let fit (env : env) args row : env option =
   in
   go env args row
 
+(** The facts of a form that could fit: looked up by the first slot whose
+    filling is known, if there is one. *)
+let candidates (s : store) (env : env) i args =
+  let rec known at = function
+    | [] -> s.rows i
+    | Lit w :: _ -> s.rows_with i at w
+    | Ref x :: rest -> (
+        match List.assoc_opt x env with
+        | Some w -> s.rows_with i at w
+        | None -> known (at + 1) rest)
+    | _ :: rest -> known (at + 1) rest
+  in
+  known 0 args
+
 (** Every way a condition holds, each with the names it gives. *)
 let solve (s : store) (env : env) (c : t) : env list =
   match c.body with
-  | Fact (i, args) -> List.filter_map (fit env args) (s.rows i)
+  | Fact (i, args) -> List.filter_map (fit env args) (candidates s env i args)
   | No_fact (i, args) ->
-      if List.exists (fun r -> fit env args r <> None) (s.rows i) then []
+      if List.exists (fun r -> fit env args r <> None) (candidates s env i args)
+      then []
       else [ env ]
+  | Only (i, at, args) ->
+      let rows = s.rows i in
+      let others r = List.filteri (fun j _ -> j <> at) r in
+      List.filter
+        (fun r ->
+          not (List.exists (fun r' -> r' <> r && others r' = others r) rows))
+        rows
+      |> List.filter_map (fit env args)
   | Compare (k, l, words, holds, r) ->
       let term = function
         | Var v -> List.assoc v env
@@ -443,6 +499,85 @@ let solve_all s env cs =
   List.fold_left
     (fun envs c -> List.concat_map (fun e -> solve s e c) envs)
     [ env ] cs
+
+(** Every way the conditions hold, over every choice of things for [each]. A
+    fact is looked up first and says which things to try, so that few are tried
+    in vain. The names of [each] come first in what is found, in their order. *)
+let solve_each s (each : scope) cs : env list =
+  let choose envs v =
+    let things = s.things (List.assoc v each) in
+    List.concat_map (fun e -> List.map (fun t -> e @ [ (v, t) ]) things) envs
+  in
+  let unbound bound vs =
+    List.filter (fun (v, _) -> List.mem v vs && not (List.mem v bound)) each
+    |> List.map fst
+  in
+  let refs = List.filter_map (function Ref v -> Some v | _ -> None) in
+  let step (envs, bound) c =
+    match c.body with
+    | Fact (i, args) ->
+        (* The first mention of a thing not chosen yet is what chooses it. *)
+        let fresh = ref (unbound bound (refs args)) in
+        let chosen = !fresh in
+        let args =
+          List.map
+            (function
+              | Ref v when List.mem v !fresh ->
+                  fresh := List.filter (( <> ) v) !fresh;
+                  Bind v
+              | a -> a)
+            args
+        in
+        let c = { c with body = Fact (i, args) } in
+        (List.concat_map (fun e -> solve s e c) envs, bound @ chosen)
+    | body ->
+        let vs =
+          match body with
+          | Fact (_, args) | No_fact (_, args) | Only (_, _, args) -> refs args
+          | Compare (_, l, _, _, r) ->
+              List.filter_map
+                (function Var v | Name_of (v, _) -> Some v | Const _ -> None)
+                [ l; r ]
+        in
+        let chosen = unbound bound vs in
+        ( List.concat_map
+            (fun e -> solve s e c)
+            (List.fold_left choose envs chosen),
+          bound @ chosen )
+  in
+  let envs, bound = List.fold_left step ([ [] ], []) cs in
+  List.fold_left choose envs (unbound bound (List.map fst each))
+  |> List.map (fun e ->
+      List.map (fun (v, _) -> (v, List.assoc v e)) each
+      @ List.filter (fun (v, _) -> not (List.mem_assoc v each)) e)
+
+(** Every way that plain facts, of [Ref] and [Lit] only, hold together. A name
+    without a thing is given one: any that [accept] lets it have. *)
+let solve_facts ?(accept = fun _ _ -> true) (s : store) (envs : env list) cs =
+  let fit env args row =
+    List.fold_left2
+      (fun env arg v ->
+        Option.bind env (fun env ->
+            match arg with
+            | Lit w -> if w = v then Some env else None
+            | Ref x -> (
+                match List.assoc_opt x env with
+                | Some w -> if w = v then Some env else None
+                | None -> if accept x v then Some (env @ [ (x, v) ]) else None)
+            | _ -> None))
+      (Some env) args row
+  in
+  List.fold_left
+    (fun envs c ->
+      match c.body with
+      | Fact (i, args) ->
+          List.concat_map
+            (fun env ->
+              List.filter_map (fit env args) (candidates s env i args))
+            envs
+      | _ -> [])
+    envs cs
+  |> List.sort_uniq compare
 
 (** A thing in quotes; a value as it is written. *)
 let shown w =

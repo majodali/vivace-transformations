@@ -1,0 +1,10 @@
+shelf north
+  emma
+;
+shelf south
+  dracula
+;
+note dracula on north
+note emma on east
+note carol on north
+note emma on north re emma

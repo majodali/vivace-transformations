@@ -1,0 +1,9 @@
+model: good
+metamodel: menu
+dishs: Soup, Curry
+sauces: Mint, Lime
+facts:
+  Soup costs 4.50
+  Curry costs 9
+  Curry is hot
+  Curry comes with Mint

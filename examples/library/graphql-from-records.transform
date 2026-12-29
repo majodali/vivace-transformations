@@ -1,0 +1,78 @@
+# From a data model to a GraphQL schema (docs/proposal.md, 7.4).
+
+transformation: graphql from records
+about: an object type for each record type, and a query for each one that is listed
+from: data-model
+to: graphql-schema
+
+choices:
+  {f: field} is seen from the other end as {text}
+    about: The name of the field that leads back, in the type pointed to.
+    at most one {text}
+  {r: record type} is listed as {text}
+    about: The name of the query that gives all of them.
+    at most one {text}
+
+defines:
+  something other than {f: field} identifies its record
+    about: So the field alone does not tell one record from another.
+    when: {f} is in {r: record type}
+    when: {o: field} is in {r}
+    when: {o} is not {f}
+    when: {o} identifies its record
+
+requires:
+  only a pointer is seen from the other end
+    for each: {f: field}
+    when: {f} is seen from the other end as {n: text}
+    then: {f} points to some {record type}
+  no field holds a date
+    for each: {f: field}
+    then: it is not so that {f} holds date
+  some record type is listed
+    then: some {record type} is listed as some {text}
+
+rules:
+  the type of {r: record type}: an object type
+    named: the name of {r} in PascalCase
+
+  the query type: an object type
+    named: "Query"
+
+  the field of {f: field}: a field
+    when: {f} is in {r: record type}
+    named: the name of {f} in camelCase
+    so that:
+      it is in the type of {r}
+      it holds String
+        when: {f} holds text
+      it holds Float
+        when: {f} holds number
+      it holds Boolean
+        when: {f} holds yes/no
+      it leads to the type of {target}
+        when: {f} points to {target: record type}
+      it is required
+        when: it is not so that {f} may be missing
+
+  the other end of {f: field}: a field
+    when: {f} is seen from the other end as {n: text}
+    when: {f} is in {r: record type}
+    when: {f} points to {target: record type}
+    named: {n} in camelCase
+    so that:
+      it is in the type of {target}
+      it leads to the type of {r}
+      it is a list
+        when: something other than {f} identifies its record
+      it is required
+        when: something other than {f} identifies its record
+
+  the listing of {r: record type}: a field
+    when: {r} is listed as {n: text}
+    named: {n} in camelCase
+    so that:
+      it is in the query type
+      it leads to the type of {r}
+      it is a list
+      it is required

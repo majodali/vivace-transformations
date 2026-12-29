@@ -1,0 +1,13 @@
+# A JSON Schema for the library (docs/proposal.md, 10.4).
+
+apply: json schema from records
+to: library-records
+
+choices:
+  the document is called "library"
+  member is listed as "members"
+  title is listed as "titles"
+  copy is listed as "copies"
+  loan / copy is embedded as "loan"
+  hold / member is embedded as "holds"
+  reminder / member is embedded as "reminders"

@@ -1,0 +1,7 @@
+# The model that the first transformation makes, with the labels it gives.
+apply: graphql from records
+to: made
+choices:
+  the record of copy is listed as "copies"
+  the pointer of {copy} is a copy of {title} is seen from the other end as "copies"
+  the part for copy of {copy} is lent to {member} is seen from the other end as "loan"

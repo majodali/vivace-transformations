@@ -1,0 +1,22 @@
+model: bad schema
+metamodel: json-schema
+definitions:
+  A
+  B
+  C named "B"
+  D
+properties:
+  p
+  q named "p"
+  r
+facts:
+  A stands for B
+  B stands for A
+  A holds string
+  p is in D
+  p holds string
+  p refers to A
+  q is in D
+  q holds date
+  r is in A
+  D holds number

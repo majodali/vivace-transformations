@@ -16,6 +16,10 @@ facts:
     about: The slot is filled by a value of the kind.
     at most one {value kind}
 
+  {a: slot} comes before {b: slot}
+    about: Both are in one sentence, and it has them in this order.
+    no circles
+
   {slot} is single
     about: For the other slots as filled, at most one thing or value fills it.
 

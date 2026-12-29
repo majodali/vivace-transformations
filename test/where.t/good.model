@@ -1,0 +1,19 @@
+model: good
+metamodel: shop
+shelves: north, south, empty
+books:
+  n1 named "emma"
+  n2 named "ulysses"
+  s1 named "emma"
+  s2 named "dracula"
+notes: a, b
+facts:
+  n1 is on north
+  n2 is on north
+  s1 is on south
+  s2 is on south
+  s1 is dear
+  s2 is dear
+  a is about s1
+  b is about n1
+  b answers n2

@@ -1,0 +1,13 @@
+type Query {
+  shelf: Shelf
+  book: Bok
+}
+
+type Book {
+  title: String
+}
+
+type Book {
+  title: String
+  other: Book
+}

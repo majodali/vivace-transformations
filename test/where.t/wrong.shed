@@ -1,0 +1,6 @@
+rack left: saw "1", drill "2"
+  sorts: by hand saw, driven drill
+  lent: "3";
+rack right: saw "1"
+  sorts: driven saw
+  lent: ;

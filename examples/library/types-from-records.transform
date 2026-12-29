@@ -1,0 +1,81 @@
+# From a data model to the types of a program (docs/proposal.md, 15.4).
+
+transformation: types from records
+about: a type for each record type, and one for its key, by which other records lead to it
+from: data-model
+to: types
+
+choices:
+  {r: record type} is called {text}
+    about: The name of its type, where it is not the record type's own.
+    at most one {text}
+  {f: field} is called {text}
+    about: The name of its property, where it is not the field's own.
+    at most one {text}
+  names are in snake_case
+    about: As OCaml and Python write them. Without it they are as in TypeScript.
+
+defines:
+  something other than {f: field} identifies its record
+    about: So the field alone does not tell one record from another.
+    when: {f} is in {r: record type}
+    when: {o: field} is in {r}
+    when: {o} is not {f}
+    when: {o} identifies its record
+  {a: record type} is identified through {b: record type}
+    about: The key of the one has the key of the other in it.
+    no circles
+    when: {f: field} is in {a}
+    when: {f} identifies its record
+    when: {f} points to {b}
+
+rules:
+  the type of {r: record type}: a record type
+    named: {n} in PascalCase
+      when: {r} is called {n: text}
+    named: the name of {r} in PascalCase
+
+  the key of {r: record type}: a key type
+    named: {n} " key" in snake_case
+      when: {r} is called {n: text}
+      when: names are in snake_case
+    named: {n} " key" in PascalCase
+      when: {r} is called {n: text}
+    named: the name of {r} " key" in snake_case
+      when: names are in snake_case
+    named: the name of {r} " key" in PascalCase
+    so that:
+      it is of the type of {r}
+      it is the value of the property of {f}
+        when: {f: field} is in {r}
+        when: {f} identifies its record
+        when: it is not so that something other than {f} identifies its record
+      it has the property of {f}
+        when: {f: field} is in {r}
+        when: {f} identifies its record
+        when: something other than {f} identifies its record
+
+  the property of {f: field}: a property
+    when: {f} is in {r: record type}
+    named: {n} in snake_case
+      when: {f} is called {n: text}
+      when: names are in snake_case
+    named: {n} in camelCase
+      when: {f} is called {n: text}
+    named: the name of {f} in snake_case
+      when: names are in snake_case
+    named: the name of {f} in camelCase
+    so that:
+      it is in the type of {r}
+      it holds text
+        when: {f} holds text
+      it holds number
+        when: {f} holds number
+      it holds boolean
+        when: {f} holds yes/no
+      it holds date
+        when: {f} holds date
+      it holds the key of {target}
+        when: {f} points to {target: record type}
+      it may be missing
+        when: {f} may be missing

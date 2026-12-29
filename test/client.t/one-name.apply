@@ -1,0 +1,7 @@
+# Two tables of one name.
+
+apply: client from sql
+to: shop
+
+choices:
+  class is called "seat"

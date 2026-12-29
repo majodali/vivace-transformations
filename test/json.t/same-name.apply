@@ -1,0 +1,10 @@
+apply: json schema from records
+to: library-records
+choices:
+  member is listed as "members"
+  title is listed as "titles"
+  copy is listed as "copies"
+  the document is called "library"
+  loan / copy is embedded as "name"
+  hold / member is embedded as "holds"
+  reminder / member is embedded as "reminders"

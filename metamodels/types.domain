@@ -1,0 +1,92 @@
+domain: types
+about: the records that a program keeps, and the keys by which one leads to another
+
+kinds: record type, key type, property (properties)
+
+values:
+  sort: text, number, boolean, date
+
+facts:
+  {property} is in {record type}
+    about: The property is one of the record type's own.
+    exactly one {record type}
+
+  {property} holds {sort}
+    about: The property has a plain value.
+    at most one {sort}
+
+  {property} holds {key type}
+    about: The property has the key of another record.
+    at most one {key type}
+
+  {property} may be missing
+    about: A record is complete without it.
+
+  {key type} is of {record type}
+    about: It tells one record of the type from another.
+    exactly one {record type}
+
+  {key type} is the value of {property}
+    about: That one value is the key.
+    at most one {property}
+
+  {key type} has {property}
+    about: The key is made of this value and the other such ones.
+
+must hold:
+  type names differ
+    for each: {a: record type}, {b: record type}
+    when: {a} is not {b}
+    then: the name of {a} is not the name of {b}
+
+  key type names differ
+    for each: {a: key type}, {b: key type}
+    when: {a} is not {b}
+    then: the name of {a} is not the name of {b}
+
+  no key type has the name of a record type
+    for each: {k: key type}, {r: record type}
+    then: the name of {k} is not the name of {r}
+
+  property names differ within a record type
+    for each: {a: property}, {b: property}, {r: record type}
+    when: {a} is in {r}
+    when: {b} is in {r}
+    when: {a} is not {b}
+    then: the name of {a} is not the name of {b}
+
+  every record type has something in it
+    for each: {r: record type}
+    then: some {property} is in {r}
+
+  a record type has one key type at most
+    for each: {a: key type}, {b: key type}, {r: record type}
+    when: {a} is of {r}
+    when: {b} is of {r}
+    then: {a} is {b}
+
+  a property has one sort of content
+    for each: {p: property}
+    either: {p} holds some {sort}
+    or: {p} holds some {key type}
+    not both
+
+  a key is one value, or is made of some
+    for each: {k: key type}
+    either: {k} is the value of some {property}
+    or: {k} has some {property}
+    not both
+
+  a key that is one value is in its record, and never missing
+    for each: {k: key type}, {p: property}, {r: record type}
+    when: {k} is of {r}
+    when: {k} is the value of {p}
+    then: {p} is in {r}
+    then: it is not so that {p} may be missing
+
+  what a key is made of is in its record, and never missing
+    for each: {k: key type}, {p: property}, {r: record type}
+    when: {k} is of {r}
+    when: {k} has {p}
+    then: {p} is in {r}
+    then: it is not so that {p} may be missing

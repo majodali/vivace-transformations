@@ -1,0 +1,5 @@
+apply: client from sql
+to: shop
+
+choices:
+  foreign key 1 brings country / title as "title"

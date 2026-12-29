@@ -1,0 +1,12 @@
+# A graph for the library (docs/proposal.md, 12.5).
+
+apply: graph from facts
+to: library
+
+choices:
+  {copy} is a copy of {title} is given the name "copy of"
+  {copy} is on the shelf is given the name "on the shelf"
+  {copy} is lent to {member} is given the name "lent to"
+  {member} has a hold on {title} is given the name "waits for"
+  {copy} is set aside for {member} is given the name "set aside for"
+  {member} has been reminded that {copy} is waiting is given the name "reminded of"

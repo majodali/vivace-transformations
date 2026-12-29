@@ -1,0 +1,9 @@
+# A table by another name, one that is only read, and a unique key to look up by.
+
+apply: client from sql
+to: shop
+
+choices:
+  class is called "course"
+  country is only read
+  class / unique key 1 is looked up as "by code"

@@ -1,0 +1,9 @@
+model: circles
+metamodel: tree
+places: a, b, c, d, e, f
+facts:
+  a is within b
+  b is within c
+  c is within a
+  d is within a
+  e is within e

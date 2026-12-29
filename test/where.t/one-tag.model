@@ -1,0 +1,20 @@
+model: one tag
+metamodel: shed
+racks: left, right
+tools:
+  a named "saw"
+  b named "drill"
+  c named "saw"
+facts:
+  a is on left
+  b is on left
+  c is on right
+  a has the tag "1"
+  b has the tag "1"
+  c has the tag "1"
+  a is of hand
+  b is of power
+  c is of power
+  b is broken
+  a is lent
+  c is broken

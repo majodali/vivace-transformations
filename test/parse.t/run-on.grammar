@@ -1,0 +1,19 @@
+# Sound, but two models can have one text.
+grammar: run-on
+of: menu
+words:
+  name: letters
+skip: spaces, line ends
+text:
+  the menu:
+    each {s: sauce}, with " " between: the name of {s}
+    ": "
+    each {d: dish}, with " " between: the dish {d}
+  the dish {d: dish}:
+    the name of {d}
+    maybe: " with " the name of {s: sauce}
+      when: {d} comes with {s}
+    maybe: " at " {n: number}
+      when: {d} costs {n}
+    maybe: " hot"
+      when: {d} is hot

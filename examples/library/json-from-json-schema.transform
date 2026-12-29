@@ -1,0 +1,159 @@
+# How a JSON Schema is spelled in JSON (docs/proposal.md, 10.5). Nothing is chosen here.
+
+transformation: json from json schema
+about: an object for each definition and property, and what is written in it
+from: json-schema
+to: json
+
+defines:
+  {d: definition} is another name
+    about: It stands for some other.
+    when: {d} stands for {other: definition}
+
+rules:
+  the schema of {d: definition}: a value
+    so that:
+      it is an object
+      it is the whole
+        when: {d} is the whole document
+      it is in the definitions
+        when: it is not so that {d} is the whole document
+      it has the key the name of {d}
+        when: it is not so that {d} is the whole document
+
+  the dialect of {d: definition}: a value
+    when: {d} is the whole document
+    so that:
+      it is in the schema of {d}
+      it has the key "$schema"
+      it says "https://json-schema.org/draft/2020-12/schema"
+
+  the title of {d: definition}: a value
+    when: {d} is the whole document
+    so that:
+      it is in the schema of {d}
+      it has the key "title"
+      it says the name of {d}
+
+  the type of {d: definition}: a value
+    when: it is not so that {d} is another name
+    so that:
+      it is in the schema of {d}
+      it has the key "type"
+      it says "object"
+        when: {d} holds no {plain}
+      it says "string"
+        when: {d} holds string
+      it says "string"
+        when: {d} holds date
+      it says "number"
+        when: {d} holds number
+      it says "boolean"
+        when: {d} holds boolean
+
+  the format of {d: definition}: a value
+    when: {d} holds date
+    so that:
+      it is in the schema of {d}
+      it has the key "format"
+      it says "date"
+
+  the reference of {d: definition}: a value
+    when: {d} stands for {other: definition}
+    so that:
+      it is in the schema of {d}
+      it has the key "$ref"
+      it says "#/$defs/" the name of {other}
+        when: it is not so that {other} is the whole document
+      it says "#"
+        when: {other} is the whole document
+
+  the properties of {d: definition}: a value
+    when: {p: property} is in {d}
+    so that:
+      it is an object
+      it is in the schema of {d}
+      it has the key "properties"
+
+  the content of {p: property}: a value
+    when: {p} is in {d: definition}
+    so that:
+      it is an object
+      it is in the properties of {d}
+      it has the key the name of {p}
+
+  the list type of {p: property}: a value
+    when: {p} is a list
+    so that:
+      it is in the content of {p}
+      it has the key "type"
+      it says "array"
+
+  the items of {p: property}: a value
+    when: {p} is a list
+    so that:
+      it is an object
+      it is in the content of {p}
+      it has the key "items"
+
+  the plain type of {p: property}: a value
+    when: {p} holds {t: plain}
+    so that:
+      it is in the content of {p}
+        when: it is not so that {p} is a list
+      it is in the items of {p}
+        when: {p} is a list
+      it has the key "type"
+      it says "string"
+        when: {p} holds string
+      it says "string"
+        when: {p} holds date
+      it says "number"
+        when: {p} holds number
+      it says "boolean"
+        when: {p} holds boolean
+
+  the plain format of {p: property}: a value
+    when: {p} holds date
+    so that:
+      it is in the content of {p}
+        when: it is not so that {p} is a list
+      it is in the items of {p}
+        when: {p} is a list
+      it has the key "format"
+      it says "date"
+
+  the target of {p: property}: a value
+    when: {p} refers to {d: definition}
+    so that:
+      it is in the content of {p}
+        when: it is not so that {p} is a list
+      it is in the items of {p}
+        when: {p} is a list
+      it has the key "$ref"
+      it says "#/$defs/" the name of {d}
+        when: it is not so that {d} is the whole document
+      it says "#"
+        when: {d} is the whole document
+
+  the required list of {d: definition}: a value
+    when: {p: property} is in {d}
+    when: {p} is required
+    so that:
+      it is a list
+      it is in the schema of {d}
+      it has the key "required"
+
+  the requirement of {p: property}: a value
+    when: {p} is required
+    when: {p} is in {d: definition}
+    so that:
+      it is in the required list of {d}
+      it says the name of {p}
+
+  the definitions: a value
+    when: {d: definition} is the whole document
+    so that:
+      it is an object
+      it is in the schema of {d}
+      it has the key "$defs"

@@ -1,0 +1,6 @@
+# A fact with two values.
+
+domain: values
+kinds: person (people), hall
+facts:
+  {person} scored {a: number} of {b: number}

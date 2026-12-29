@@ -1,0 +1,68 @@
+# The text of a PostgreSQL schema (docs/proposal.md, 11.6). The words that no name can be
+# are those that PostgreSQL 16 lists as reserved.
+
+grammar: sql
+of: sql-schema
+
+words:
+  name: a small letter or "_", then small letters, digits or "_"
+  in any case
+  but not:
+    "all", "analyse", "analyze", "and", "any", "array", "as", "asc", "asymmetric"
+    "authorization", "binary", "both", "case", "cast", "check", "collate", "collation"
+    "column", "concurrently", "constraint", "create", "cross", "current_catalog"
+    "current_date", "current_role", "current_schema", "current_time"
+    "current_timestamp", "current_user", "default", "deferrable", "desc", "distinct"
+    "do", "else", "end", "except", "false", "fetch", "for", "foreign", "freeze", "from"
+    "full", "grant", "group", "having", "ilike", "in", "initially", "inner"
+    "intersect", "into", "is", "isnull", "join", "lateral", "leading", "left", "like"
+    "limit", "localtime", "localtimestamp", "natural", "not", "notnull", "null"
+    "offset", "on", "only", "or", "order", "outer", "overlaps", "placing", "primary"
+    "references", "returning", "right", "select", "session_user", "similar", "some"
+    "symmetric", "system_user", "table", "tablesample", "then", "to", "trailing"
+    "true", "union", "unique", "user", "using", "variadic", "verbose", "when", "where"
+    "window", "with"
+
+skip: spaces, line ends, "--" to the end of its line
+
+text:
+  the schema:
+    each {t: table}, with a blank line between: the table {t}
+    a blank line
+    each {k: foreign key}, with a line end between: the foreign key {k}
+
+  the table {t: table}:
+    "create table " the name of {t} " ("
+    each {c: column}, on a line of its own: the column {c} ","
+      when: {c} is in {t}
+    each {u: unique key}, on a line of its own: the unique key {u} ","
+      when: {u} is on {t}
+    on a line of its own: "primary key (" the primary key of {t} ")"
+    ")" ";"
+
+  the column {c: column}:
+    the name of {c} " " {s: sort}
+      when: {c} holds {s}
+    maybe: " not null"
+      when: {c} is required
+    maybe: " generated always as identity"
+      when: {c} is numbered
+
+  the unique key {u: unique key}:
+    "unique ("
+    each {c: column}, with ", " between: the name of {c}
+      where: {u} is on {t: table}
+      where: {c} is in {t}
+      when: {c} counts in {u}
+    ")"
+
+  the primary key of {t: table}:
+    each {c: column}, with ", " between: the name of {c}
+      where: {c} is in {t}
+      when: {c} is in the primary key
+
+  the foreign key {k: foreign key}:
+    "alter table " the name of {t: table} " add foreign key (" the name of {c: column} ") references " the name of {o: table} ";"
+      where: {c} is in {t}
+      when: {k} is from {c}
+      when: {k} leads to {o}

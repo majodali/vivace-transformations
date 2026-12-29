@@ -1,0 +1,11 @@
+model: house
+metamodel: tree
+places: house, hall, back door
+notes: n1, n2
+facts:
+  hall is within house
+  back door is within hall
+  n1 is on hall
+  n1 says "Keep shut"
+  n2 is on back door
+  n2 says "Keep shut"

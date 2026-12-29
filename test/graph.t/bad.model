@@ -1,0 +1,33 @@
+# Every constraint of graph-schema broken.
+model: bad
+metamodel: graph-schema
+vertex labels:
+  a
+  b named "a"
+edge labels:
+  e
+  f named "e"
+  g named "k"
+property keys:
+  k
+  l named "k"
+  unused
+connections: c, d
+facts:
+  k holds String
+  l holds String
+  unused holds Date
+  k is a set
+  a has k
+  a is told apart by k
+  b is told apart by l
+  e has k
+  e is MULTI
+  f is MULTI
+  g is MULTI
+  c is of e
+  c leaves a
+  c reaches a
+  d is of g
+  d leaves a
+  d reaches b

@@ -1,0 +1,35 @@
+grammar: broken
+of: menu
+colour: red
+words:
+  name: a letter, then runes
+  size: digits
+skip: spaces, tabs
+text:
+  the menu:
+    each {d: dish}, in a row: the dish {d}
+    each {d: plate}: the dish {d}
+    each {d: dish}: the sauce {d}
+    each {d: dish}: the dish {q}
+    each {d: dish}: {d}
+    or: "x"
+  the dish {d: dish}:
+    the name of {d
+    "open
+    the name of {n: number}
+      when: {d} costs {n}
+    the name of {s: sauce}
+    maybe: "hot"
+    maybe: "mild"
+      when: it is not so that {d} is hot
+    maybe: "plain"
+      when: {d} comes without some {sauce}
+    maybe: "sauced"
+      when: {d} comes with {x: sauce}
+    either: "a"
+    or: "b"
+      if: {d} is hot
+    either: "c"
+      when: {d} is hot
+  the sauce {s: sauce}:
+    the name of {s}

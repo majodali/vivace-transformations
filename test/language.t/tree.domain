@@ -1,0 +1,27 @@
+domain: tree
+about: places and what is written on them
+kinds: place
+nameless kinds: note
+values:
+  tone: plain, loud
+facts:
+  {a: place} is within {b: place}
+    about: Directly.
+    at most one {b}
+    no circles
+  {note} is on {place}
+    about: It is fixed there.
+  {note} says {text}
+    about: Its words.
+    at most one {text}
+must hold:
+  a note says one thing
+    for each: {n: note}
+    then: {n} says some {text}
+  no two notes on a place say the same
+    for each: {a: note}, {b: note}, {p: place}
+    when: {a} is on {p}
+    when: {b} is on {p}
+    when: {a} says {t: text}
+    when: {b} says {t}
+    then: {a} is {b}

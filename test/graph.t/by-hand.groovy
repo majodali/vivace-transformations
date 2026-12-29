@@ -1,0 +1,11 @@
+// Names in any order, and a label that joins two pairs.
+mgmt = graph.openManagement()
+mgmt.makePropertyKey('no').dataType(Double.class)
+  .cardinality(Cardinality.SINGLE).make()
+mgmt.makeVertexLabel('page').make()
+mgmt.makeVertexLabel('author').make()
+mgmt.addProperties(mgmt.getVertexLabel('author'), mgmt.getPropertyKey('no'))
+mgmt.makeEdgeLabel('cites').multiplicity(Multiplicity.SIMPLE).make()
+mgmt.addConnection(mgmt.getEdgeLabel('cites'), mgmt.getVertexLabel('page'), mgmt.getVertexLabel('author'))
+mgmt.addConnection(mgmt.getEdgeLabel('cites'), mgmt.getVertexLabel('page'), mgmt.getVertexLabel('page'))
+mgmt.commit()

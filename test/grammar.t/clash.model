@@ -1,0 +1,9 @@
+model: clash
+metamodel: graphql-schema
+object types: Query, on the shelf
+fields: a, b
+facts:
+  a is in Query
+  a leads to on the shelf
+  b is in on the shelf
+  b holds String

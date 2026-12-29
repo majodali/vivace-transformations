@@ -1,0 +1,57 @@
+# A harder case: numbers, dates, records that point to their own type, a key within a key, and
+# a record type that has the name of a type that the text uses.
+
+model: works
+metamodel: data-model
+record types: person, team, badge, shift report, day
+fields:
+  person / number named "number"
+  person / born on named "born on"
+  person / boss named "boss"
+  person / team named "team"
+  team / town named "town"
+  team / name named "name"
+  badge / holder named "holder"
+  shift report / badge named "badge"
+  shift report / date named "date"
+  shift report / hours worked named "hours worked"
+  shift report / done named "done"
+  shift report / earlier report named "earlier report"
+  day / when named "when"
+facts:
+  person / number is in person
+  person / number holds number
+  person / number identifies its record
+  person / born on is in person
+  person / born on holds date
+  person / born on may be missing
+  person / boss is in person
+  person / boss points to person
+  person / boss may be missing
+  person / team is in person
+  person / team points to team
+  team / town is in team
+  team / town holds text
+  team / town identifies its record
+  team / name is in team
+  team / name holds text
+  team / name identifies its record
+  badge / holder is in badge
+  badge / holder points to person
+  badge / holder identifies its record
+  shift report / badge is in shift report
+  shift report / badge points to badge
+  shift report / badge identifies its record
+  shift report / date is in shift report
+  shift report / date holds date
+  shift report / date identifies its record
+  shift report / hours worked is in shift report
+  shift report / hours worked holds number
+  shift report / done is in shift report
+  shift report / done holds yes/no
+  shift report / earlier report is in shift report
+  shift report / earlier report points to shift report
+  shift report / earlier report may be missing
+  day / when is in day
+  day / when holds date
+  day / when identifies its record

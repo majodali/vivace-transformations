@@ -1,0 +1,52 @@
+domain: graphql-schema
+about: the object types of a GraphQL schema and their fields
+
+kinds: object type, field
+
+values:
+  scalar: String, Int, Float, Boolean, ID
+
+facts:
+  {field} is in {object type}
+    about: The field is one of the type's own.
+    exactly one {object type}
+  {field} holds {scalar}
+    about: It gives a plain value.
+    at most one {scalar}
+  {field} leads to {object type}
+    about: It gives an object, or a list of them.
+    at most one {object type}
+  {field} is a list
+    about: It gives any number, and none of them is null.
+  {field} is required
+    about: It is never null.
+
+must hold:
+  a field has one sort of content
+    for each: {f: field}
+    either: {f} holds some {scalar}
+    or: {f} leads to some {object type}
+    not both
+  field names differ within a type
+    for each: {a: field}, {b: field}, {t: object type}
+    when: {a} is in {t}
+    when: {b} is in {t}
+    when: {a} is not {b}
+    then: the name of {a} is not the name of {b}
+  type names differ
+    for each: {a: object type}, {b: object type}
+    when: {a} is not {b}
+    then: the name of {a} is not the name of {b}
+  every type has a field
+    for each: {t: object type}
+    then: some {field} is in {t}
+  no type has the name of a scalar
+    for each: {t: object type}
+    then: the name of {t} is not "String"
+    then: the name of {t} is not "Int"
+    then: the name of {t} is not "Float"
+    then: the name of {t} is not "Boolean"
+    then: the name of {t} is not "ID"
+  there is a query type
+    then: some {f: field} is in some {t: object type}
+    then: the name of {t} is "Query"

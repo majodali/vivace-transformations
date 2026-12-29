@@ -1,0 +1,8 @@
+# A client for the library's tables with names as OCaml writes them (docs/proposal.md, 14.4).
+
+apply: client from sql
+to: library-sql
+
+choices:
+  names are in snake_case
+  loan to copy brings copy.title as "title"

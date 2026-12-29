@@ -1,0 +1,9 @@
+transformation: crowded
+from: garden
+to: chart
+rules:
+  the box of {b: bed}: a box
+  the note of {c: crop}: a note
+    when: {c} is sown in {b: bed}
+    so that:
+      it is on the box of {b}

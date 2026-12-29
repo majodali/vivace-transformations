@@ -1,0 +1,11 @@
+// Properties of another label, and a key that is not made.
+mgmt = graph.openManagement()
+mgmt.makePropertyKey('no').dataType(Double.class)
+  .cardinality(Cardinality.SINGLE).make()
+mgmt.makeVertexLabel('page').make()
+mgmt.makeVertexLabel('author').make()
+mgmt.addProperties(mgmt.getVertexLabel('page'), mgmt.getPropertyKey('nr'))
+mgmt.makeEdgeLabel('cites').multiplicity(Multiplicity.SIMPLE).make()
+mgmt.addConnection(mgmt.getEdgeLabel('cites'), mgmt.getVertexLabel('page'), mgmt.getVertexLabel('author'))
+mgmt.addConnection(mgmt.getEdgeLabel('cites'), mgmt.getVertexLabel('page'), mgmt.getVertexLabel('page'))
+mgmt.commit()

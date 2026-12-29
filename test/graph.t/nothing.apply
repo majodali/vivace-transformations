@@ -1,0 +1,5 @@
+apply: graph from facts
+to: nothing
+
+choices:
+  the hall is open is given the name "open"

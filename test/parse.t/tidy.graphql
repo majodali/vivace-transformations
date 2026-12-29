@@ -1,0 +1,14 @@
+type Query {
+  shelves: [Shelf!]!
+  typeOf: String
+}
+
+type Shelf {
+  width: Float!
+  books: [Book!]
+}
+
+type Book {
+  Stringy: Int
+  shelf: Shelf
+}

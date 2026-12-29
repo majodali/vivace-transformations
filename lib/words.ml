@@ -35,6 +35,12 @@ let commas s =
   |> List.map String.trim
   |> List.filter (fun x -> x <> "")
 
+(** A kind with its article. *)
+let a s =
+  if s <> "" && String.contains "aeiou" (Char.lowercase_ascii s.[0]) then
+    "an " ^ s
+  else "a " ^ s
+
 let count n one many = Printf.sprintf "%d %s" n (if n = 1 then one else many)
 
 let rec and_list = function

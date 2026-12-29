@@ -2,4 +2,5 @@
  (deps
   %{bin:transform}
   (source_tree ../examples)
-  (source_tree ../metamodels)))
+  (source_tree ../metamodels)
+  (source_tree ../grammars)))

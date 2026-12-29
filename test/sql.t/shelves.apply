@@ -1,0 +1,6 @@
+apply: sql from records
+to: shelves
+
+choices:
+  order is kept in the table "sales order"
+  order / paid is kept in the column "is paid"

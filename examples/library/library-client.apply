@@ -1,0 +1,8 @@
+# A client for the library's tables (docs/proposal.md, 13.5). A loan has its copy's
+# title too (16.2).
+
+apply: client from sql
+to: library-sql
+
+choices:
+  loan to copy brings copy.title as "title"

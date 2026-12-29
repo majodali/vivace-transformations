@@ -1,0 +1,16 @@
+# Only one of them has a dracula, so its shelf is known by it.
+model: one dracula
+metamodel: shop
+shelves:
+  a named "north"
+  b named "north"
+books:
+  a1 named "emma"
+  b1 named "emma"
+  b2 named "dracula"
+notes: y
+facts:
+  a1 is on a
+  b1 is on b
+  b2 is on b
+  y is about b2

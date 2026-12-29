@@ -1,0 +1,41 @@
+model: shop
+metamodel: data-model
+record types: shop, shelf, slot, badge, visit
+fields:
+  shop number
+  shelf shop named "shop"
+  shelf code named "code"
+  slot shelf named "shelf"
+  slot place named "place"
+  badge slot named "slot"
+  badge since named "since"
+  visit badge named "badge"
+  visit day named "day"
+facts:
+  shop number is in shop
+  shop number holds number
+  shop number identifies its record
+  shelf shop is in shelf
+  shelf shop points to shop
+  shelf shop identifies its record
+  shelf code is in shelf
+  shelf code holds text
+  shelf code identifies its record
+  slot shelf is in slot
+  slot shelf points to shelf
+  slot shelf identifies its record
+  slot place is in slot
+  slot place holds number
+  slot place identifies its record
+  badge slot is in badge
+  badge slot points to slot
+  badge slot identifies its record
+  badge since is in badge
+  badge since holds date
+  badge since may be missing
+  visit badge is in visit
+  visit badge points to badge
+  visit badge identifies its record
+  visit day is in visit
+  visit day holds date
+  visit day identifies its record

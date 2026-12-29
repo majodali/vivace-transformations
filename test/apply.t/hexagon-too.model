@@ -1,0 +1,16 @@
+model: hexagon-too
+metamodel: ring
+beads:
+  a named "bead"
+  b named "bead"
+  c named "bead"
+  d named "bead"
+  e named "bead"
+  f named "bead"
+facts:
+  f touches b
+  b touches d
+  d touches a
+  a touches c
+  c touches e
+  e touches f

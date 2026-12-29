@@ -1,0 +1,8 @@
+model: named note
+metamodel: tree
+places: hall
+notes:
+  n1 named "first"
+facts:
+  n1 is on hall
+  n1 says "Hello"

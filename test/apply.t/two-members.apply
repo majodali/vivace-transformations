@@ -1,0 +1,7 @@
+# "lent to" and "set aside for" are both left as fields without a name.
+apply: records-from-facts
+to: library
+choices:
+  {copy} is on the shelf is given the name "on the shelf"
+  {member} has a hold on {title} is given the name "hold"
+  {member} has been reminded that {copy} is waiting is given the name "reminder"

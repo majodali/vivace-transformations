@@ -1,0 +1,28 @@
+transformation: signs from places
+from: tree
+to: signs
+choices:
+  signs begin with {text}
+    about: What is written before the name.
+    exactly one {text}
+  {a: place} is after {b: place}
+    about: The order in which they are painted.
+    no circles
+defines:
+  {a: place} is reached through {b: place}
+    about: By the way in, or by the way they are painted.
+    no circles
+    when: {a} is within {b}
+rules:
+  the sign of {p: place}: a sign
+    named: the name of {p} " sign" in PascalCase
+  the heading of {p: place}: a line
+    when: signs begin with {t: text}
+    so that:
+      it is on the sign of {p}
+      it reads {t} ": "the name of {p}
+  the way to {p: place}: a line
+    when: {p} is within {q: place}
+    so that:
+      it is on the sign of {p}
+      it reads "#" the name of {q}"/" the name of {p}

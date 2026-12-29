@@ -1,0 +1,28 @@
+transformation: chart of garden
+from: garden
+to: chart
+values:
+  tone: plain, loud
+choices:
+  notes are {tone}
+    about: How every note is written.
+    exactly one {tone}
+  {bed} is left out
+    about: No box is made of it.
+rules:
+  the box of {b: bed}: a box
+    when: it is not so that {b} is left out
+    named: the name of {b}
+    so that:
+      it is {n} wide
+        when: {b} is {n: number} metres long
+  the note of {c: crop} in {b: bed}: a note
+    when: {c} is sown in {b}
+    named: "sown"
+      when: notes are plain
+    named: "SOWN"
+    so that:
+      it is on the box of {b}
+      it says the name of {c}
+      it says "!"
+        when: notes are loud

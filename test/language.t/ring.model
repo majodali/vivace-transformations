@@ -1,0 +1,13 @@
+model: ring
+metamodel: data-model
+record types: a, b
+fields:
+  a to b
+  b to a
+facts:
+  a to b is in a
+  a to b points to b
+  a to b identifies its record
+  b to a is in b
+  b to a points to a
+  b to a identifies its record

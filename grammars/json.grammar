@@ -1,0 +1,42 @@
+# The text of any JSON value (docs/proposal.md, 10.7), laid out as most tools do.
+
+grammar: json
+of: json
+
+words:
+  name: a letter, then letters or digits
+
+skip: spaces, line ends
+
+text:
+  the text:
+    each {v: value}: the value {v}
+      when: {v} is the whole
+
+  the value {v: value}:
+    either: "{" the members of {v} "}"
+      when: {v} is an object
+    or: "[" the items of {v} "]"
+      when: {v} is a list
+    or: {t: text} in double quotes
+      when: {v} says {t}
+    or: {n: number}
+      when: {v} counts {n}
+    or: "true"
+      when: {v} is true
+    or: "false"
+      when: {v} is false
+    or: "null"
+      when: {v} is null
+
+  the members of {o: value}:
+    each {v: value}, on a line of its own, with "," between: the member {v}
+      when: {v} is in {o}
+
+  the member {v: value}:
+    {k: text} in double quotes ": " the value {v}
+      when: {v} has the key {k}
+
+  the items of {l: value}:
+    each {v: value}, on a line of its own, with "," between: the value {v}
+      when: {v} is in {l}

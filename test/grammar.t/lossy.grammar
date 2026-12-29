@@ -1,0 +1,14 @@
+grammar: lossy
+of: menu
+words:
+  name: letters
+skip: spaces, line ends
+text:
+  the menu:
+    each {d: dish}: the dish {d}
+  the dish {d: dish}:
+    "a dish"
+    maybe: "!"
+      when: {d} is hot
+  the leftover {d: dish}:
+    the name of {d} the leftover {d}

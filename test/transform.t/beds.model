@@ -1,0 +1,9 @@
+model: beds
+metamodel: beds
+beds: North, South, East, West
+crops: Garlic, Peas
+facts:
+  Garlic is sown in North
+  Peas is sown in South
+  Garlic is sown in East
+  Peas is sown in East

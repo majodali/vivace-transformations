@@ -1,0 +1,16 @@
+# Two edges have a date, and the graph has one property of that name: one is called since.
+
+apply: graph from facts
+to: club
+
+choices:
+  {person} is of {level} is given the name "level"
+  {person} was born on {date} is given the name "born on"
+  {person} speaks {text} is given the name "speaks"
+  {person} weighs {number} is given the name "weight"
+  {locker} is broken is given the name "broken"
+  {locker} is kept by {person} is given the name "kept by"
+  {a: person} teaches {b: person} is given the name "teaches"
+  {person} trains in {sports hall} since {date} is given the name "trains in"
+  {person} played in {sports hall} on {date} is given the name "played in"
+  date of {person} trains in {sports hall} since {date} is called "since"

@@ -1,0 +1,33 @@
+transformation: faults in requirements and in conditions
+from: domain-model
+to: data-model
+values:
+  shape: field, record
+choices:
+  {fact form} is kept as {shape}
+    about: A field or a record.
+    exactly one {shape}
+requires:
+  a fact of the output
+    for each: {f: fact form}
+    then: {f} holds text
+  not a shape
+    for each: {f: fact form}
+    then: {f} is kept as table
+  only, with a new name
+    for each: {f: fact form}
+    then: only {s: slot} is in {f}
+  only, denied
+    for each: {f: fact form}, {s: slot}
+    then: it is not so that only {s} is in {f}
+  only and some
+    for each: {s: slot}
+    then: only {s} is in some {fact form}
+  not a shape
+    for each: {f: fact form}
+    then: {f} is kept as field
+rules:
+  the record of {k: kind}: a record type
+    when: {r: record type} is in {k}
+    when: {s} takes {k}
+    when: {s: slot} takes {k}

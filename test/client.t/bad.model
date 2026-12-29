@@ -1,0 +1,44 @@
+# Every constraint of client broken.
+model: bad
+metamodel: client
+record types:
+  A
+  B named "A"
+  C
+properties:
+  A.p named "p"
+  A.q named "p"
+  B.p named "p"
+lookups:
+  one named "all"
+  two named "all"
+  three named "remove"
+facts:
+  A is kept in the table "a"
+  A can be added to
+  A can be changed
+  B is kept in the table "b"
+  B can be added to
+  B can be changed
+  C is kept in the table "c"
+  A.p is in A
+  A.p is kept in the column "p"
+  A.p holds text
+  A.p is in the key
+  A.p may be null
+  A.p can be other
+  A.q is in A
+  A.q is kept in the column "q"
+  A.q holds date
+  B.p is in B
+  B.p is kept in the column "p"
+  B.p holds bigint
+  B.p is in the key
+  one is of A
+  one goes by B.p
+  one finds one
+  two is of A
+  two goes by A.p
+  two finds many
+  three is of B
+  three finds many

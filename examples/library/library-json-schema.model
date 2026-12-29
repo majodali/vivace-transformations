@@ -1,0 +1,93 @@
+# The JSON Schema of docs/proposal.md, 10.2, set down by hand from library.schema.json.
+
+model: library json schema
+metamodel: json-schema
+
+definitions:
+  Library
+  Member
+  Title
+  Copy
+  Loan
+  Hold
+  Reminder
+  MemberKey
+  TitleKey
+  CopyKey
+
+properties:
+  Library.members named "members"
+  Library.titles named "titles"
+  Library.copies named "copies"
+  Member.name named "name"
+  Member.holds named "holds"
+  Member.reminders named "reminders"
+  Title.name named "name"
+  Copy.name named "name"
+  Copy.title named "title"
+  Copy.onTheShelf named "onTheShelf"
+  Copy.setAsideFor named "setAsideFor"
+  Copy.loan named "loan"
+  Loan.member named "member"
+  Hold.title named "title"
+  Reminder.copy named "copy"
+
+facts:
+  Library is the whole document
+  MemberKey holds string
+  TitleKey holds string
+  CopyKey holds string
+
+  Library.members is in Library
+  Library.members refers to Member
+  Library.members is a list
+  Library.members is required
+  Library.titles is in Library
+  Library.titles refers to Title
+  Library.titles is a list
+  Library.titles is required
+  Library.copies is in Library
+  Library.copies refers to Copy
+  Library.copies is a list
+  Library.copies is required
+
+  Member.name is in Member
+  Member.name holds string
+  Member.name is required
+  Member.holds is in Member
+  Member.holds refers to Hold
+  Member.holds is a list
+  Member.holds is required
+  Member.reminders is in Member
+  Member.reminders refers to Reminder
+  Member.reminders is a list
+  Member.reminders is required
+
+  Title.name is in Title
+  Title.name holds string
+  Title.name is required
+
+  Copy.name is in Copy
+  Copy.name holds string
+  Copy.name is required
+  Copy.title is in Copy
+  Copy.title refers to TitleKey
+  Copy.onTheShelf is in Copy
+  Copy.onTheShelf holds boolean
+  Copy.onTheShelf is required
+  Copy.setAsideFor is in Copy
+  Copy.setAsideFor refers to MemberKey
+  Copy.loan is in Copy
+  Copy.loan refers to Loan
+
+  Loan.member is in Loan
+  Loan.member refers to MemberKey
+  Loan.member is required
+
+  Hold.title is in Hold
+  Hold.title refers to TitleKey
+  Hold.title is required
+
+  Reminder.copy is in Reminder
+  Reminder.copy refers to CopyKey
+  Reminder.copy is required

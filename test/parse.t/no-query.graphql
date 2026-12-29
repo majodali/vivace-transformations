@@ -1,0 +1,4 @@
+type Shelf {
+  width: Int
+  width: Float
+}

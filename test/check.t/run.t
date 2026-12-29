@@ -3,7 +3,7 @@ output of the first transformation is a valid data model.
 
   $ E=../../examples/library
   $ transform check ../../metamodels/domain-model.domain
-  domain-model (a metamodel): 4 kinds of thing, 5 facts, 2 constraints
+  domain-model (a metamodel): 4 kinds of thing, 6 facts, 2 constraints
   
   Sound.
   $ transform check ../../metamodels/data-model.domain
@@ -159,5 +159,5 @@ What cannot be read.
     absent.model: No such file or directory
   [2]
   $ transform check run.t
-  run.t is neither a metamodel (NAME.domain) nor a model (NAME.model).
+  run.t is not a metamodel (NAME.domain), a model (NAME.model), a transformation (NAME.transform) or a grammar (NAME.grammar).
   [2]

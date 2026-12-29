@@ -1,0 +1,6 @@
+apply: json schema from records
+to: ring
+choices:
+  the document is called "ring"
+  a is listed as "as"
+  b is listed as "bs"

@@ -1,0 +1,6 @@
+apply: records-from-facts
+to: library
+choices:
+  {copy} is on the shelf:
+    it is given the name "shelf"
+    it is given the name "on the shelf"

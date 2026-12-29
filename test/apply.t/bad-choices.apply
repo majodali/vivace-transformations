@@ -1,0 +1,17 @@
+apply: records-from-facts
+to: library
+with: care
+choices:
+  {copy} is lent to {member} is kept as table
+  {copy} is lent to {person} is kept as record
+  {copy} is lent to {member} is dropped
+  {copy} is on the shelf is given the name "shelf"
+  {copy} is on the shelf is given the name "shelf"
+  copy of {copy} is on the shelf is single
+  {copy} is mislaid:
+    it is kept as field
+  {copy} is on the shelf:
+    it is kept as wide
+      very
+  copy:
+    it is kept as field

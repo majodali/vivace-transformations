@@ -1,0 +1,131 @@
+# The schema of docs/proposal.md, 7.5, set down from its text, which was written by hand.
+
+model: library graphql
+metamodel: graphql-schema
+
+object types: Member, Title, Copy, Loan, Hold, Reminder, Query
+
+fields:
+  Member / name named "name"
+  Member / setAside named "setAside"
+  Member / loans named "loans"
+  Member / holds named "holds"
+  Member / reminders named "reminders"
+  Title / name named "name"
+  Title / copies named "copies"
+  Title / holds named "holds"
+  Copy / name named "name"
+  Copy / title named "title"
+  Copy / onTheShelf named "onTheShelf"
+  Copy / setAsideFor named "setAsideFor"
+  Copy / loan named "loan"
+  Copy / reminders named "reminders"
+  Loan / copy named "copy"
+  Loan / member named "member"
+  Hold / member named "member"
+  Hold / title named "title"
+  Reminder / member named "member"
+  Reminder / copy named "copy"
+  Query / members named "members"
+  Query / titles named "titles"
+  Query / copies named "copies"
+
+facts:
+  Member / name is in Member
+  Member / name holds String
+  Member / name is required
+
+  Member / setAside is in Member
+  Member / setAside leads to Copy
+  Member / setAside is a list
+  Member / setAside is required
+
+  Member / loans is in Member
+  Member / loans leads to Loan
+  Member / loans is a list
+  Member / loans is required
+
+  Member / holds is in Member
+  Member / holds leads to Hold
+  Member / holds is a list
+  Member / holds is required
+
+  Member / reminders is in Member
+  Member / reminders leads to Reminder
+  Member / reminders is a list
+  Member / reminders is required
+
+  Title / name is in Title
+  Title / name holds String
+  Title / name is required
+
+  Title / copies is in Title
+  Title / copies leads to Copy
+  Title / copies is a list
+  Title / copies is required
+
+  Title / holds is in Title
+  Title / holds leads to Hold
+  Title / holds is a list
+  Title / holds is required
+
+  Copy / name is in Copy
+  Copy / name holds String
+  Copy / name is required
+
+  Copy / title is in Copy
+  Copy / title leads to Title
+
+  Copy / onTheShelf is in Copy
+  Copy / onTheShelf holds Boolean
+  Copy / onTheShelf is required
+
+  Copy / setAsideFor is in Copy
+  Copy / setAsideFor leads to Member
+
+  Copy / loan is in Copy
+  Copy / loan leads to Loan
+
+  Copy / reminders is in Copy
+  Copy / reminders leads to Reminder
+  Copy / reminders is a list
+  Copy / reminders is required
+
+  Loan / copy is in Loan
+  Loan / copy leads to Copy
+  Loan / copy is required
+
+  Loan / member is in Loan
+  Loan / member leads to Member
+  Loan / member is required
+
+  Hold / member is in Hold
+  Hold / member leads to Member
+  Hold / member is required
+
+  Hold / title is in Hold
+  Hold / title leads to Title
+  Hold / title is required
+
+  Reminder / member is in Reminder
+  Reminder / member leads to Member
+  Reminder / member is required
+
+  Reminder / copy is in Reminder
+  Reminder / copy leads to Copy
+  Reminder / copy is required
+
+  Query / members is in Query
+  Query / members leads to Member
+  Query / members is a list
+  Query / members is required
+
+  Query / titles is in Query
+  Query / titles leads to Title
+  Query / titles is a list
+  Query / titles is required
+
+  Query / copies is in Query
+  Query / copies leads to Copy
+  Query / copies is a list
+  Query / copies is required

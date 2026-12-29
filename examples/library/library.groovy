@@ -1,0 +1,28 @@
+mgmt = graph.openManagement()
+
+mgmt.makePropertyKey('name').dataType(String.class).cardinality(Cardinality.SINGLE).make()
+mgmt.makePropertyKey('onTheShelf').dataType(Boolean.class).cardinality(Cardinality.SINGLE).make()
+
+mgmt.makeVertexLabel('member').make()
+  mgmt.addProperties(mgmt.getVertexLabel('member'), mgmt.getPropertyKey('name'))
+  mgmt.buildIndex('member by name', Vertex.class).addKey(mgmt.getPropertyKey('name')).indexOnly(mgmt.getVertexLabel('member')).unique().buildCompositeIndex()
+mgmt.makeVertexLabel('title').make()
+  mgmt.addProperties(mgmt.getVertexLabel('title'), mgmt.getPropertyKey('name'))
+  mgmt.buildIndex('title by name', Vertex.class).addKey(mgmt.getPropertyKey('name')).indexOnly(mgmt.getVertexLabel('title')).unique().buildCompositeIndex()
+mgmt.makeVertexLabel('copy').make()
+  mgmt.addProperties(mgmt.getVertexLabel('copy'), mgmt.getPropertyKey('name'))
+  mgmt.addProperties(mgmt.getVertexLabel('copy'), mgmt.getPropertyKey('onTheShelf'))
+  mgmt.buildIndex('copy by name', Vertex.class).addKey(mgmt.getPropertyKey('name')).indexOnly(mgmt.getVertexLabel('copy')).unique().buildCompositeIndex()
+
+mgmt.makeEdgeLabel('copyOf').multiplicity(Multiplicity.MANY2ONE).make()
+  mgmt.addConnection(mgmt.getEdgeLabel('copyOf'), mgmt.getVertexLabel('copy'), mgmt.getVertexLabel('title'))
+mgmt.makeEdgeLabel('lentTo').multiplicity(Multiplicity.MANY2ONE).make()
+  mgmt.addConnection(mgmt.getEdgeLabel('lentTo'), mgmt.getVertexLabel('copy'), mgmt.getVertexLabel('member'))
+mgmt.makeEdgeLabel('waitsFor').multiplicity(Multiplicity.SIMPLE).make()
+  mgmt.addConnection(mgmt.getEdgeLabel('waitsFor'), mgmt.getVertexLabel('member'), mgmt.getVertexLabel('title'))
+mgmt.makeEdgeLabel('setAsideFor').multiplicity(Multiplicity.MANY2ONE).make()
+  mgmt.addConnection(mgmt.getEdgeLabel('setAsideFor'), mgmt.getVertexLabel('copy'), mgmt.getVertexLabel('member'))
+mgmt.makeEdgeLabel('remindedOf').multiplicity(Multiplicity.SIMPLE).make()
+  mgmt.addConnection(mgmt.getEdgeLabel('remindedOf'), mgmt.getVertexLabel('member'), mgmt.getVertexLabel('copy'))
+
+mgmt.commit()

@@ -1,0 +1,7 @@
+# A lookup by the name of what is always there.
+
+apply: client from sql
+to: shop
+
+choices:
+  class / unique key 1 is looked up as "get"

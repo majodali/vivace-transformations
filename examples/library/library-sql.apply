@@ -1,0 +1,5 @@
+# Tables for the library (docs/proposal.md, 11.5). There is nothing to choose: each
+# record that is pointed to has a key of one plain field.
+
+apply: sql from records
+to: library-records

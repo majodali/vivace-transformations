@@ -1,0 +1,8 @@
+transformation: faults in styles
+from: data-model
+to: graphql-schema
+rules:
+  the type of {r: record type}: an object type
+    named: the name of {r} in SHOUTING
+  the query type: an object type
+    named: {r} in camelCase

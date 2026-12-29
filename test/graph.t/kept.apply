@@ -1,0 +1,5 @@
+apply: graph from facts
+to: kept
+
+choices:
+  {person} runs {hall} is given the name "edge"

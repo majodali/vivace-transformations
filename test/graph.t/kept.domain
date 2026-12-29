@@ -1,0 +1,6 @@
+# A name that JanusGraph keeps for itself.
+
+domain: kept
+kinds: person (people), hall
+facts:
+  {person} runs {hall}

@@ -1,0 +1,8 @@
+grammar: tight
+of: menu
+words:
+  name: a letter
+skip: commas
+text:
+  the menu:
+    each {s: sauce}: the name of {s}

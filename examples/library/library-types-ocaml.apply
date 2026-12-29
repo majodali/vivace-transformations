@@ -1,0 +1,7 @@
+# The same types with names as OCaml writes them (docs/proposal.md, 15.2).
+
+apply: types from records
+to: library-records
+
+choices:
+  names are in snake_case

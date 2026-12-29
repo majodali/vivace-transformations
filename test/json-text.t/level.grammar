@@ -1,0 +1,16 @@
+grammar: level
+of: places
+words:
+  name: letters
+skip: spaces, line ends
+text:
+  the map:
+    each {p: place}: the place {p}
+      when: {p} is outermost
+  the place {p: place}:
+    the name of {p}
+    maybe: "by" the name of {o: place}
+      when: {p} is beside {o}
+    each {q: place}: the name of {q}
+      when: {q} is within {p}
+    "(" the place {p} ")"

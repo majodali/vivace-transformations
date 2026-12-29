@@ -1,4 +1,5 @@
-(* Copied from majodali/vivace, lib/phrase.ml, at 2bd2a46 (CC0). *)
+(* Copied from majodali/vivace, lib/phrase.ml, at 2bd2a46 (CC0), but for
+   [normalise], which here keeps the spaces inside double quotes. *)
 
 (** Phrase templates: "{traveller} has a valid passport". A slot names a
     kind of thing; the rest is matched as written, ignoring case. *)
@@ -7,9 +8,15 @@ type part = Text of string | Slot of string
 type t = part list
 
 let normalise s =
-  String.split_on_char ' ' (String.trim s)
-  |> List.filter (fun w -> w <> "")
-  |> String.concat " "
+  let b = Buffer.create (String.length s) in
+  let quote = ref false and space = ref false in
+  String.iter
+    (fun c ->
+      if c = '"' then quote := not !quote;
+      if c <> ' ' || !quote || not !space then Buffer.add_char b c;
+      space := c = ' ')
+    (String.trim s);
+  Buffer.contents b
 
 let of_string s : t =
   let s = normalise s in

@@ -1,0 +1,49 @@
+transformation: faults in rules
+from: domain-model
+to: data-model
+values:
+  shape: field, record
+choices:
+  {fact form} is kept as {shape}
+    about: A field or a record.
+    exactly one {shape}
+  {fact form} is given the name {text}
+    about: What it is called.
+    at most one {text}
+rules:
+  the record of {k: kind}: a record type
+    named: {k}
+  the name field of {k: kind}: a field
+    named: "name"
+    named: the name of {k}
+    so that:
+      it is in the table of {k}
+      it is in the name field of {k}
+      it is in {k}
+      it is in the record of {q}
+      it is in the record of {s: slot}
+      it holds words
+      it holds the name of {k}
+      it is not in the record of {k}
+      it is not so that it may be missing
+      the name field of {k} may be missing
+      it sits in the record of {k}
+      it is in it
+  the flag of {f: fact form}: a field
+    named: the name given to {f}
+    so that: it holds yes/no
+    when: {f} is kept as {x: shape}
+    colour: blue
+  the pointer of {s: slot}: a field
+    when: {s} is in {f: fact form}
+    when: {f} is kept as {x: shape}
+    named: {x}
+    named: {n}
+    so that:
+      it is in the record of {f}
+      it holds {x}
+      it is in the record of {k}
+        when: {s} takes {k: kind}
+      it points to the record of {k}
+      it may be missing
+        unless: {s} is required

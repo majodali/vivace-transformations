@@ -1,0 +1,18 @@
+# A grammar of its own that comes round to itself, with things that have names.
+grammar: places
+of: places
+words:
+  name: letters
+skip: spaces, line ends
+text:
+  the map:
+    each {p: place}, on a line of its own, with ";" between: the place {p}
+      when: {p} is outermost
+  the place {p: place}:
+    the name of {p}
+    maybe: " by " the name of {o: place}
+      when: {p} is beside {o}
+    " (" the inside of {p} ")"
+  the inside of {o: place}:
+    each {p: place}, with ", " between: the place {p}
+      when: {p} is within {o}

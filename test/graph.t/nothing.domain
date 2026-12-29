@@ -1,0 +1,6 @@
+# A fact of nothing.
+
+domain: nothing
+kinds: person (people), hall
+facts:
+  the hall is open

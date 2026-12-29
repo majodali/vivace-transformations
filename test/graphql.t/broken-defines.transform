@@ -1,0 +1,19 @@
+transformation: faults in definitions
+from: data-model
+to: graphql-schema
+choices:
+  {f: field} is hidden
+    about: Left out of the schema.
+defines:
+  {f: field} is shown
+    about: Uses one below it.
+    when: {f} is plain
+  {f: field} is plain
+    about: Uses itself.
+    when: {f} is plain
+  {f: field} is odd
+    about: Uses what is not there.
+    when: {f} is strange
+rules:
+  the type of {r: record type}: an object type
+    named: the name of {r} in PascalCase

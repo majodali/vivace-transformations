@@ -1,0 +1,4 @@
+crate "left": plum small
+  all: "plum"
+  labels: fig="Fig";
+crate "right": fig large all: "fig" labels: ;

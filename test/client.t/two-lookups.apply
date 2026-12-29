@@ -1,0 +1,8 @@
+# Two lookups of one name.
+
+apply: client from sql
+to: shop
+
+choices:
+  seat / next_class_id is called "x y"
+  seat / class_id is called "x_y"

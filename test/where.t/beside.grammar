@@ -1,0 +1,29 @@
+grammar: beside
+of: shed
+words:
+  name: small letters
+skip: spaces, line ends
+text:
+  the shed:
+    each {r: rack}: the rack {r}
+  the rack {r: rack}:
+    "rack " the name of {r}
+    each {t: tool}: " " the name of {t} " " {g: text} in double quotes
+      when: {t} is on {r}
+      when: {t} has the tag {g}
+    each {t: tool}: " " the sort of {t} the name of {t}
+      where: {t} is on {r}
+    each {t: tool}: " " the state of {t} the name of {t}
+      where: {t} is on {r}
+      where: {t} is broken
+  the sort of {t: tool}:
+    the name of {t} {s: sort}
+      when: {t} is of {s}
+  the state of {t: tool}:
+    "is" the wear of {t} the rest of {t}
+  the wear of {t: tool}:
+    maybe: " broken"
+      when: {t} is broken
+  the rest of {t: tool}:
+    maybe: "lent" the name of {t}
+      when: {t} is lent

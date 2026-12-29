@@ -1,0 +1,6 @@
+# A fact of three things.
+
+domain: three
+kinds: person (people), hall
+facts:
+  {a: person} meets {b: person} in {hall}

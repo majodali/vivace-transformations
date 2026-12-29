@@ -1,0 +1,20 @@
+transformation: broken
+from: tree
+to: signs
+rules:
+  the sign of {p: place}: a sign
+    named: the name of {p} {n}
+  the sign of note {n: note}: a sign
+    named: the name of {n} " sign"
+  the sign for {p: place}: a sign
+    when: {n: note} is on {p}
+    named: {n} " sign"
+  the line of {n: note}: a line
+    named: "line"
+    when: {n} says {t: text}
+    so that:
+      it is on "the " "sign"
+      it reads "Note " {n}
+      it reads the name of {n} "!"
+      it reads {t} the note
+      it reads the name of {t} "!"

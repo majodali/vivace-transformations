@@ -1,0 +1,7 @@
+# A limit that an edge could not keep: one hall for each date.
+
+domain: limited
+kinds: person (people), hall
+facts:
+  {person} is in {hall} on {date}
+    at most one {hall}

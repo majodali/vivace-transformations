@@ -1,0 +1,18 @@
+domain: shed
+kinds: rack, tool
+values:
+  sort: hand, power
+facts:
+  {tool} is on {rack}
+    about: Where it hangs.
+    exactly one {rack}
+  {tool} has the tag {text}
+    about: What it is known by on its rack.
+    exactly one {text}
+  {tool} is of {sort}
+    about: What drives it.
+    exactly one {sort}
+  {tool} is lent
+    about: It is not there.
+  {tool} is broken
+    about: It is there, and of no use.

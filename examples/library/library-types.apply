@@ -1,0 +1,4 @@
+# The types of a program that keeps the library (docs/proposal.md, 15.2). It needs no choices.
+
+apply: types from records
+to: library-records

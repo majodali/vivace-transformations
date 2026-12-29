@@ -1,0 +1,39 @@
+# Each sort of plain key, pointed to; a pointer to the record's own type; a field called id.
+
+model: sorts
+metamodel: data-model
+
+record types: day, size, answer, visit
+
+fields:
+  day / date named "date"
+  size / id named "id"
+  answer / yes named "yes"
+  visit / no named "no"
+  visit / day named "day"
+  visit / size named "size"
+  visit / answer named "answer"
+  visit / before named "visit before"
+
+facts:
+  day / date is in day
+  day / date holds date
+  day / date identifies its record
+  size / id is in size
+  size / id holds number
+  size / id identifies its record
+  answer / yes is in answer
+  answer / yes holds yes/no
+  answer / yes identifies its record
+  visit / no is in visit
+  visit / no holds number
+  visit / no identifies its record
+  visit / day is in visit
+  visit / day points to day
+  visit / size is in visit
+  visit / size points to size
+  visit / answer is in visit
+  visit / answer points to answer
+  visit / before is in visit
+  visit / before points to visit
+  visit / before may be missing

@@ -1,0 +1,5 @@
+domain: ring
+kinds: bead
+facts:
+  {a: bead} touches {b: bead}
+    about: Side by side.

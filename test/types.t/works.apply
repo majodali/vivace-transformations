@@ -1,0 +1,5 @@
+apply: types from records
+to: works
+
+choices:
+  day is called "calendar day"

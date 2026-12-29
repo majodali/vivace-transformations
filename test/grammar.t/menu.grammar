@@ -1,0 +1,18 @@
+grammar: menu
+of: menu
+words:
+  name: letters
+skip: spaces, line ends
+text:
+  the menu:
+    each {s: sauce}, with ", " between: the name of {s}
+    "; "
+    each {d: dish}, on a line of its own: the dish {d}
+  the dish {d: dish}:
+    the name of {d} " "
+    {n: number}
+      when: {d} costs {n}
+    maybe: " with " the name of {s: sauce}
+      when: {d} comes with {s}
+    maybe: " (hot)"
+      when: {d} is hot

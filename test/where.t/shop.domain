@@ -1,0 +1,15 @@
+domain: shop
+kinds: shelf (shelves), book
+nameless kinds: note
+facts:
+  {book} is on {shelf}
+    about: Where it stands.
+    exactly one {shelf}
+  {note} is about {book}
+    about: What it speaks of.
+    exactly one {book}
+  {note} answers {b: book}
+    about: Another that it speaks of.
+    at most one {b}
+  {book} is dear
+    about: It costs much.

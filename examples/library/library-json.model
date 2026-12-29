@@ -1,0 +1,352 @@
+# library.schema.json as a model. The text was written by hand, and a JSON reader other than
+# this tool's gave these values. Each is called by the way to it.
+
+model: library json
+metamodel: json
+
+values:
+  the text
+  /$schema
+  /title
+  /type
+  /properties
+  /properties/members
+  /properties/members/type
+  /properties/members/items
+  /properties/members/items/$ref
+  /properties/titles
+  /properties/titles/type
+  /properties/titles/items
+  /properties/titles/items/$ref
+  /properties/copies
+  /properties/copies/type
+  /properties/copies/items
+  /properties/copies/items/$ref
+  /required
+  /required/1
+  /required/2
+  /required/3
+  /$defs
+  /$defs/Member
+  /$defs/Member/type
+  /$defs/Member/properties
+  /$defs/Member/properties/name
+  /$defs/Member/properties/name/type
+  /$defs/Member/properties/holds
+  /$defs/Member/properties/holds/type
+  /$defs/Member/properties/holds/items
+  /$defs/Member/properties/holds/items/$ref
+  /$defs/Member/properties/reminders
+  /$defs/Member/properties/reminders/type
+  /$defs/Member/properties/reminders/items
+  /$defs/Member/properties/reminders/items/$ref
+  /$defs/Member/required
+  /$defs/Member/required/1
+  /$defs/Member/required/2
+  /$defs/Member/required/3
+  /$defs/Title
+  /$defs/Title/type
+  /$defs/Title/properties
+  /$defs/Title/properties/name
+  /$defs/Title/properties/name/type
+  /$defs/Title/required
+  /$defs/Title/required/1
+  /$defs/Copy
+  /$defs/Copy/type
+  /$defs/Copy/properties
+  /$defs/Copy/properties/name
+  /$defs/Copy/properties/name/type
+  /$defs/Copy/properties/title
+  /$defs/Copy/properties/title/$ref
+  /$defs/Copy/properties/onTheShelf
+  /$defs/Copy/properties/onTheShelf/type
+  /$defs/Copy/properties/setAsideFor
+  /$defs/Copy/properties/setAsideFor/$ref
+  /$defs/Copy/properties/loan
+  /$defs/Copy/properties/loan/$ref
+  /$defs/Copy/required
+  /$defs/Copy/required/1
+  /$defs/Copy/required/2
+  /$defs/Loan
+  /$defs/Loan/type
+  /$defs/Loan/properties
+  /$defs/Loan/properties/member
+  /$defs/Loan/properties/member/$ref
+  /$defs/Loan/required
+  /$defs/Loan/required/1
+  /$defs/Hold
+  /$defs/Hold/type
+  /$defs/Hold/properties
+  /$defs/Hold/properties/title
+  /$defs/Hold/properties/title/$ref
+  /$defs/Hold/required
+  /$defs/Hold/required/1
+  /$defs/Reminder
+  /$defs/Reminder/type
+  /$defs/Reminder/properties
+  /$defs/Reminder/properties/copy
+  /$defs/Reminder/properties/copy/$ref
+  /$defs/Reminder/required
+  /$defs/Reminder/required/1
+  /$defs/MemberKey
+  /$defs/MemberKey/type
+  /$defs/TitleKey
+  /$defs/TitleKey/type
+  /$defs/CopyKey
+  /$defs/CopyKey/type
+
+facts:
+  the text is the whole
+  the text is an object
+  /$schema is in the text
+  /$schema has the key "$schema"
+  /$schema says "https://json-schema.org/draft/2020-12/schema"
+  /title is in the text
+  /title has the key "title"
+  /title says "Library"
+  /type is in the text
+  /type has the key "type"
+  /type says "object"
+  /properties is in the text
+  /properties has the key "properties"
+  /properties is an object
+  /properties/members is in /properties
+  /properties/members has the key "members"
+  /properties/members is an object
+  /properties/members/type is in /properties/members
+  /properties/members/type has the key "type"
+  /properties/members/type says "array"
+  /properties/members/items is in /properties/members
+  /properties/members/items has the key "items"
+  /properties/members/items is an object
+  /properties/members/items/$ref is in /properties/members/items
+  /properties/members/items/$ref has the key "$ref"
+  /properties/members/items/$ref says "#/$defs/Member"
+  /properties/titles is in /properties
+  /properties/titles has the key "titles"
+  /properties/titles is an object
+  /properties/titles/type is in /properties/titles
+  /properties/titles/type has the key "type"
+  /properties/titles/type says "array"
+  /properties/titles/items is in /properties/titles
+  /properties/titles/items has the key "items"
+  /properties/titles/items is an object
+  /properties/titles/items/$ref is in /properties/titles/items
+  /properties/titles/items/$ref has the key "$ref"
+  /properties/titles/items/$ref says "#/$defs/Title"
+  /properties/copies is in /properties
+  /properties/copies has the key "copies"
+  /properties/copies is an object
+  /properties/copies/type is in /properties/copies
+  /properties/copies/type has the key "type"
+  /properties/copies/type says "array"
+  /properties/copies/items is in /properties/copies
+  /properties/copies/items has the key "items"
+  /properties/copies/items is an object
+  /properties/copies/items/$ref is in /properties/copies/items
+  /properties/copies/items/$ref has the key "$ref"
+  /properties/copies/items/$ref says "#/$defs/Copy"
+  /required is in the text
+  /required has the key "required"
+  /required is a list
+  /required/1 is in /required
+  /required/1 says "members"
+  /required/2 is in /required
+  /required/2 says "titles"
+  /required/3 is in /required
+  /required/3 says "copies"
+  /$defs is in the text
+  /$defs has the key "$defs"
+  /$defs is an object
+  /$defs/Member is in /$defs
+  /$defs/Member has the key "Member"
+  /$defs/Member is an object
+  /$defs/Member/type is in /$defs/Member
+  /$defs/Member/type has the key "type"
+  /$defs/Member/type says "object"
+  /$defs/Member/properties is in /$defs/Member
+  /$defs/Member/properties has the key "properties"
+  /$defs/Member/properties is an object
+  /$defs/Member/properties/name is in /$defs/Member/properties
+  /$defs/Member/properties/name has the key "name"
+  /$defs/Member/properties/name is an object
+  /$defs/Member/properties/name/type is in /$defs/Member/properties/name
+  /$defs/Member/properties/name/type has the key "type"
+  /$defs/Member/properties/name/type says "string"
+  /$defs/Member/properties/holds is in /$defs/Member/properties
+  /$defs/Member/properties/holds has the key "holds"
+  /$defs/Member/properties/holds is an object
+  /$defs/Member/properties/holds/type is in /$defs/Member/properties/holds
+  /$defs/Member/properties/holds/type has the key "type"
+  /$defs/Member/properties/holds/type says "array"
+  /$defs/Member/properties/holds/items is in /$defs/Member/properties/holds
+  /$defs/Member/properties/holds/items has the key "items"
+  /$defs/Member/properties/holds/items is an object
+  /$defs/Member/properties/holds/items/$ref is in /$defs/Member/properties/holds/items
+  /$defs/Member/properties/holds/items/$ref has the key "$ref"
+  /$defs/Member/properties/holds/items/$ref says "#/$defs/Hold"
+  /$defs/Member/properties/reminders is in /$defs/Member/properties
+  /$defs/Member/properties/reminders has the key "reminders"
+  /$defs/Member/properties/reminders is an object
+  /$defs/Member/properties/reminders/type is in /$defs/Member/properties/reminders
+  /$defs/Member/properties/reminders/type has the key "type"
+  /$defs/Member/properties/reminders/type says "array"
+  /$defs/Member/properties/reminders/items is in /$defs/Member/properties/reminders
+  /$defs/Member/properties/reminders/items has the key "items"
+  /$defs/Member/properties/reminders/items is an object
+  /$defs/Member/properties/reminders/items/$ref is in /$defs/Member/properties/reminders/items
+  /$defs/Member/properties/reminders/items/$ref has the key "$ref"
+  /$defs/Member/properties/reminders/items/$ref says "#/$defs/Reminder"
+  /$defs/Member/required is in /$defs/Member
+  /$defs/Member/required has the key "required"
+  /$defs/Member/required is a list
+  /$defs/Member/required/1 is in /$defs/Member/required
+  /$defs/Member/required/1 says "name"
+  /$defs/Member/required/2 is in /$defs/Member/required
+  /$defs/Member/required/2 says "holds"
+  /$defs/Member/required/3 is in /$defs/Member/required
+  /$defs/Member/required/3 says "reminders"
+  /$defs/Title is in /$defs
+  /$defs/Title has the key "Title"
+  /$defs/Title is an object
+  /$defs/Title/type is in /$defs/Title
+  /$defs/Title/type has the key "type"
+  /$defs/Title/type says "object"
+  /$defs/Title/properties is in /$defs/Title
+  /$defs/Title/properties has the key "properties"
+  /$defs/Title/properties is an object
+  /$defs/Title/properties/name is in /$defs/Title/properties
+  /$defs/Title/properties/name has the key "name"
+  /$defs/Title/properties/name is an object
+  /$defs/Title/properties/name/type is in /$defs/Title/properties/name
+  /$defs/Title/properties/name/type has the key "type"
+  /$defs/Title/properties/name/type says "string"
+  /$defs/Title/required is in /$defs/Title
+  /$defs/Title/required has the key "required"
+  /$defs/Title/required is a list
+  /$defs/Title/required/1 is in /$defs/Title/required
+  /$defs/Title/required/1 says "name"
+  /$defs/Copy is in /$defs
+  /$defs/Copy has the key "Copy"
+  /$defs/Copy is an object
+  /$defs/Copy/type is in /$defs/Copy
+  /$defs/Copy/type has the key "type"
+  /$defs/Copy/type says "object"
+  /$defs/Copy/properties is in /$defs/Copy
+  /$defs/Copy/properties has the key "properties"
+  /$defs/Copy/properties is an object
+  /$defs/Copy/properties/name is in /$defs/Copy/properties
+  /$defs/Copy/properties/name has the key "name"
+  /$defs/Copy/properties/name is an object
+  /$defs/Copy/properties/name/type is in /$defs/Copy/properties/name
+  /$defs/Copy/properties/name/type has the key "type"
+  /$defs/Copy/properties/name/type says "string"
+  /$defs/Copy/properties/title is in /$defs/Copy/properties
+  /$defs/Copy/properties/title has the key "title"
+  /$defs/Copy/properties/title is an object
+  /$defs/Copy/properties/title/$ref is in /$defs/Copy/properties/title
+  /$defs/Copy/properties/title/$ref has the key "$ref"
+  /$defs/Copy/properties/title/$ref says "#/$defs/TitleKey"
+  /$defs/Copy/properties/onTheShelf is in /$defs/Copy/properties
+  /$defs/Copy/properties/onTheShelf has the key "onTheShelf"
+  /$defs/Copy/properties/onTheShelf is an object
+  /$defs/Copy/properties/onTheShelf/type is in /$defs/Copy/properties/onTheShelf
+  /$defs/Copy/properties/onTheShelf/type has the key "type"
+  /$defs/Copy/properties/onTheShelf/type says "boolean"
+  /$defs/Copy/properties/setAsideFor is in /$defs/Copy/properties
+  /$defs/Copy/properties/setAsideFor has the key "setAsideFor"
+  /$defs/Copy/properties/setAsideFor is an object
+  /$defs/Copy/properties/setAsideFor/$ref is in /$defs/Copy/properties/setAsideFor
+  /$defs/Copy/properties/setAsideFor/$ref has the key "$ref"
+  /$defs/Copy/properties/setAsideFor/$ref says "#/$defs/MemberKey"
+  /$defs/Copy/properties/loan is in /$defs/Copy/properties
+  /$defs/Copy/properties/loan has the key "loan"
+  /$defs/Copy/properties/loan is an object
+  /$defs/Copy/properties/loan/$ref is in /$defs/Copy/properties/loan
+  /$defs/Copy/properties/loan/$ref has the key "$ref"
+  /$defs/Copy/properties/loan/$ref says "#/$defs/Loan"
+  /$defs/Copy/required is in /$defs/Copy
+  /$defs/Copy/required has the key "required"
+  /$defs/Copy/required is a list
+  /$defs/Copy/required/1 is in /$defs/Copy/required
+  /$defs/Copy/required/1 says "name"
+  /$defs/Copy/required/2 is in /$defs/Copy/required
+  /$defs/Copy/required/2 says "onTheShelf"
+  /$defs/Loan is in /$defs
+  /$defs/Loan has the key "Loan"
+  /$defs/Loan is an object
+  /$defs/Loan/type is in /$defs/Loan
+  /$defs/Loan/type has the key "type"
+  /$defs/Loan/type says "object"
+  /$defs/Loan/properties is in /$defs/Loan
+  /$defs/Loan/properties has the key "properties"
+  /$defs/Loan/properties is an object
+  /$defs/Loan/properties/member is in /$defs/Loan/properties
+  /$defs/Loan/properties/member has the key "member"
+  /$defs/Loan/properties/member is an object
+  /$defs/Loan/properties/member/$ref is in /$defs/Loan/properties/member
+  /$defs/Loan/properties/member/$ref has the key "$ref"
+  /$defs/Loan/properties/member/$ref says "#/$defs/MemberKey"
+  /$defs/Loan/required is in /$defs/Loan
+  /$defs/Loan/required has the key "required"
+  /$defs/Loan/required is a list
+  /$defs/Loan/required/1 is in /$defs/Loan/required
+  /$defs/Loan/required/1 says "member"
+  /$defs/Hold is in /$defs
+  /$defs/Hold has the key "Hold"
+  /$defs/Hold is an object
+  /$defs/Hold/type is in /$defs/Hold
+  /$defs/Hold/type has the key "type"
+  /$defs/Hold/type says "object"
+  /$defs/Hold/properties is in /$defs/Hold
+  /$defs/Hold/properties has the key "properties"
+  /$defs/Hold/properties is an object
+  /$defs/Hold/properties/title is in /$defs/Hold/properties
+  /$defs/Hold/properties/title has the key "title"
+  /$defs/Hold/properties/title is an object
+  /$defs/Hold/properties/title/$ref is in /$defs/Hold/properties/title
+  /$defs/Hold/properties/title/$ref has the key "$ref"
+  /$defs/Hold/properties/title/$ref says "#/$defs/TitleKey"
+  /$defs/Hold/required is in /$defs/Hold
+  /$defs/Hold/required has the key "required"
+  /$defs/Hold/required is a list
+  /$defs/Hold/required/1 is in /$defs/Hold/required
+  /$defs/Hold/required/1 says "title"
+  /$defs/Reminder is in /$defs
+  /$defs/Reminder has the key "Reminder"
+  /$defs/Reminder is an object
+  /$defs/Reminder/type is in /$defs/Reminder
+  /$defs/Reminder/type has the key "type"
+  /$defs/Reminder/type says "object"
+  /$defs/Reminder/properties is in /$defs/Reminder
+  /$defs/Reminder/properties has the key "properties"
+  /$defs/Reminder/properties is an object
+  /$defs/Reminder/properties/copy is in /$defs/Reminder/properties
+  /$defs/Reminder/properties/copy has the key "copy"
+  /$defs/Reminder/properties/copy is an object
+  /$defs/Reminder/properties/copy/$ref is in /$defs/Reminder/properties/copy
+  /$defs/Reminder/properties/copy/$ref has the key "$ref"
+  /$defs/Reminder/properties/copy/$ref says "#/$defs/CopyKey"
+  /$defs/Reminder/required is in /$defs/Reminder
+  /$defs/Reminder/required has the key "required"
+  /$defs/Reminder/required is a list
+  /$defs/Reminder/required/1 is in /$defs/Reminder/required
+  /$defs/Reminder/required/1 says "copy"
+  /$defs/MemberKey is in /$defs
+  /$defs/MemberKey has the key "MemberKey"
+  /$defs/MemberKey is an object
+  /$defs/MemberKey/type is in /$defs/MemberKey
+  /$defs/MemberKey/type has the key "type"
+  /$defs/MemberKey/type says "string"
+  /$defs/TitleKey is in /$defs
+  /$defs/TitleKey has the key "TitleKey"
+  /$defs/TitleKey is an object
+  /$defs/TitleKey/type is in /$defs/TitleKey
+  /$defs/TitleKey/type has the key "type"
+  /$defs/TitleKey/type says "string"
+  /$defs/CopyKey is in /$defs
+  /$defs/CopyKey has the key "CopyKey"
+  /$defs/CopyKey is an object
+  /$defs/CopyKey/type is in /$defs/CopyKey
+  /$defs/CopyKey/type has the key "type"
+  /$defs/CopyKey/type says "string"

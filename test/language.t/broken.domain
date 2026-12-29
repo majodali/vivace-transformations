@@ -1,0 +1,20 @@
+domain: broken
+kinds: place, person
+nameless kinds: note, place
+facts:
+  {a: place} is near {b: place}
+    about: x
+    no circles
+    no circles
+  {place} belongs to {person}
+    about: x
+    no circles
+  {a: place} is between {b: place} and {c: place}
+    about: x
+    no circles
+  {a: text} rhymes with {b: text}
+    about: x
+    no circles
+  {place} is open
+    about: x
+    no circles

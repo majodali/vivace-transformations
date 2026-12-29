@@ -1,0 +1,24 @@
+# {t} is found, and never written: it is what the note is then said to answer.
+grammar: found
+of: shop
+words:
+  name: small letters
+skip: spaces, line ends
+text:
+  the shop:
+    each {s: shelf}: "shelf " the name of {s} " " the books of {s} ". "
+    each {n: note}: the note {n}
+  the books of {s: shelf}:
+    each {b: book}: the book {b} ", "
+      when: {b} is on {s}
+  the book {b: book}:
+    the name of {b}
+    maybe: "!"
+      when: {b} is dear
+  the note {n: note}:
+    "note beside " the name of {b: book}
+      where: {b} is on {s: shelf}
+      where: {t: book} is on {s}
+      where: {t} is dear
+      when: {n} is about {b}
+      when: {n} answers {t}
