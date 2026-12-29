@@ -12,14 +12,26 @@ let or_same c =
   @@ Row.proj (Row.option c) Fun.id
   @@ Row.proj_end
 
+let list of_text =
+  let byte s i = Char.chr (int_of_string ({|0x|} ^ String.sub s (2 * i) 2)) in
+  let text s = String.init (String.length s / 2) (byte s) in
+  let read s = List.map (fun s -> of_text (text s)) (String.split_on_char ',' s) in
+  Row.product (fun s -> Ok (Option.fold ~none:[] ~some:read s))
+  @@ Row.proj (Row.option Row.string) (fun _ -> invalid_arg {|A list is only read.|})
+  @@ Row.proj_end
+
+let day s = Scanf.sscanf s {|%d-%d-%d|} (fun y m d -> Option.get (Ptime.of_date (y, m, d)))
+
 module Member = struct
   type t = {
     name : string;
+    borrowed : string list;
   }
 
   let t =
-    Row.product (fun name -> Ok ({ name } : t))
+    Row.product (fun name borrowed -> Ok ({ name; borrowed } : t))
       @@ Row.proj Row.string (fun (r : t) -> r.name)
+      @@ Row.proj (list Fun.id) (fun (r : t) -> r.borrowed)
       @@ Row.proj_end
 
   type key = {
@@ -33,7 +45,7 @@ module Member = struct
 
   let table = {|"member"|}
 
-  let columns = {|this."name" as "name"|}
+  let columns = {|this."name" as "name", (select string_agg(encode(convert_to(to_json(other."copy") #>> '{}', 'UTF8'), 'hex'), ',' order by other."copy") from "loan" as other where other."member" = this."name") as "borrowed"|}
 
   let all =
     static T.(unit -->* t) @@
@@ -228,9 +240,17 @@ module Copy = struct
       @@ Row.proj Row.string (fun (r : by_title) -> r.title)
       @@ Row.proj_end
 
+  let first_by_title =
+    static T.(t2 by_title int -->* t) @@
+    {|select |} ^ columns ^ {| from |} ^ table ^ {| as this where this."title" = ?::text order by this."name" limit ?::integer|}
+
+  let after_by_title =
+    static T.(t3 by_title key int -->* t) @@
+    {|select |} ^ columns ^ {| from |} ^ table ^ {| as this where this."title" = ?::text and (this."name") > (?::text /* "name" */) order by this."name" limit ?::integer|}
+
   let by_title =
     static T.(by_title -->* t) @@
-    {|select |} ^ columns ^ {| from |} ^ table ^ {| as this where this."title" = ?::text|}
+    {|select |} ^ columns ^ {| from |} ^ table ^ {| as this where this."title" = ?::text order by this."name"|}
 
   type by_set_aside_for = {
     set_aside_for : string;
@@ -241,9 +261,17 @@ module Copy = struct
       @@ Row.proj Row.string (fun (r : by_set_aside_for) -> r.set_aside_for)
       @@ Row.proj_end
 
+  let first_by_set_aside_for =
+    static T.(t2 by_set_aside_for int -->* t) @@
+    {|select |} ^ columns ^ {| from |} ^ table ^ {| as this where this."set_aside_for" = ?::text order by this."name" limit ?::integer|}
+
+  let after_by_set_aside_for =
+    static T.(t3 by_set_aside_for key int -->* t) @@
+    {|select |} ^ columns ^ {| from |} ^ table ^ {| as this where this."set_aside_for" = ?::text and (this."name") > (?::text /* "name" */) order by this."name" limit ?::integer|}
+
   let by_set_aside_for =
     static T.(by_set_aside_for -->* t) @@
-    {|select |} ^ columns ^ {| from |} ^ table ^ {| as this where this."set_aside_for" = ?::text|}
+    {|select |} ^ columns ^ {| from |} ^ table ^ {| as this where this."set_aside_for" = ?::text order by this."name"|}
 end
 
 module Loan = struct
@@ -251,13 +279,15 @@ module Loan = struct
     copy : string;
     member : string;
     title : string option;
+    heading : string option;
   }
 
   let t =
-    Row.product (fun copy member title -> Ok ({ copy; member; title } : t))
+    Row.product (fun copy member title heading -> Ok ({ copy; member; title; heading } : t))
       @@ Row.proj Row.string (fun (r : t) -> r.copy)
       @@ Row.proj Row.string (fun (r : t) -> r.member)
       @@ Row.proj (Row.option Row.string) (fun (r : t) -> r.title)
+      @@ Row.proj (Row.option Row.string) (fun (r : t) -> r.heading)
       @@ Row.proj_end
 
   type key = {
@@ -271,7 +301,7 @@ module Loan = struct
 
   let table = {|"loan"|}
 
-  let columns = {|this."copy" as "copy", this."member" as "member", (select other."title" from "copy" as other where other."name" = this."copy") as "title"|}
+  let columns = {|this."copy" as "copy", this."member" as "member", (select other."title" from "copy" as other where other."name" = this."copy") as "title", (select other."name" from "title" as other where other."name" = (select other."title" from "copy" as other where other."name" = this."copy")) as "heading"|}
 
   let all =
     static T.(unit -->* t) @@
@@ -336,9 +366,17 @@ module Loan = struct
       @@ Row.proj Row.string (fun (r : by_member) -> r.member)
       @@ Row.proj_end
 
+  let first_by_member =
+    static T.(t2 by_member int -->* t) @@
+    {|select |} ^ columns ^ {| from |} ^ table ^ {| as this where this."member" = ?::text order by this."copy" limit ?::integer|}
+
+  let after_by_member =
+    static T.(t3 by_member key int -->* t) @@
+    {|select |} ^ columns ^ {| from |} ^ table ^ {| as this where this."member" = ?::text and (this."copy") > (?::text /* "copy" */) order by this."copy" limit ?::integer|}
+
   let by_member =
     static T.(by_member -->* t) @@
-    {|select |} ^ columns ^ {| from |} ^ table ^ {| as this where this."member" = ?::text|}
+    {|select |} ^ columns ^ {| from |} ^ table ^ {| as this where this."member" = ?::text order by this."copy"|}
 end
 
 module Hold = struct
@@ -412,9 +450,17 @@ module Hold = struct
       @@ Row.proj Row.string (fun (r : by_member) -> r.member)
       @@ Row.proj_end
 
+  let first_by_member =
+    static T.(t2 by_member int -->* t) @@
+    {|select |} ^ columns ^ {| from |} ^ table ^ {| as this where this."member" = ?::text order by this."member", this."title" limit ?::integer|}
+
+  let after_by_member =
+    static T.(t3 by_member key int -->* t) @@
+    {|select |} ^ columns ^ {| from |} ^ table ^ {| as this where this."member" = ?::text and (this."member", this."title") > (?::text /* "member" */, ?::text /* "title" */) order by this."member", this."title" limit ?::integer|}
+
   let by_member =
     static T.(by_member -->* t) @@
-    {|select |} ^ columns ^ {| from |} ^ table ^ {| as this where this."member" = ?::text|}
+    {|select |} ^ columns ^ {| from |} ^ table ^ {| as this where this."member" = ?::text order by this."member", this."title"|}
 
   type by_title = {
     title : string;
@@ -425,9 +471,17 @@ module Hold = struct
       @@ Row.proj Row.string (fun (r : by_title) -> r.title)
       @@ Row.proj_end
 
+  let first_by_title =
+    static T.(t2 by_title int -->* t) @@
+    {|select |} ^ columns ^ {| from |} ^ table ^ {| as this where this."title" = ?::text order by this."member", this."title" limit ?::integer|}
+
+  let after_by_title =
+    static T.(t3 by_title key int -->* t) @@
+    {|select |} ^ columns ^ {| from |} ^ table ^ {| as this where this."title" = ?::text and (this."member", this."title") > (?::text /* "member" */, ?::text /* "title" */) order by this."member", this."title" limit ?::integer|}
+
   let by_title =
     static T.(by_title -->* t) @@
-    {|select |} ^ columns ^ {| from |} ^ table ^ {| as this where this."title" = ?::text|}
+    {|select |} ^ columns ^ {| from |} ^ table ^ {| as this where this."title" = ?::text order by this."member", this."title"|}
 end
 
 module Reminder = struct
@@ -501,9 +555,17 @@ module Reminder = struct
       @@ Row.proj Row.string (fun (r : by_member) -> r.member)
       @@ Row.proj_end
 
+  let first_by_member =
+    static T.(t2 by_member int -->* t) @@
+    {|select |} ^ columns ^ {| from |} ^ table ^ {| as this where this."member" = ?::text order by this."member", this."copy" limit ?::integer|}
+
+  let after_by_member =
+    static T.(t3 by_member key int -->* t) @@
+    {|select |} ^ columns ^ {| from |} ^ table ^ {| as this where this."member" = ?::text and (this."member", this."copy") > (?::text /* "member" */, ?::text /* "copy" */) order by this."member", this."copy" limit ?::integer|}
+
   let by_member =
     static T.(by_member -->* t) @@
-    {|select |} ^ columns ^ {| from |} ^ table ^ {| as this where this."member" = ?::text|}
+    {|select |} ^ columns ^ {| from |} ^ table ^ {| as this where this."member" = ?::text order by this."member", this."copy"|}
 
   type by_copy = {
     copy : string;
@@ -514,7 +576,15 @@ module Reminder = struct
       @@ Row.proj Row.string (fun (r : by_copy) -> r.copy)
       @@ Row.proj_end
 
+  let first_by_copy =
+    static T.(t2 by_copy int -->* t) @@
+    {|select |} ^ columns ^ {| from |} ^ table ^ {| as this where this."copy" = ?::text order by this."member", this."copy" limit ?::integer|}
+
+  let after_by_copy =
+    static T.(t3 by_copy key int -->* t) @@
+    {|select |} ^ columns ^ {| from |} ^ table ^ {| as this where this."copy" = ?::text and (this."member", this."copy") > (?::text /* "member" */, ?::text /* "copy" */) order by this."member", this."copy" limit ?::integer|}
+
   let by_copy =
     static T.(by_copy -->* t) @@
-    {|select |} ^ columns ^ {| from |} ^ table ^ {| as this where this."copy" = ?::text|}
+    {|select |} ^ columns ^ {| from |} ^ table ^ {| as this where this."copy" = ?::text order by this."member", this."copy"|}
 end

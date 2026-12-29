@@ -48,6 +48,8 @@ starting from it. There is no `main` branch yet.
 | 20. Values brought along a foreign key, and partial changes, in clients | Built, tested; the texts of the library and the hard case compiled, and ran against PostgreSQL 16 |
 | 21. Pages in clients | Built, tested; compiled, and ran in the same way |
 | Stricter parsing (§17): a text must agree with itself; `in any order` (E24) | Built, tested |
+| 22. A name that goes on from a text (E25), pages of lookups in clients (§18) | Built, tested; the texts of the library and the hard case compiled, and ran against PostgreSQL 16 |
+| 23. Lists, and values two steps off, in clients (§18) | Built, tested; compiled, and ran in the same way, with lists of every sort |
 
 The CLI (`bin/main.ml`) has six commands:
 
@@ -189,8 +191,8 @@ Opinion on guarantees, which Q1 asks the project to form: stated in
 ## Next steps
 
 **The build orders of proposal §9, §10.10 (JSON Schema), §11.9 (SQL), §12.9 (property
-graphs), §13.9 (TypeScript), §14.8 (OCaml), §15.9 (types) and §16.8 (more for clients) are
-done.**
+graphs), §13.9 (TypeScript), §14.8 (OCaml), §15.9 (types), §16.8 and §18.9 (more for
+clients) are done.**
 
 The OCaml client is for the package `caqti` 3. CI compares the texts in TypeScript and OCaml,
 and does not compile them. The OCaml ones in `examples/library` are kept from `dune fmt` by
@@ -198,7 +200,7 @@ and does not compile them. The OCaml ones in `examples/library` are kept from `d
 
 Left open so far:
 
-- A list brought the other way, values two steps off, and pages of lookups (§16.6).
+- The SQL that is written has no indexes for its foreign keys, and lists need them (§18.7).
 - A vertex for a fact of three things (§12.8, Q29).
 
 **The direction** (the maintainer, 2026-12-23): several schema metamodels, not only SQL;

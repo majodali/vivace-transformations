@@ -34,6 +34,16 @@ text:
     on a line of its own: "@@ Row.proj (Row.option c) Fun.id"
     on a line of its own: "@@ Row.proj_end"
     a blank line
+    "let list of_text ="
+    on a line of its own: "let byte s i = Char.chr (int_of_string ({|0x|} ^ String.sub s (2 * i) 2)) in"
+    on a line of its own: "let text s = String.init (String.length s / 2) (byte s) in"
+    on a line of its own: "let read s = List.map (fun s -> of_text (text s)) (String.split_on_char ',' s) in"
+    on a line of its own: "Row.product (fun s -> Ok (Option.fold ~none:[] ~some:read s))"
+    on a line of its own: "@@ Row.proj (Row.option Row.string) (fun _ -> invalid_arg {|A list is only read.|})"
+    on a line of its own: "@@ Row.proj_end"
+    a blank line
+    "let day s = Scanf.sscanf s {|%d-%d-%d|} (fun y m d -> Option.get (Ptime.of_date (y, m, d)))"
+    a blank line
     each {r: record type}, with a blank line between: the record type {r}
 
   the record type {r: record type}:
@@ -92,6 +102,8 @@ text:
   the type of {p: property}:
     either: the plain type of {p} " option"
       when: {p} may be null
+    or: the plain type of {p} " list"
+      when: {p} is a list
     or: the plain type of {p}
 
   the changed type of {p: property}:
@@ -114,7 +126,21 @@ text:
   the codec of {p: property}:
     either: "(Row.option " the plain codec of {p} ")"
       when: {p} may be null
+    or: "(list " the reading of {p} ")"
+      when: {p} is a list
     or: the plain codec of {p}
+
+  the reading of {p: property}:
+    either: "Fun.id"
+      when: {p} holds text
+    or: "(Fun.id : string -> numeric)"
+      when: {p} holds numeric
+    or: "bool_of_string"
+      when: {p} holds boolean
+    or: "day"
+      when: {p} holds date
+    or: "Int64.of_string"
+      when: {p} holds bigint
 
   the plain codec of {p: property}:
     either: "Row.string"
@@ -254,6 +280,19 @@ text:
       when: {p} is read from the table {t}
       when: {p} is looked for in the column {k}
       when: {p} is found through the column {q}
+    or: "(select other." {c: text} in double quotes " from " {t: text} in double quotes " as other where other." {k: text} in double quotes " = (select other." {g: text} in double quotes " from " {f: text} in double quotes " as other where other." {i: text} in double quotes " = this." {q: text} in double quotes "))"
+      when: {p} is read from the column {c}
+      when: {p} is read from the table {t}
+      when: {p} is looked for in the column {k}
+      when: {p} goes on from the column {g}
+      when: {p} passes through the table {f}
+      when: {p} is met there in the column {i}
+      when: {p} is found by way of the column {q}
+    or: "(select string_agg(encode(convert_to(to_json(other." {c: text} in double quotes ") #>> '{}', 'UTF8'), 'hex'), ',' order by other." {c} in double quotes ") from " {t: text} in double quotes " as other where other." {k: text} in double quotes " = this." {q: text} in double quotes ")"
+      when: {p} is read from the column {c}
+      when: {p} is read from the table {t}
+      when: {p} is looked for in the column {k}
+      when: {p} is gathered by the column {q}
 
   the row by a key of {r: record type}:
     each {p: property}, with " and " between: "this." {c: text} in double quotes " = ?::" {s: sort}
@@ -334,10 +373,9 @@ text:
     "let " the name of {l} " ="
     on a line of its own: the making of what is asked by {l}
     a blank line
-    "let " the name of {l} " ="
     either: the request for one by {l}
       when: {l} finds one
-    or: the request for many by {l}
+    or: the requests for many by {l}
       when: {l} finds many
 
   the making of what is asked by {l: lookup}:
@@ -369,9 +407,34 @@ text:
       when: {p} holds {s}
 
   the request for one by {l: lookup}:
+    "let " the name of {l} " ="
     on a line of its own: "static T.(" the name of {l} " -->? t) @@"
     on a line of its own: "{|select |} ^ columns ^ {| from |} ^ table ^ {| as this where " the row asked by {l} "|}"
 
-  the request for many by {l: lookup}:
+  the requests for many by {l: lookup}:
+    "let first_" the name of {l} " ="
+    on a line of its own: "static T.(t2 " the name of {l} " int -->* t) @@"
+    on a line of its own: "{|select |} ^ columns ^ {| from |} ^ table ^ {| as this where " the row asked by {l} " order by " what orders those by {l} " limit ?::integer|}"
+    a blank line
+    "let after_" the name of {l} " ="
+    on a line of its own: "static T.(t3 " the name of {l} " key int -->* t) @@"
+    on a line of its own: "{|select |} ^ columns ^ {| from |} ^ table ^ {| as this where " the row asked by {l} " and (" what orders those by {l} ") > (" the sorts of the key by {l} ") order by " what orders those by {l} " limit ?::integer|}"
+    a blank line
+    "let " the name of {l} " ="
     on a line of its own: "static T.(" the name of {l} " -->* t) @@"
-    on a line of its own: "{|select |} ^ columns ^ {| from |} ^ table ^ {| as this where " the row asked by {l} "|}"
+    on a line of its own: "{|select |} ^ columns ^ {| from |} ^ table ^ {| as this where " the row asked by {l} " order by " what orders those by {l} "|}"
+
+  what orders those by {l: lookup}:
+    each {p: property}, with ", " between: "this." {c: text} in double quotes
+      where: {l} is of {r: record type}
+      where: {p} is in {r}
+      where: {p} is kept in the column {c}
+      when: {p} is in the key
+
+  the sorts of the key by {l: lookup}:
+    each {p: property}, with ", " between: "?::" {s: sort} " /* " {c: text} in double quotes " */"
+      where: {l} is of {r: record type}
+      where: {p} is in {r}
+      where: {p} is kept in the column {c}
+      when: {p} is in the key
+      when: {p} holds {s}

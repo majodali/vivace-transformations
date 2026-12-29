@@ -1,0 +1,14 @@
+apply: client from sql
+to: trips
+
+choices:
+  names are in snake_case
+  foreign key 2 then foreign key 1 brings country / name as "country"
+  foreign key 2 then foreign key 1 brings country / founded as "founded"
+  foreign key 3 then foreign key 1 brings country / name as "seen from country"
+  foreign key 2 gathers visit / day as "days"
+  foreign key 2 gathers visit / number as "numbers"
+  foreign key 2 gathers visit / wet as "wets"
+  foreign key 2 gathers visit / note as "notes"
+  foreign key 2 gathers visit / steps as "walks"
+  foreign key 1 gathers town / name as "towns"

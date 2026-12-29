@@ -6,3 +6,5 @@ to: library-sql
 choices:
   names are in snake_case
   loan to copy brings copy.title as "title"
+  loan to copy then copy to title brings title.name as "heading"
+  loan to member gathers loan.copy as "borrowed"

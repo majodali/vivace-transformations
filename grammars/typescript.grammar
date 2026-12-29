@@ -49,6 +49,8 @@ text:
       when: {p} holds date
     or: "Bigint"
       when: {p} holds bigint
+    maybe: "[]"
+      when: {p} is a list
     maybe: " | null"
       when: {p} may be null
     ";"
@@ -67,6 +69,15 @@ text:
     each {p: property}: ", (select " what is read for {p} " = this.${sql(" {k: text} in double quotes ")}) as " the name of {p} in double quotes
       where: {p} is in {r}
       when: {p} is found through the column {k}
+    each {p: property}: ", (select " what is read for {p} " = (select other.${sql(" {g: text} in double quotes ")} from ${sql(" {t: text} in double quotes ")} as other where other.${sql(" {i: text} in double quotes ")} = this.${sql(" {k: text} in double quotes ")})) as " the name of {p} in double quotes
+      where: {p} is in {r}
+      when: {p} is found by way of the column {k}
+      when: {p} passes through the table {t}
+      when: {p} is met there in the column {i}
+      when: {p} goes on from the column {g}
+    each {p: property}: ", array(select " what is read for {p} " = this.${sql(" {k: text} in double quotes ")} order by 1) as " the name of {p} in double quotes
+      where: {p} is in {r}
+      when: {p} is gathered by the column {k}
 
   what is read for {p: property}:
     "other.${sql(" {c: text} in double quotes ")} from ${sql(" {t: text} in double quotes ")} as other where other.${sql(" {k: text} in double quotes ")}"
@@ -118,23 +129,41 @@ text:
       where: {l} is of {r: record type}
       where: {p} is in {r}
       when: {l} goes by {p}
-    ">): Promise<"
+    ">"
     either: one found by {l}
       when: {l} finds one
     or: those found by {l}
       when: {l} finds many
 
   one found by {l: lookup}:
-    the name of {r: record type} " | undefined> =>"
+    "): Promise<" the name of {r: record type} " | undefined> =>"
       when: {l} is of {r}
     on a line of its own: "(await sql<" the name of {r: record type} "[]>`select ${all} from ${table} as this where " what is asked by {l} "`)[0],"
       when: {l} is of {r}
 
   those found by {l: lookup}:
-    the name of {r: record type} "[]> =>"
+    ", limit?: number, after?: Key<" the name of {r: record type} ", " the key found by {l} ">): Promise<" the name of {r} "[]> =>"
       when: {l} is of {r}
-    on a line of its own: "await sql<" the name of {r: record type} "[]>`select ${all} from ${table} as this where " what is asked by {l} "`,"
+    on a line of its own: "await sql<" the name of {r: record type} "[]>`select ${all} from ${table} as this where " what is asked by {l} " ${after ? sql`and (" what orders those by {l} ") > (" what comes before by {l} ")` : sql``} order by " what orders those by {l} " limit ${limit ?? null}`,"
       when: {l} is of {r}
+
+  the key found by {l: lookup}:
+    each {p: property}, with " | " between: the name of {p} in double quotes
+      where: {l} is of {r: record type}
+      where: {p} is in {r}
+      when: {p} is in the key
+
+  what orders those by {l: lookup}:
+    each {p: property}, with ", " between: "this.${column." the name of {p} "}"
+      where: {l} is of {r: record type}
+      where: {p} is in {r}
+      when: {p} is in the key
+
+  what comes before by {l: lookup}:
+    each {p: property}, with ", " between: "${after." the name of {p} "}"
+      where: {l} is of {r: record type}
+      where: {p} is in {r}
+      when: {p} is in the key
 
   what is asked by {l: lookup}:
     each {p: property}, with " and " between: "this.${column." the name of {p} "} = ${key." the name of {p} "}"

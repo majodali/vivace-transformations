@@ -8,6 +8,7 @@ record types: Member, Title, Copy, Loan, Hold, Reminder
 
 properties:
   Member.name named "name"
+  Member.borrowed named "borrowed"
   Title.name named "name"
   Copy.name named "name"
   Copy.title named "title"
@@ -16,6 +17,7 @@ properties:
   Loan.copy named "copy"
   Loan.member named "member"
   Loan.title named "title"
+  Loan.heading named "heading"
   Hold.member named "member"
   Hold.title named "title"
   Reminder.member named "member"
@@ -39,6 +41,13 @@ facts:
   Member.name holds text
   Member.name is in the key
   Member.name is given
+  Member.borrowed is in Member
+  Member.borrowed is a list
+  Member.borrowed is gathered by the column "name"
+  Member.borrowed is read from the table "loan"
+  Member.borrowed is read from the column "copy"
+  Member.borrowed is looked for in the column "member"
+  Member.borrowed holds text
 
   Title is kept in the table "title"
   Title can be added to
@@ -103,6 +112,16 @@ facts:
   Loan.title is looked for in the column "name"
   Loan.title holds text
   Loan.title may be null
+  Loan.heading is in Loan
+  Loan.heading is found by way of the column "copy"
+  Loan.heading passes through the table "copy"
+  Loan.heading is met there in the column "name"
+  Loan.heading goes on from the column "title"
+  Loan.heading is read from the table "title"
+  Loan.heading is read from the column "name"
+  Loan.heading is looked for in the column "name"
+  Loan.heading holds text
+  Loan.heading may be null
   Loan.byMember is of Loan
   Loan.byMember goes by Loan.member
   Loan.byMember finds many

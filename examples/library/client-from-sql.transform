@@ -20,6 +20,12 @@ choices:
   {k: foreign key} brings {c: column} as {text}
     about: Its records also have that value, of the row that the key leads to.
     at most one {text}
+  {k: foreign key} then {j: foreign key} brings {c: column} as {text}
+    about: The same, of the row that the second key leads to from there.
+    at most one {text}
+  {k: foreign key} gathers {c: column} as {text}
+    about: The records that it leads to also have a list, of that value of each row it leads from.
+    at most one {text}
   names are in snake_case
     about: As OCaml and Python write them. Without it they are as in TypeScript.
 
@@ -51,6 +57,28 @@ requires:
     when: {k} brings {c} as some {text}
     when: {k} leads to {t}
     then: {c} is in {t}
+
+  a second foreign key goes on from where the first leads
+    for each: {k: foreign key}, {j: foreign key}, {c: column}, {t: table}, {o: column}
+    when: {k} then {j} brings {c} as some {text}
+    when: {k} leads to {t}
+    when: {j} is from {o}
+    then: {o} is in {t}
+  two foreign keys bring what is in the table the second leads to
+    for each: {k: foreign key}, {j: foreign key}, {c: column}, {t: table}
+    when: {k} then {j} brings {c} as some {text}
+    when: {j} leads to {t}
+    then: {c} is in {t}
+  a foreign key gathers what is in the table it is from
+    for each: {k: foreign key}, {c: column}, {o: column}, {t: table}
+    when: {k} gathers {c} as some {text}
+    when: {k} is from {o}
+    when: {o} is in {t}
+    then: {c} is in {t}
+  what is gathered is never null
+    for each: {k: foreign key}, {c: column}
+    when: {k} gathers {c} as some {text}
+    then: {c} is required
 
 rules:
   the record type of {t: table}: a record type
@@ -118,6 +146,61 @@ rules:
         when: it is not so that {c} is required
       it may be null
         when: it is not so that {o} is required
+
+  the property that {k: foreign key} then {j: foreign key} bring from {c: column}: a property
+    when: {k} then {j} brings {c} as {n: text}
+    when: {k} is from {o: column}
+    when: {o} is in {t: table}
+    named: {n} in snake_case
+      when: names are in snake_case
+    named: {n} in camelCase
+    so that:
+      it is in the record type of {t}
+      it is found by way of the column the name of {o}
+      it passes through the table the name of {first}
+        when: {k} leads to {first: table}
+      it is met there in the column the name of {i}
+        when: {k} leads to {first: table}
+        when: {i: column} is in {first}
+        when: {i} is in the primary key
+      it goes on from the column the name of {g}
+        when: {j} is from {g: column}
+      it is read from the table the name of {other}
+        when: {j} leads to {other: table}
+      it is read from the column the name of {c}
+      it is looked for in the column the name of {i}
+        when: {j} leads to {other: table}
+        when: {i: column} is in {other}
+        when: {i} is in the primary key
+      it holds {s}
+        when: {c} holds {s: sort}
+      it may be null
+        when: it is not so that {c} is required
+      it may be null
+        when: it is not so that {o} is required
+      it may be null
+        when: {j} is from {g: column}
+        when: it is not so that {g} is required
+
+  the list that {k: foreign key} gathers from {c: column}: a property
+    when: {k} gathers {c} as {n: text}
+    when: {k} leads to {t: table}
+    named: {n} in snake_case
+      when: names are in snake_case
+    named: {n} in camelCase
+    so that:
+      it is in the record type of {t}
+      it is a list
+      it is gathered by the column the name of {i}
+        when: {i: column} is in {t}
+        when: {i} is in the primary key
+      it is read from the table the name of {other}
+        when: {c} is in {other: table}
+      it is read from the column the name of {c}
+      it is looked for in the column the name of {o}
+        when: {k} is from {o: column}
+      it holds {s}
+        when: {c} holds {s: sort}
 
   the lookup by {c: column}: a lookup
     about: One key can lead from many rows.

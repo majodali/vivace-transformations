@@ -92,6 +92,9 @@ let in_name (g : t) c =
   (Option.value g.word.rest ~default:g.word.first)
     (if g.any_case then Char.lowercase_ascii c else c)
 
+(** Whether a name written right after a text would be one word with it. *)
+let goes_on g s = s <> "" && in_name g s.[String.length s - 1]
+
 (** What is compared when a text is parsed. *)
 let as_read (g : t) s = if g.any_case then Words.lower s else s
 
