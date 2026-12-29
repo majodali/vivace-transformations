@@ -3,7 +3,7 @@ of docs/proposal.md, 11.2. Parsed, that text is the model again.
 
   $ E=../../examples/library
   $ transform check ../../grammars/sql.grammar
-  sql (a grammar of sql-schema): 6 parts
+  sql (a grammar of sql-schema): 7 parts
   
   Sound.
   $ transform print $E/library-sql.model sql | diff - $E/library.sql
@@ -62,6 +62,11 @@ Numbered records, unique keys, and two tables that point to each other.
   alter table slot add foreign key (shelf_id) references shelf;
   alter table badge add foreign key (slot_id) references slot;
   alter table sales_order add foreign key (badge_id) references badge;
+  
+  create index on shop (best_shelf_id);
+  create index on shelf (shop);
+  create index on slot (shelf_id);
+  create index on sales_order (badge_id);
   $ transform parse shelves.sql sql > back.model
   $ transform same shelves-sql.model back.model
   The same, but for what things are called here.
@@ -191,3 +196,48 @@ The columns of a key can be in any order, and none can be there twice.
   Does not agree with itself (1)
     - One column is here more than once. [line 6]
   [1]
+
+Indexes: one to a column, with no name, and of a column that is there. A field that is the
+whole key of its record has none.
+
+  $ sed 's/^create index on loan (member);/&\n&/' $E/library.sql > two.sql
+  $ sed 's/index on loan/index loan_by on loan/' $E/library.sql > named.sql
+  $ sed 's/on hold (title)/on hold (title, member)/' $E/library.sql > wide.sql
+  $ sed 's/on loan (member)/on loan (title)/' $E/library.sql > astray.sql
+  $ for f in two named wide astray; do echo "-- $f"; transform parse $f.sql sql; done
+  -- two
+  two.sql as sql
+  
+  Does not hold (1)
+    - "a column has one index" fails where {a} is "index 3", {b} is "index 4" and {c} is "loan / member" (and the other way round): this must hold: "index 3" is "index 4".
+  
+  Not a valid model of sql-schema.
+  -- named
+  named.sql cannot be read.
+    Here there is "loan_by", where the grammar has "on". [line 48]
+  -- wide
+  wide.sql cannot be read.
+    Here there is ",", where the grammar has ");". [line 49]
+  -- astray
+  astray.sql as sql
+  
+  Problems (1)
+    - The text does not say that "title" is in "loan". [line 48]
+  
+  Not a valid model of sql-schema.
+  [1]
+  $ grep -v 'create index' $E/library.sql > plain.sql
+  $ transform parse plain.sql sql > plain.model
+  $ transform print plain.model sql | tail -1
+  alter table reminder add foreign key (copy) references copy;
+  $ sed '/^choices:/,$d' $E/library-sql.apply > unasked.apply
+  $ cp $E/sql-from-records.transform $E/library-records.model .
+  $ transform apply unasked.apply > unasked.model
+  $ transform print unasked.model sql | grep index
+  create index on copy (title);
+  create index on copy (set_aside_for);
+  create index on loan (member);
+  create index on hold (member);
+  create index on hold (title);
+  create index on reminder (member);
+  create index on reminder (copy);

@@ -15,6 +15,8 @@ choices:
   {f: field} is kept in the column {text}
     about: The column's name, if it is not that of the field.
     at most one {text}
+  {f: field} has no index
+    about: The database is not to find rows by it faster than by reading them all.
   {r: record type} is known by {key}
     about: What the rows of its table are told apart by, and pointed to with.
     exactly one {key}
@@ -33,6 +35,17 @@ choices:
     default: its own key
 
 defines:
+  {f: field} shares its key
+    about: It takes another field too to tell one record from another.
+    when: {f} identifies its record
+    when: {f} is in {r: record type}
+    when: {o: field} is in {r}
+    when: {o} identifies its record
+    when: {o} is not {f}
+  {f: field} is all of its key
+    about: It has a key of its own, which the database finds rows by already.
+    when: {f} identifies its record
+    when: it is not so that {f} shares its key
   {a: record type} needs {b: record type}
     about: There is no record of the one without one of the other.
     no circles
@@ -138,3 +151,11 @@ rules:
     so that:
       it is from the column of {f}
       it leads to the table of {r}
+
+  the index of {f: field}: an index
+    about: What a record is pointed to by is looked for.
+    when: {f} points to some {record type}
+    when: it is not so that {f} is all of its key
+    when: it is not so that {f} has no index
+    so that:
+      it is of the column of {f}

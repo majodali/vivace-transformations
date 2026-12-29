@@ -1,7 +1,7 @@
 # Transformation metamodel: proposal
 
 > **Status: proposed 2026-12-20; ruled the same day (§8). Steps 1 to 4 of §9 are built ([reference](reference.md)). §7 is built. §10 is ruled and built. §11, SQL, is ruled and built. §12, property graphs, is ruled and built. §13, TypeScript, is ruled and built. §14, OCaml, is ruled and built. §15, types from the data model, is ruled and built. §16, more for clients, is ruled and built. §17, stricter
-> parsing, is ruled and built. §18, lists, two steps and pages of lookups, is ruled and built. §19, indexes, is ruled and not built.** The example in §5 was
+> parsing, is ruled and built. §18, lists, two steps and pages of lookups, is ruled and built. §19, indexes, is ruled and built.** The example in §5 was
 > worked by hand. §8 records the rulings.
 
 ## 1. Purpose and scope
@@ -1315,6 +1315,8 @@ clients, later.
 
 ### 11.2 The text to reach
 
+(§19 has since put the indexes after it.)
+
 ```sql
 create table member (
   name text not null,
@@ -1732,8 +1734,8 @@ The whole of `but not:` is the 101 words that PostgreSQL 16 lists as reserved.
 - The parser reads the SQL that the grammar writes, in any layout and in capitals or not.
   It does not read all SQL: not `name text primary key`, nor what `pg_dump` writes. A
   grammar writes one form, and a second one that is only read is not proposed.
-- There are no indexes, defaults, checks or `on delete`. PostgreSQL makes an index for a
-  primary key and a unique key, and none for a foreign key.
+- There are no defaults, checks or `on delete`. PostgreSQL makes an index for a primary key
+  and a unique key, and none for a foreign key. (§19 adds those.)
 - The order of the columns in a key is that of the table. It matters for speed only. (Since
   §17 the grammar says so, with `in any order`.)
 - PostgreSQL cuts a name to 63 letters. A longer one is printed whole, and two that begin
@@ -4481,8 +4483,8 @@ With 100,000 loans of 1,000 members:
 
 ### 18.7 Limits to know of
 
-- **A list needs an index.** PostgreSQL makes none for a foreign key, and the SQL that we
-  write has none (§11.7). Without one, each record with a list reads the whole other table.
+- **A list needs an index.** PostgreSQL makes none for a foreign key. Without one, each
+  record with a list reads the whole other table. (The SQL that we write has them since §19.)
 - A list has no limit. A member with 10,000 loans has all of them in each record.
 - A list has one column, and goes one step. What has a list of whole records is a lookup.
 - Two lists of one record are each in the order of their own values, so they cannot be read
@@ -4516,7 +4518,7 @@ With 100,000 loans of 1,000 members:
 
 ## 19. Indexes for foreign keys
 
-> **Proposed and ruled as proposed, 2026-12-29 (§19.6). Not built.** Everything below was run, on the tool as
+> **Proposed and ruled as proposed, 2026-12-29 (§19.6), and built.** Everything below was run, on the tool as
 > it stands: the language needs nothing new.
 
 ### 19.1 What it is for
@@ -4646,3 +4648,4 @@ over the indexes. SQL without indexes is still read, and printed as before.
 24. The metamodel, the transformation and the grammar. *Done when* the library's SQL has its
     five indexes, parses back and loads, the clients made from it are as before, and what
     §19.4 lists has been done again with the built tool.
+    *Built 2026-12-29.*

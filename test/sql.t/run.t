@@ -4,18 +4,18 @@ docs/proposal.md, 11.2.
   $ E=../../examples/library
   $ cp $E/*.transform $E/library-records.model .
   $ transform check ../../metamodels/sql-schema.domain
-  sql-schema (a metamodel): 4 kinds of thing, 9 facts, 9 constraints
+  sql-schema (a metamodel): 5 kinds of thing, 10 facts, 10 constraints
   
   Sound.
   $ transform check sql-from-records.transform
-  sql from records (a transformation from data-model to sql-schema): 3 choices, 1 definition, 2 requirements, 5 rules
+  sql from records (a transformation from data-model to sql-schema): 4 choices, 3 definitions, 2 requirements, 6 rules
   
   Sound.
   $ transform apply $E/library-sql.apply > library.model
   $ transform check library.model
-  library records (a model of sql-schema): 26 things, 58 facts
+  library records (a model of sql-schema): 31 things, 63 facts
   
-  Valid: every limit and all 9 constraints of sql-schema hold.
+  Valid: every limit and all 10 constraints of sql-schema hold.
   $ transform same library.model $E/library-sql.model
   The same, but for what things are called here.
 
@@ -24,9 +24,9 @@ or a member is a number.
 
   $ transform apply numbered.apply > numbered.model
   $ transform check numbered.model
-  library records (a model of sql-schema): 30 things, 70 facts
+  library records (a model of sql-schema): 37 things, 77 facts
   
-  Valid: every limit and all 9 constraints of sql-schema hold.
+  Valid: every limit and all 10 constraints of sql-schema hold.
   $ grep 'copy\b.*\(named\|unique\|old key\|bigint\|primary\)' numbered.model
     the table of copy named "copy"
     the number of copy named "id"
@@ -50,9 +50,9 @@ to are numbered, and the rest are not.
 
   $ transform apply shelves.apply > shelves-sql.model
   $ transform check shelves-sql.model
-  shelves (a model of sql-schema): 26 things, 65 facts
+  shelves (a model of sql-schema): 30 things, 69 facts
   
-  Valid: every limit and all 9 constraints of sql-schema hold.
+  Valid: every limit and all 10 constraints of sql-schema hold.
   $ sed '/^#/d' shelves-sql.model
   
   model: shelves
@@ -91,6 +91,12 @@ to are numbered, and the rest are not.
     the foreign key of slot / shelf
     the foreign key of badge / slot
     the foreign key of order / badge
+  
+  indexes:
+    the index of shop / best
+    the index of shelf / shop
+    the index of slot / shelf
+    the index of order / badge
   
   facts:
     the number of shelf is in the table of shelf
@@ -158,6 +164,10 @@ to are numbered, and the rest are not.
     the foreign key of badge / slot leads to the table of slot
     the foreign key of order / badge is from the column of order / badge
     the foreign key of order / badge leads to the table of badge
+    the index of shop / best is of the column of shop / best
+    the index of shelf / shop is of the column of shelf / shop
+    the index of slot / shelf is of the column of slot / shelf
+    the index of order / badge is of the column of order / badge
 
 Every sort of key, and a record that points to its own type.
 
@@ -237,9 +247,9 @@ records that each need the other; a second column id; and two tables of one name
 Every constraint on tables, broken.
 
   $ transform check bad.model
-  bad (a model of sql-schema): 13 things, 25 facts
+  bad (a model of sql-schema): 15 things, 27 facts
   
-  Does not hold (9)
+  Does not hold (10)
     - "table names differ" fails where {a} is "a" and {b} is "another a" (and the other way round): this must hold: the name of "a" is not the name of "another a".
     - "column names differ within a table" fails where {a} is "a1", {b} is "a2" and {t} is "a" (and the other way round): this must hold: the name of "a1" is not the name of "a2".
     - "every table has a primary key" fails where {t} is "bare": this must hold: some {c: column} is in "bare"; and {c} is in the primary key.
@@ -247,6 +257,7 @@ Every constraint on tables, broken.
     - "only a required bigint is numbered" fails where {c} is "a2": this must hold: "a2" holds bigint; and "a2" is required.
     - "a unique key has a column" fails where {u} is "empty": this must hold: some {column} counts in "empty".
     - "a unique key is of columns of its own table" fails where {c} is "b1", {u} is "strayed" and {t} is "a": this must hold: "b1" is in "a".
+    - "a column has one index" fails where {a} is "first", {b} is "second" and {c} is "b1" (and the other way round): this must hold: "first" is "second".
     - "a foreign key leads to a primary key of one column" fails where {k} is "to a pair", {t} is "pair", {a} is "p1" and {b} is "p2" (and the other way round): this must hold: "p1" is "p2".
     - "a foreign key holds what the primary key holds" fails where {k} is "of another type", {t} is "a", {c} is "b1", {p} is "a1" and {s} is "bigint": this must hold: "b1" holds "bigint".
   
