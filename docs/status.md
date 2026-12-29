@@ -192,9 +192,15 @@ The OCaml client is for the package `caqti` 3. CI compares the texts in TypeScri
 and does not compile them. The OCaml ones in `examples/library` are kept from `dune fmt` by
 `.ocamlformat-ignore`, since they must stay as they are printed.
 
-Left open so far:
+**Next is more that a client can be asked**: proposal §16, ruled 2026-12-29 (Q48 to Q53).
 
-- Joins, pages and partial changes in a client (Q35).
+- Step 20: values brought along a foreign key, in `client`, `client-from-sql.transform` and
+  both client grammars.
+- Step 21: pages and partial changes, in both grammars.
+
+It was all tried on the tool as it stands. Left open so far:
+
+- A list brought the other way, values two steps off, and pages of lookups (§16.6).
 - A vertex for a fact of three things (§12.8, Q29).
 
 **The direction** (the maintainer, 2026-12-23): several schema metamodels, not only SQL;

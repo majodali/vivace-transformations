@@ -1,6 +1,6 @@
 # Transformation metamodel: proposal
 
-> **Status: proposed 2026-12-20; ruled the same day (§8). Steps 1 to 4 of §9 are built ([reference](reference.md)). §7 is built. §10 is ruled and built. §11, SQL, is ruled and built. §12, property graphs, is ruled and built. §13, TypeScript, is ruled and built. §14, OCaml, is ruled and built. §15, types from the data model, is ruled and built.** The example in §5 was
+> **Status: proposed 2026-12-20; ruled the same day (§8). Steps 1 to 4 of §9 are built ([reference](reference.md)). §7 is built. §10 is ruled and built. §11, SQL, is ruled and built. §12, property graphs, is ruled and built. §13, TypeScript, is ruled and built. §14, OCaml, is ruled and built. §15, types from the data model, is ruled and built. §16, more for clients, is ruled and not built.** The example in §5 was
 > worked by hand. §8 records the rulings.
 
 ## 1. Purpose and scope
@@ -746,8 +746,8 @@ Ruled 2026-12-23, on §7. Each was accepted as proposed:
    *Built 2026-12-24.*
 
 Then, each to be proposed in its turn: JSON Schema (§10), SQL (§11), property
-graphs (§12), and types and clients, in TypeScript (§13) and OCaml (§14), and types
-from the data model (§15).
+graphs (§12), and types and clients, in TypeScript (§13) and OCaml (§14), types
+from the data model (§15), and more that a client can be asked (§16).
 
 ## 10. JSON Schema
 
@@ -3820,3 +3820,407 @@ Ruled by the maintainer 2026-12-28. Each was accepted as proposed:
 19. E23 and `ocaml-types.grammar`. *Done when* the same holds in OCaml, and what a part
     beside a name must not write is still refused.
     *Built 2026-12-29.*
+
+## 16. More that a client can be asked
+
+> **Status: proposed 2026-12-29, ruled 2026-12-29 (§16.7), and not built.** Everything
+> below was run, on the tool as it stands: the language needs nothing new.
+
+### 16.1 What it is for
+
+Q35 left three things until there was a use for them: joins, pages and partial changes. As
+they are, the clients of §13 and §14
+
+- give the copy of a loan, and need another question for that copy's title,
+- give all of a table at once, however long it is, and
+- change a record only by writing every value of it. If two programs change different values
+  of one record at a time, the second puts back what the first one changed.
+
+### 16.2 A value brought along a foreign key
+
+A choice says it, one value at a time:
+
+    loan to copy brings copy / title as "title"
+
+A loan then has a title as well, in whatever the client gives:
+
+```ts
+export type Loan = {
+  copy: string;
+  member: string;
+  title: string | null;
+};
+
+export const Loan = (sql: ISql) => {
+  const table = sql("loan");
+  const column = {
+    copy: sql("copy"),
+    member: sql("member"),
+  };
+  const all = sql`this.${sql("copy")} as "copy", this.${sql("member")} as "member", (select other.${sql("title")} from ${sql("copy")} as other where other.${sql("name")} = this.${sql("copy")}) as "title"`;
+  return {
+    all: async (): Promise<Loan[]> =>
+      await sql<Loan[]>`select ${all} from ${table} as this`,
+    page: async (limit: number, after?: Key<Loan, "copy">): Promise<Loan[]> =>
+      await sql<Loan[]>`select ${all} from ${table} as this ${after ? sql`where (this.${column.copy}) > (${after.copy})` : sql``} order by this.${column.copy} limit ${limit}`,
+    get: async (key: Key<Loan, "copy">): Promise<Loan | undefined> =>
+      (await sql<Loan[]>`select ${all} from ${table} as this where this.${column.copy} = ${key.copy}`)[0],
+    byMember: async (key: Key<Loan, "member">): Promise<Loan[]> =>
+      await sql<Loan[]>`select ${all} from ${table} as this where this.${column.member} = ${key.member}`,
+    add: async (row: Pick<Loan, "copy" | "member">): Promise<Loan> =>
+      (await sql<Loan[]>`insert into ${table} as this (${column.copy}, ${column.member}) values (${row.copy}, ${row.member}) returning ${all}`)[0]!,
+    change: async (row: Key<Loan, "copy"> & Partial<Pick<Loan, "member">>): Promise<Loan | undefined> =>
+      (await sql<Loan[]>`update ${table} as this set ${column.member} = ${row.member === undefined ? column.member : sql`${row.member}`} where this.${column.copy} = ${row.copy} returning ${all}`)[0],
+    remove: async (key: Key<Loan, "copy">): Promise<Loan | undefined> =>
+      (await sql<Loan[]>`delete from ${table} as this where this.${column.copy} = ${key.copy} returning ${all}`)[0],
+  };
+};
+```
+
+In OCaml the same is said in the module's `columns`, and `Loan.t` has `title`.
+
+**It is a small query within the other, and not a join.** So it can stand wherever columns
+can, also after `insert`, `update` and `delete`, and nothing else in the text has to know of
+it. It costs little where few rows are read. On 100,000 loans:
+
+| | Within | Join |
+|---|---|---|
+| All of them | 130 to 170 ms | 44 ms |
+| 1,000 in order | 2.2 ms | 1.9 ms |
+| Those of one member, 100 | 1.4 ms | 0.7 ms |
+
+A brought value is only read. It cannot be given, changed, or looked up by. It may be null if
+the key or the value may be.
+
+### 16.3 Pages
+
+`page(limit, after?)` gives so many records in the order of the key, and those after a given
+one:
+
+```ts
+const first = await Copy(sql).page(50);
+const next = await Copy(sql).page(50, first.at(-1));
+```
+
+It goes by the key, and not by how many to leave out. So the database finds the place by its
+index, however far on it is, and no record is given twice when others come or go meanwhile.
+
+In OCaml there are two requests, as each has its own parameters:
+
+```ocaml
+Db.collect_list Copy.first 50
+Db.collect_list Copy.after ({ name = "c50" }, 50)
+```
+
+They read:
+
+```ocaml
+  let columns = {|this."copy" as "copy", this."member" as "member", (select other."title" from "copy" as other where other."name" = this."copy") as "title"|}
+
+  let all =
+    static T.(unit -->* t) @@
+      {|select |} ^ columns ^ {| from |} ^ table ^ {| as this|}
+
+  let first =
+    static T.(int -->* t) @@
+      {|select |} ^ columns ^ {| from |} ^ table ^ {| as this order by this."copy" limit ?::integer|}
+
+  let after =
+    static T.(t2 key int -->* t) @@
+      {|select |} ^ columns ^ {| from |} ^ table ^ {| as this where (this."copy") > (?::text /* "copy" */) order by this."copy" limit ?::integer|}
+```
+
+### 16.4 Partial changes
+
+`change` writes only what it is given, and leaves the rest as it is in the database:
+
+```ts
+    change: async (row: Key<Copy, "name"> & Partial<Pick<Copy, "title" | "onTheShelf" | "setAsideFor">>): Promise<Copy | undefined> =>
+      (await sql<Copy[]>`update ${table} as this set ${column.title} = ${row.title === undefined ? column.title : sql`${row.title}`}, ${column.onTheShelf} = ${row.onTheShelf === undefined ? column.onTheShelf : sql`${row.onTheShelf}`}, ${column.setAsideFor} = ${row.setAsideFor === undefined ? column.setAsideFor : sql`${row.setAsideFor}`} where this.${column.name} = ${row.name} returning ${all}`)[0],
+```
+
+```ts
+await Copy(sql).change({ name: "c1", onTheShelf: false });
+await Copy(sql).change({ name: "c1", title: null });
+```
+
+A whole record can still be given, so programs written for §13 go on as they were.
+
+In OCaml, `changes` makes what `change` takes, with an argument for each value that can be
+other:
+
+```ocaml
+Db.find_opt Copy.change (Copy.changes ~on_the_shelf:false { name = "c1" })
+Db.find_opt Copy.change (Copy.changes ~title:None { name = "c1" })
+```
+
+This takes the place of the change by a whole record in §14, and a program that used that has
+to be altered. It is written so, with a function that all the modules share:
+
+```ocaml
+let or_same c =
+  Row.product (fun changed v -> Ok (if changed then v else None))
+  @@ Row.proj Row.bool Option.is_some
+  @@ Row.proj (Row.option c) Fun.id
+  @@ Row.proj_end
+```
+
+```ocaml
+  type changes = {
+    name : string;
+    title : string option option;
+    on_the_shelf : bool option;
+    set_aside_for : string option option;
+  }
+
+  let changes ?title ?on_the_shelf ?set_aside_for ({ name } : key) : changes =
+    { title; on_the_shelf; set_aside_for; (* by *) name }
+
+  let changed =
+    Row.product (fun title on_the_shelf set_aside_for (* by *) name -> Ok ({ title; on_the_shelf; set_aside_for; (* by *) name } : changes))
+      @@ Row.proj (or_same (Row.option Row.string)) (fun (r : changes) -> r.title)
+      @@ Row.proj (or_same Row.bool) (fun (r : changes) -> r.on_the_shelf)
+      @@ Row.proj (or_same (Row.option Row.string)) (fun (r : changes) -> r.set_aside_for)
+      (* by *)
+      @@ Row.proj Row.string (fun (r : changes) -> r.name)
+      @@ Row.proj_end
+
+  let change =
+    static T.(changed -->? t) @@
+    {|update |} ^ table ^ {| as this set "title" = case when ?::boolean then ?::text else this."title" end, "on_the_shelf" = case when ?::boolean then ?::boolean else this."on_the_shelf" end, "set_aside_for" = case when ?::boolean then ?::text else this."set_aside_for" end where this."name" = ?::text returning |} ^ columns
+```
+
+### 16.5 What was tried
+
+- Both clients of the library and of the harder schema (§13.5), compiled, and run against
+  PostgreSQL 16: pages by one column and by two, in the order of numbers and not of text;
+  a change of one value, to null, of nothing, and of no such record; brought values of every
+  request, two of them from one table by two keys; exact numbers, and dates in Los Angeles.
+- Seven wrong uses in each language, all refused by the compiler. Among them: null for a
+  value that is never null, a change without the key, a change of a brought value, and a page
+  after something that is not a key.
+- 150 random schemas in each language, with some 3,000 brought values between them. All
+  parsed back and compiled. The TypeScript ones were also asked for everything, and for a
+  page, of 500 real tables.
+
+### 16.6 The changes
+
+**The metamodel `client`.** A property is kept in a column, or found in another record:
+
+      {property} is kept in the column {text}
+        about: Its values are those of that column, in the record type's own table.
+        at most one {text}
+
+      {property} is found through the column {text}
+        about: Its value is in another record, which that column of its own table leads to.
+        at most one {text}
+
+      {property} is read from the table {text}
+        about: The table of that other record.
+        at most one {text}
+
+      {property} is read from the column {text}
+        about: The column of that table with its value.
+        at most one {text}
+
+      {property} is looked for in the column {text}
+        about: The column of that table with the value of the column that leads there.
+        at most one {text}
+
+    ...
+
+      a property is kept in a column, or found in another record
+        for each: {p: property}
+        either: {p} is kept in the column some {text}
+        or: {p} is found through the column some {text}
+        not both
+
+      what is found in another record says where
+        for each: {p: property}
+        when: {p} is found through the column some {text}
+        then: {p} is read from the table some {text}
+        then: {p} is read from the column some {text}
+        then: {p} is looked for in the column some {text}
+
+      what leads to another record is a column of the same one
+        for each: {p: property}, {r: record type}
+        when: {p} is found through the column {c: text}
+        when: {p} is in {r}
+        then: some {q: property} is in {r}
+        then: {q} is kept in the column {c}
+
+      what is found in another record is only read
+        for each: {p: property}
+        when: {p} is found through the column some {text}
+        then: it is not so that {p} is in the key
+        then: it is not so that {p} is given
+        then: it is not so that {p} can be other
+
+      no lookup goes by what is found in another record
+        for each: {l: lookup}, {p: property}
+        when: {l} goes by {p}
+        then: {p} is kept in the column some {text}
+
+No lookup can be named `page`, `first` or `after`.
+
+Pages and partial changes add nothing to it: every record type has a key, so each has pages,
+and what can change is said already.
+
+**The transformation** gets the choice, a requirement, and a rule:
+
+      {k: foreign key} brings {c: column} as {text}
+        about: Its records also have that value, of the row that the key leads to.
+        at most one {text}
+
+    ...
+
+    requires:
+      a foreign key brings what is in the table it leads to
+        for each: {k: foreign key}, {c: column}, {t: table}
+        when: {k} brings {c} as some {text}
+        when: {k} leads to {t}
+        then: {c} is in {t}
+
+    ...
+
+      the property that {k: foreign key} brings from {c: column}: a property
+        when: {k} brings {c} as {n: text}
+        when: {k} is from {o: column}
+        when: {o} is in {t: table}
+        named: {n} in snake_case
+          when: names are in snake_case
+        named: {n} in camelCase
+        so that:
+          it is in the record type of {t}
+          it is found through the column the name of {o}
+          it is read from the table the name of {other}
+            when: {k} leads to {other: table}
+          it is read from the column the name of {c}
+          it is looked for in the column the name of {i}
+            when: {k} leads to {other: table}
+            when: {i: column} is in {other}
+            when: {i} is in the primary key
+          it holds {s}
+            when: {c} holds {s: sort}
+          it may be null
+            when: it is not so that {c} is required
+          it may be null
+            when: it is not so that {o} is required
+
+**The grammars.** Each table is now called `this` in what is asked, and that of another record
+`other`. A column is always one of `this`, since after `order by` its bare name could be
+taken for a property of that name. The new parts in TypeScript:
+
+      the source of {p: property}:
+        either: "this.${sql(" {c: text} in double quotes ")}"
+          when: {p} is kept in the column {c}
+        or: "(select other.${sql(" {c: text} in double quotes ")} from ${sql(" {t: text} in double quotes ")} as other where other.${sql(" {k: text} in double quotes ")} = this.${sql(" {q: text} in double quotes ")})"
+          when: {p} is found through the column {q}
+          when: {p} is read from the table {t}
+          when: {p} is read from the column {c}
+          when: {p} is looked for in the column {k}
+
+      a page of {r: record type}:
+        "page: async (limit: number, after?: Key<" the name of {r} ", " the key of {r} ">): Promise<" the name of {r} "[]> =>"
+        on a line of its own: "await sql<" the name of {r} "[]>`select ${all} from ${table} as this ${after ? sql`where (" the order of {r} ") > (" what comes before in {r} ")` : sql``} order by " the order of {r} " limit ${limit}`,"
+
+      the order of {r: record type}:
+        each {p: property}, with ", " between: "this.${column." the name of {p} "}"
+          where: {p} is in {r}
+          when: {p} is in the key
+
+      what comes before in {r: record type}:
+        each {p: property}, with ", " between: "${after." the name of {p} "}"
+          where: {p} is in {r}
+          when: {p} is in the key
+
+      what can be other in {r: record type}:
+        each {p: property}, with ", " between: "${column." the name of {p} "} = ${row." the name of {p} " === undefined ? column." the name of {p} " : sql`${row." the name of {p} "}`}"
+          where: {p} is in {r}
+          when: {p} can be other
+
+      what can change in {r: record type}:
+        each {p: property}, with " | " between: the name of {p} in double quotes
+          where: {p} is in {r}
+          when: {p} can be other
+
+and the chief ones in OCaml:
+
+      the source of {p: property}:
+        either: "this." {c: text} in double quotes
+          when: {p} is kept in the column {c}
+        or: "(select other." {c: text} in double quotes " from " {t: text} in double quotes " as other where other." {k: text} in double quotes " = this." {q: text} in double quotes ")"
+          when: {p} is read from the column {c}
+          when: {p} is read from the table {t}
+          when: {p} is looked for in the column {k}
+          when: {p} is found through the column {q}
+
+      the request for those after one of {r: record type}:
+        "static T.(t2 key int -->* t) @@"
+        on a line of its own: "{|select |} ^ columns ^ {| from |} ^ table ^ {| as this where (" the order of {r} ") > (" the sorts of a key of {r} ") order by " the order of {r} " limit ?::integer|}"
+
+      the sorts of a key of {r: record type}:
+        each {p: property}, with ", " between: "?::" {s: sort} " /* " {c: text} in double quotes " */"
+          where: {p} is in {r}
+          where: {p} is kept in the column {c}
+          when: {p} is in the key
+          when: {p} holds {s}
+
+      the row to change in {r: record type}:
+        "type changes = {"
+        each {p: property}, on a line of its own: the name of {p} " : " the plain type of {p} ";"
+          where: {p} is in {r}
+          when: {p} is in the key
+        each {p: property}, on a line of its own: the name of {p} " : " the changed type of {p} ";"
+          where: {p} is in {r}
+          when: {p} can be other
+        "}"
+        a blank line
+        "let changes " the names that may change in {r} " ({ " the fields of a key of {r} " } : key) : changes ="
+        on a line of its own: "{ " the fields that change in {r} "; (* by *) " the fields of a key of {r} " }"
+        a blank line
+        "let changed ="
+        on a line of its own: the making of a changed row of {r}
+
+      the columns that change in {r: record type}:
+        each {p: property}, with ", " between: {c: text} in double quotes " = case when ?::boolean then ?::" {s: sort} " else this." {c} in double quotes " end"
+          where: {p} is in {r}
+          where: {p} is kept in the column {c}
+          when: {p} can be other
+          when: {p} holds {s}
+
+The comments in the text, `/* "copy" */` and `(* by *)`, say to a parser what it could not
+tell otherwise.
+
+#### Limits to know of
+
+- **It leads one way.** A loan can bring what its copy has. A title cannot bring its copies:
+  that is a lookup, asked for each title.
+- It goes one step. What the title of a loan's copy has in its turn cannot be brought.
+- When a row that refers to itself is added or changed, what it brings from itself is as it
+  was before.
+- Each brought value is a query of its own, so ten of them from one record are ten.
+- Pages have the order of the key only, and lookups have no pages.
+- In TypeScript a value that is `undefined` counts as not given. So after an empty page,
+  `page(50, last.at(-1))` begins again at the start: a program stops at a page that is not full.
+
+### 16.7 Rulings
+
+Ruled by the maintainer 2026-12-29. Each was accepted as proposed:
+
+| # | Question | Ruling |
+|---|---|---|
+| Q48 | Are joins values brought along a foreign key, flat in the record? | Yes. A whole record within the other would need text that takes each row apart, in both languages |
+| Q49 | Is each read by a query within the other, and not a join? | Yes. It is slower where a whole large table is read, and simpler everywhere |
+| Q50 | Is each brought value chosen and named by a choice? | Yes. None are brought unasked |
+| Q51 | Do pages go by the key, for all records of a type only? | Yes. Other orders and pages of lookups can come when wanted |
+| Q52 | Does `change` write only what is given, also in OCaml, where programs must be altered? | Yes |
+| Q53 | Does the library's example bring the title of a loan? | Yes, so that the example and its test show it |
+
+### 16.8 Building it
+
+20. Brought values: the metamodel, the transformation, and both grammars. *Done when* the
+    library's loans have their title, in texts that parse back, compile and run, and what
+    must not hold is refused.
+21. Pages and partial changes in both grammars. *Done when* they are in the library's texts,
+    and what §16.5 lists has been done again with the built tool.
