@@ -1,0 +1,189 @@
+# The text of a change of a PostgreSQL schema (docs/proposal.md, 20.5). The order of the
+# steps matters. The words that no name can be are those that PostgreSQL 16 lists as
+# reserved.
+
+grammar: sql-change
+of: sql-change
+
+words:
+  name: a small letter or "_", then small letters, digits or "_"
+  in any case
+  but not:
+    "all", "analyse", "analyze", "and", "any", "array", "as", "asc", "asymmetric"
+    "authorization", "binary", "both", "case", "cast", "check", "collate", "collation"
+    "column", "concurrently", "constraint", "create", "cross", "current_catalog"
+    "current_date", "current_role", "current_schema", "current_time"
+    "current_timestamp", "current_user", "default", "deferrable", "desc", "distinct"
+    "do", "else", "end", "except", "false", "fetch", "for", "foreign", "freeze", "from"
+    "full", "grant", "group", "having", "ilike", "in", "initially", "inner"
+    "intersect", "into", "is", "isnull", "join", "lateral", "leading", "left", "like"
+    "limit", "localtime", "localtimestamp", "natural", "not", "notnull", "null"
+    "offset", "on", "only", "or", "order", "outer", "overlaps", "placing", "primary"
+    "references", "returning", "right", "select", "session_user", "similar", "some"
+    "symmetric", "system_user", "table", "tablesample", "then", "to", "trailing"
+    "true", "union", "unique", "user", "using", "variadic", "verbose", "when", "where"
+    "window", "with"
+
+skip: spaces, line ends, "--" to the end of its line
+
+text:
+  the change:
+    "begin" ";"
+    a blank line
+    each {d: dropped constraint}, with a line end between: the dropped constraint {d}
+    a blank line
+    each {d: dropped index}, with a line end between: the dropped index {d}
+    a blank line
+    each {r: renamed table}, with a line end between: the renamed table {r}
+    a blank line
+    each {r: renamed column}, with a line end between: the renamed column {r}
+    a blank line
+    each {t: table}, with a blank line between: the table {t}
+    a blank line
+    each {a: added column}, with a line end between: the added column {a}
+    a blank line
+    each {d: dropped default}, with a line end between: the dropped default {d}
+    a blank line
+    each {s: changed sort}, with a line end between: the changed sort {s}
+    a blank line
+    each {g: filled gap}, with a line end between: the filled gap {g}
+    a blank line
+    each {r: required column}, with a line end between: the required column {r}
+    a blank line
+    each {o: optional column}, with a line end between: the optional column {o}
+    a blank line
+    each {k: added key}, with a line end between: the added key {k}
+    a blank line
+    each {k: added foreign key}, with a line end between: the added foreign key {k}
+    a blank line
+    each {i: added index}, with a line end between: the added index {i}
+    a blank line
+    each {d: dropped column}, with a line end between: the dropped column {d}
+    a blank line
+    each {d: dropped table}, with a line end between: the dropped table {d}
+    a blank line
+    "commit" ";"
+
+  the dropped constraint {d: dropped constraint}:
+    "alter table " {t: text} as a name " drop constraint " {n: text} as a name ";"
+      when: {d} is on the table {t}
+      when: {d} is called {n}
+
+  the dropped index {d: dropped index}:
+    "drop index " {n: text} as a name ";"
+      when: {d} is called {n}
+
+  the renamed table {r: renamed table}:
+    "alter table " {a: text} as a name " rename to " {b: text} as a name ";"
+      when: {r} was {a}
+      when: {r} becomes {b}
+
+  the renamed column {r: renamed column}:
+    "alter table " {t: text} as a name " rename column " {a: text} as a name " to " {b: text} as a name ";"
+      when: {r} is in the table {t}
+      when: {r} was {a}
+      when: {r} becomes {b}
+
+  the dropped default {d: dropped default}:
+    "alter table " {t: text} as a name " alter column " {c: text} as a name " drop default;"
+      when: {d} is in the table {t}
+      when: {d} is of the column {c}
+
+  the required column {r: required column}:
+    "alter table " {t: text} as a name " alter column " {c: text} as a name " set not null;"
+      when: {r} is in the table {t}
+      when: {r} is the column {c}
+
+  the optional column {o: optional column}:
+    "alter table " {t: text} as a name " alter column " {c: text} as a name " drop not null;"
+      when: {o} is in the table {t}
+      when: {o} is the column {c}
+
+  the added foreign key {k: added foreign key}:
+    "alter table " {t: text} as a name " add foreign key (" {c: text} as a name ") references " {o: text} as a name ";"
+      when: {k} is on the table {t}
+      when: {k} is from the column {c}
+      when: {k} leads to the table {o}
+
+  the added index {i: added index}:
+    "create index on " {t: text} as a name " (" {c: text} as a name ");"
+      when: {i} is on the table {t}
+      when: {i} is of the column {c}
+
+  the dropped column {d: dropped column}:
+    "alter table " {t: text} as a name " drop column " {c: text} as a name ";"
+      when: {d} is in the table {t}
+      when: {d} is the column {c}
+
+  the dropped table {d: dropped table}:
+    "drop table " {t: text} as a name ";"
+      when: {d} is called {t}
+
+  the table {t: table}:
+    "create table " the name of {t} " ("
+    each {c: column}, on a line of its own: the column {c} ","
+      when: {c} is in {t}
+    each {u: unique key}, on a line of its own: the unique key {u} ","
+      when: {u} is on {t}
+    on a line of its own: "primary key (" the primary key of {t} ")"
+    ")" ";"
+
+  the column {c: column}:
+    the name of {c} " " {s: sort}
+      when: {c} holds {s}
+    maybe: " not null"
+      when: {c} is required
+    maybe: " generated always as identity"
+      when: {c} is numbered
+
+  the unique key {u: unique key}:
+    "unique ("
+    each {c: column}, in any order, with ", " between: the name of {c}
+      where: {u} is on {t: table}
+      where: {c} is in {t}
+      when: {c} counts in {u}
+    ")"
+
+  the primary key of {t: table}:
+    each {c: column}, in any order, with ", " between: the name of {c}
+      where: {c} is in {t}
+      when: {c} is in the primary key
+
+  the added column {a: added column}:
+    "alter table " {t: text} as a name " add column " {c: text} as a name " " {s: sort}
+      when: {a} is in the table {t}
+      when: {a} is the column {c}
+      when: {a} holds {s}
+    maybe: " not null"
+      when: {a} is required
+    maybe: " generated always as identity"
+      when: {a} is numbered
+    maybe: " default " {x: text} in single quotes
+      when: {a} is filled with {x}
+    ";"
+
+  the changed sort {s: changed sort}:
+    "alter table " {t: text} as a name " alter column " {c: text} as a name " type " {k: sort} " using " {c} as a name "::" {k} ";"
+      when: {s} is in the table {t}
+      when: {s} is of the column {c}
+      when: {s} becomes {k}
+
+  the filled gap {g: filled gap}:
+    "update " {t: text} as a name " set " {c: text} as a name " = " {x: text} in single quotes " where " {c} as a name " is null;"
+      when: {g} is in the table {t}
+      when: {g} is in the column {c}
+      when: {g} is filled with {x}
+
+  the added key {k: added key}:
+    "alter table " {t: text} as a name " add "
+      when: {k} is on the table {t}
+    either: "primary key ("
+      when: {k} is primary
+    or: "unique ("
+    each {p: key part}, with ", " between: the key part {p}
+      when: {p} is of {k}
+    ")" ";"
+
+  the key part {p: key part}:
+    {c: text} as a name
+      when: {p} is the column {c}

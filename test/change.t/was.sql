@@ -1,0 +1,43 @@
+create table shop (
+  id bigint not null generated always as identity,
+  town text not null,
+  street text,
+  phone text,
+  opened date not null,
+  size numeric,
+  unique (town, street),
+  unique (phone),
+  primary key (id)
+);
+
+create table shelf (
+  shop bigint not null,
+  code text not null,
+  height bigint,
+  note text,
+  primary key (shop, code)
+);
+
+create table clerk (
+  name text not null,
+  shop bigint not null,
+  boss text,
+  badge text,
+  unique (badge),
+  primary key (name)
+);
+
+create table poster (
+  title text not null,
+  clerk text,
+  primary key (title)
+);
+
+alter table shelf add foreign key (shop) references shop;
+alter table clerk add foreign key (shop) references shop;
+alter table clerk add foreign key (boss) references clerk;
+alter table poster add foreign key (clerk) references clerk;
+
+create index on clerk (shop);
+create index on clerk (boss);
+create index on poster (clerk);

@@ -1,7 +1,7 @@
 # Transformation metamodel: proposal
 
 > **Status: proposed 2026-12-20; ruled the same day (§8). Steps 1 to 4 of §9 are built ([reference](reference.md)). §7 is built. §10 is ruled and built. §11, SQL, is ruled and built. §12, property graphs, is ruled and built. §13, TypeScript, is ruled and built. §14, OCaml, is ruled and built. §15, types from the data model, is ruled and built. §16, more for clients, is ruled and built. §17, stricter
-> parsing, is ruled and built. §18, lists, two steps and pages of lookups, is ruled and built. §19, indexes, is ruled and built. §20, changing a database that is in use, is ruled, and its step 25 is built.** The example in §5 was
+> parsing, is ruled and built. §18, lists, two steps and pages of lookups, is ruled and built. §19, indexes, is ruled and built. §20, changing a database that is in use, is ruled and built.** The example in §5 was
 > worked by hand. §8 records the rulings.
 
 ## 1. Purpose and scope
@@ -4652,9 +4652,9 @@ over the indexes. SQL without indexes is still read, and printed as before.
 
 ## 20. Changing a database that is in use
 
-> **Proposed and ruled as proposed, 2026-12-29 (§20.8). Step 25 is built.** The metamodel, the transformation and the
-> grammar below are drafted in full, and ran on the tool as it stands. The language needs
-> three things for it, E26 to E28. A script stood in for those.
+> **Proposed and ruled as proposed, 2026-12-29 (§20.8), and built.** The metamodel, the transformation and the
+> grammar below were drafted in full first, and ran on the tool as it stood. The language
+> needed three things for it, E26 to E28. A script stood in for those until they were built.
 
 ### 20.1 What it is for
 
@@ -4705,11 +4705,11 @@ The choices behind it:
 
     apply: sql change
     to:
-      old: library-in-use
+      old: library-sql
       new: library-next
 
     choices:
-      copy / kept_for was copy / set_aside_for
+      copy / kept_for was copy.set_aside_for
       reminder is dropped
       member / joined is filled with "2026-01-01"
 
@@ -4821,7 +4821,7 @@ the denial of a denial:
         when: it is not so that {n} is none of {o}
 
 Columns are the same, within their tables. Keys and indexes have no names, and are the same
-when their columns are. There are 35 definitions, 15 requirements and 23 rules, one or two for
+when their columns are. There are 35 definitions, 16 requirements and 23 rules, one or two for
 each sort of step:
 
       the renaming of {t: new table}: a renamed table
@@ -4856,8 +4856,13 @@ each sort of step:
 5. New primary and unique keys, then foreign keys, then indexes.
 6. Columns that go, then tables that go.
 
-A foreign key whose column or target changes its type, or whose target has another key, goes
-and comes back.
+A foreign key whose column changes its type goes and comes back.
+
+**A table that something still points to keeps its key.** This was found when it was built. The
+draft let such a foreign key go and come back too. But the values that point there are those
+of the old key, and where the new key has the same ones, as numbers easily do, they would
+point to other rows without a word. So it is refused. Who means it can drop the foreign key in
+one change, and add it in another.
 
 ### 20.6 What was tried
 
@@ -4877,7 +4882,10 @@ and comes back.
 - A new column is filled by a default that is dropped again. For 1,000,000 rows that took
   60 ms, and an update of each row 4.4 seconds.
 
-Not tried: E26 to E28 themselves.
+**With the built tool** all of this was done again. Another 660 random changes all gave the right
+schema and kept every value. The change of §20.2 gave the schema of `library-next.sql`. Of
+1,400 damaged texts four were let by, each with the columns of a key in another order, which SQL
+may (Q56).
 
 ### 20.7 Limits to know of
 
@@ -4890,6 +4898,10 @@ Not tried: E26 to E28 themselves.
   want the name `a_b_c_idx`, and the later one gets `a_b_c_idx1`. That costs speed, not rows.
 - A new column is filled with one value for all rows. One worked out from others needs a step
   by hand.
+- The model does not keep the order of a key's columns, so a key that only has them in another
+  order is not seen to have changed.
+- A unique key that repeats the primary key is not there in the database, since PostgreSQL
+  leaves it out. To drop it fails.
 - No column becomes numbered, or stops being so. Two names cannot be swapped in one change.
 - The tables that are changed are locked until it is done, also while indexes are made. For
   a big table in heavy use that can be long.
@@ -4915,3 +4927,4 @@ Not tried: E26 to E28 themselves.
     *Built 2026-12-29.*
 26. `sql-change`: the metamodel, the transformation and the grammar. *Done when* the change of
     §20.2 comes of its choices, and what §20.6 lists has been done again with the built tool.
+    *Built 2026-12-29.*

@@ -52,6 +52,7 @@ starting from it. There is no `main` branch yet.
 | 23. Lists, and values two steps off, in clients (§18) | Built, tested; compiled, and ran in the same way, with lists of every sort |
 | 24. Indexes for foreign keys, in the SQL (§19) | Built, tested; loaded in PostgreSQL 16, which uses them |
 | 25. Transformations with two inputs, and texts as names and in single quotes (§20.4) | Built, tested |
+| 26. Changing a database that is in use (§20) | Built, tested; 660 random changes ran in PostgreSQL 16, with rows |
 
 The CLI (`bin/main.ml`) has six commands:
 
@@ -134,6 +135,7 @@ describe, read the output back, check it.
 | `examples/library/json-from-json-schema.transform`, `library-json.apply`, `library-json.model` | JSON Schema → JSON, §10.5. The expected output is what Python's JSON reader makes of the text |
 | `examples/library/library.sql` | The text of §11.2, written by hand: the acceptance test for step 12 |
 | `examples/library/sql-from-records.transform`, `library-sql.apply`, `library-sql.model` | Data model → SQL schema, §11.5, with the expected output by hand from the SQL of §11.2 |
+| `examples/library/sql-change.transform`, `library-change.apply`, `library-next.sql`, `library-next.model`, `library-change.sql` | Two SQL schemas → the steps from one to the other, §20, with the expected text |
 | `examples/library/library.groovy` | The text of §12.2, written by hand: the acceptance test for step 13 |
 | `examples/library/graph-from-facts.transform`, `library-graph.apply`, `library-graph.model` | Domain model → graph schema, §12.5, with the expected output by hand from the text of §12.2 |
 | `examples/library/library.ts` | The text of §13.2, the whole of it, as §16 has altered it |
@@ -195,13 +197,11 @@ Opinion on guarantees, which Q1 asks the project to form: stated in
 
 **The build orders of proposal §9, §10.10 (JSON Schema), §11.9 (SQL), §12.9 (property
 graphs), §13.9 (TypeScript), §14.8 (OCaml), §15.9 (types), §16.8 and §18.9 (more for
-clients) and §19.7 (indexes) are done.**
+clients), §19.7 (indexes) and §20.9 (changing a database) are done.**
 
 The OCaml client is for the package `caqti` 3. CI compares the texts in TypeScript and OCaml,
 and does not compile them. The OCaml ones in `examples/library` are kept from `dune fmt` by
 `.ocamlformat-ignore`, since they must stay as they are printed.
-
-**Next is step 26 of §20.9**: changing a database that is in use. It is ruled.
 
 Left open so far:
 

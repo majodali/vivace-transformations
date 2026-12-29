@@ -1,0 +1,167 @@
+domain: sql-change
+about: the steps that take one PostgreSQL schema to another, with its rows
+
+kinds: table, column
+nameless kinds:
+  unique key, dropped constraint, dropped index (dropped indexes), renamed table
+  renamed column, added column, dropped default, changed sort, filled gap, required column
+  optional column, added key, key part, added foreign key, added index (added indexes)
+  dropped column, dropped table
+
+values:
+  sort: text, numeric, boolean, date, bigint
+
+facts:
+  {column} is in {table}
+    about: The column is one of those that a new table starts with.
+    exactly one {table}
+  {column} holds {sort}
+    about: Its values are of this type.
+    exactly one {sort}
+  {column} is required
+    about: It is never null.
+  {column} is numbered
+    about: The database gives each new row the next number.
+  {column} is in the primary key
+    about: With the other such columns of its table, it tells one row from another.
+  {unique key} is on {table}
+    about: No two rows of the new table have the same values in its columns.
+    exactly one {table}
+  {column} counts in {unique key}
+    about: It is one of the columns that differ.
+
+  {dropped constraint} is on the table {text}
+    about: A foreign key, a unique key or a primary key goes from this table.
+    exactly one {text}
+  {dropped constraint} is called {text}
+    about: Its name in the database.
+    exactly one {text}
+
+  {dropped index} is called {text}
+    about: Its name in the database.
+    exactly one {text}
+
+  {renamed table} was {text}
+    about: Its name until now.
+    exactly one {text}
+  {renamed table} becomes {text}
+    about: Its name from here on.
+    exactly one {text}
+
+  {renamed column} is in the table {text}
+    about: The table by its new name, if it has one.
+    exactly one {text}
+  {renamed column} was {text}
+    about: Its name until now.
+    exactly one {text}
+  {renamed column} becomes {text}
+    about: Its name from here on.
+    exactly one {text}
+
+  {added column} is in the table {text}
+    about: A table that has rows already gets it.
+    exactly one {text}
+  {added column} is the column {text}
+    about: Its name.
+    exactly one {text}
+  {added column} holds {sort}
+    about: Its values are of this type.
+    exactly one {sort}
+  {added column} is required
+    about: It is never null.
+  {added column} is numbered
+    about: The rows that are there get numbers too.
+  {added column} is filled with {text}
+    about: What the rows that are there have in it.
+    at most one {text}
+
+  {dropped default} is in the table {text}
+    about: What filled the rows that were there is no default for new ones.
+    exactly one {text}
+  {dropped default} is of the column {text}
+    about: The column that was filled.
+    exactly one {text}
+
+  {changed sort} is in the table {text}
+    about: A column of this table gets another type.
+    exactly one {text}
+  {changed sort} is of the column {text}
+    about: The column.
+    exactly one {text}
+  {changed sort} becomes {sort}
+    about: Its values are turned into this type.
+    exactly one {sort}
+
+  {filled gap} is in the table {text}
+    about: Some rows of this table can have nothing in the column.
+    exactly one {text}
+  {filled gap} is in the column {text}
+    about: The column.
+    exactly one {text}
+  {filled gap} is filled with {text}
+    about: What they have in it from here on.
+    exactly one {text}
+
+  {required column} is in the table {text}
+    about: A column of this table is never null from here on.
+    exactly one {text}
+  {required column} is the column {text}
+    about: The column.
+    exactly one {text}
+
+  {optional column} is in the table {text}
+    about: A column of this table can be null from here on.
+    exactly one {text}
+  {optional column} is the column {text}
+    about: The column.
+    exactly one {text}
+
+  {added key} is on the table {text}
+    about: No two rows of the table have the same values in its columns.
+    exactly one {text}
+  {added key} is primary
+    about: It is the primary key. Otherwise it is a unique key.
+  {key part} is of {added key}
+    about: The key has a part for each of its columns.
+    exactly one {added key}
+  {key part} is the column {text}
+    about: The column.
+    exactly one {text}
+
+  {added foreign key} is on the table {text}
+    about: A column of this table points to a row elsewhere.
+    exactly one {text}
+  {added foreign key} is from the column {text}
+    about: The column.
+    exactly one {text}
+  {added foreign key} leads to the table {text}
+    about: That is where the row is.
+    exactly one {text}
+
+  {added index} is on the table {text}
+    about: The database finds rows of this table by a column.
+    exactly one {text}
+  {added index} is of the column {text}
+    about: The column.
+    exactly one {text}
+
+  {dropped column} is in the table {text}
+    about: A column of this table goes, with its values.
+    exactly one {text}
+  {dropped column} is the column {text}
+    about: The column.
+    exactly one {text}
+
+  {dropped table} is called {text}
+    about: It goes, with its rows.
+    exactly one {text}
+
+must hold:
+  every table has a primary key
+    for each: {t: table}
+    then: some {c: column} is in {t}
+    then: {c} is in the primary key
+
+  a key that is added has a column
+    for each: {k: added key}
+    then: some {key part} is of {k}

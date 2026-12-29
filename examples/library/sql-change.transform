@@ -1,0 +1,501 @@
+# The steps from one PostgreSQL schema to another (docs/proposal.md, 20.5).
+
+transformation: sql change
+about: the steps from the schema that a database has to the one that it should have
+from:
+  old: sql-schema
+  new: sql-schema
+to: sql-change
+
+choices:
+  {n: new table} was {o: old table}
+    about: It has another name now. One of the same name is the same table unasked.
+    at most one {o}
+  {n: new column} was {o: old column}
+    about: It has another name now. One of the same name is the same column unasked.
+    at most one {o}
+  {o: old table} is dropped
+    about: Its rows are lost.
+  {o: old column} is dropped
+    about: Its values are lost.
+  {n: new column} is filled with {text}
+    about: What it holds in the rows that are there and have nothing in it.
+    at most one {text}
+  {k: old foreign key} is called {text}
+    about: Its name in the database, if it is not the one that PostgreSQL gives.
+    at most one {text}
+  {u: old unique key} is called {text}
+    about: Its name in the database, if it is not the one that PostgreSQL gives.
+    at most one {text}
+  {i: old index} is called {text}
+    about: Its name in the database, if it is not the one that PostgreSQL gives.
+    at most one {text}
+  {t: old table} has a key called {text}
+    about: Its name in the database, if it is not the one that PostgreSQL gives.
+    at most one {text}
+
+defines:
+  {n: new table} is renamed
+    about: A choice says what it was.
+    when: {n} was {o: old table}
+  {o: old table} has another name
+    about: A choice says what it is now.
+    when: {n: new table} was {o}
+  {n: new table} keeps the name of {o: old table}
+    about: One name is one table, unless a choice says otherwise of either.
+    when: the name of {n} is the name of {o}
+    when: it is not so that {n} is renamed
+    when: it is not so that {o} has another name
+  {n: new table} is none of {o: old table}
+    about: Neither a choice nor the name makes the two one table.
+    when: it is not so that {n} was {o}
+    when: it is not so that {n} keeps the name of {o}
+  {n: new table} goes on from {o: old table}
+    about: They are one table, before and after.
+    when: it is not so that {n} is none of {o}
+  {n: new table} was there
+    about: It has rows already.
+    when: {n} goes on from {o: old table}
+  {o: old table} stays
+    about: It is there afterwards.
+    when: {n: new table} goes on from {o}
+
+  {n: new column} is renamed
+    about: A choice says what it was.
+    when: {n} was {o: old column}
+  {o: old column} has another name
+    about: A choice says what it is now.
+    when: {n: new column} was {o}
+  {n: new column} keeps the name of {o: old column}
+    about: In one table one name is one column, unless a choice says otherwise of either.
+    when: {n} is in {t: new table}
+    when: {o} is in {s: old table}
+    when: {t} goes on from {s}
+    when: the name of {n} is the name of {o}
+    when: it is not so that {n} is renamed
+    when: it is not so that {o} has another name
+  {n: new column} is none of {o: old column}
+    about: Neither a choice nor the name makes the two one column.
+    when: it is not so that {n} was {o}
+    when: it is not so that {n} keeps the name of {o}
+  {n: new column} goes on from {o: old column}
+    about: They are one column, before and after.
+    when: it is not so that {n} is none of {o}
+  {n: new column} was there
+    about: It has values already.
+    when: {n} goes on from {o: old column}
+  {o: old column} stays
+    about: It is there afterwards.
+    when: {n: new column} goes on from {o}
+  {n: new column} holds what it held
+    about: Its type is what it was.
+    when: {n} goes on from {o: old column}
+    when: {n} holds {s: sort}
+    when: {o} holds {s}
+
+  {n: new column} was in the key
+    about: It was in the primary key of its table.
+    when: {n} goes on from {o: old column}
+    when: {o} is in the primary key
+  {o: old column} is still in the key
+    about: It stays, and stays in the primary key.
+    when: {n: new column} goes on from {o}
+    when: {n} is in the primary key
+  {t: new table} has more in its key
+    about: A column of the primary key was not in it.
+    when: {c: new column} is in {t}
+    when: {c} is in the primary key
+    when: it is not so that {c} was in the key
+  {t: new table} has less in its key
+    about: A column that was in the primary key is not.
+    when: {t} goes on from {s: old table}
+    when: {c: old column} is in {s}
+    when: {c} is in the primary key
+    when: it is not so that {c} is still in the key
+  {t: new table} keeps its key
+    about: Its primary key has the columns that it had.
+    when: {t} was there
+    when: it is not so that {t} has more in its key
+    when: it is not so that {t} has less in its key
+
+  {c: new column} counted in {v: old unique key}
+    about: The unique key was of this column too.
+    when: {c} goes on from {d: old column}
+    when: {d} counts in {v}
+  {d: old column} still counts in {u: new unique key}
+    about: It stays, and the unique key is of it.
+    when: {c: new column} goes on from {d}
+    when: {c} counts in {u}
+  {u: new unique key} has more than {v: old unique key}
+    about: It is of a column that the other was not of.
+    when: {c: new column} counts in {u}
+    when: it is not so that {c} counted in {v}
+  {u: new unique key} has less than {v: old unique key}
+    about: The other was of a column that it is not of.
+    when: {d: old column} counts in {v}
+    when: it is not so that {d} still counts in {u}
+  {u: new unique key} is as {v: old unique key}
+    about: They are of the same columns.
+    when: it is not so that {u} has more than {v}
+    when: it is not so that {u} has less than {v}
+  {u: new unique key} was there
+    about: Some unique key was as it is.
+    when: {u} is as {v: old unique key}
+  {v: old unique key} stays
+    about: Some unique key is as it was.
+    when: {u: new unique key} is as {v}
+  {v: old unique key} goes with a column
+    about: The database drops it when a column of it is dropped.
+    when: {d: old column} counts in {v}
+    when: it is not so that {d} stays
+
+  {k: new foreign key} is as {l: old foreign key}
+    about: It leads from the same column to the same table, and the type is not new.
+    when: {k} is from {c: new column}
+    when: {l} is from {d: old column}
+    when: {c} goes on from {d}
+    when: {c} holds what it held
+    when: {k} leads to {t: new table}
+    when: {l} leads to {s: old table}
+    when: {t} goes on from {s}
+  {k: new foreign key} was there
+    about: Some foreign key was as it is.
+    when: {k} is as {l: old foreign key}
+  {l: old foreign key} stays
+    about: Some foreign key is as it was.
+    when: {k: new foreign key} is as {l}
+
+  {i: new index} is as {j: old index}
+    about: They are of the same column.
+    when: {i} is of {c: new column}
+    when: {j} is of {d: old column}
+    when: {c} goes on from {d}
+  {i: new index} was there
+    about: Some index was as it is.
+    when: {i} is as {j: old index}
+  {j: old index} stays
+    about: Some index is as it was.
+    when: {i: new index} is as {j}
+  {j: old index} goes with its column
+    about: The database drops it when its column is dropped.
+    when: {j} is of {d: old column}
+    when: it is not so that {d} stays
+
+requires:
+  a table that is no longer there was renamed, or is dropped
+    for each: {o: old table}
+    either: {o} stays
+    or: {o} is dropped
+    not both
+  a column that is no longer there was renamed, or is dropped
+    for each: {o: old column}, {t: old table}
+    when: {o} is in {t}
+    when: {t} stays
+    either: {o} stays
+    or: {o} is dropped
+    not both
+  a table was one table
+    for each: {o: old table}, {a: new table}, {b: new table}
+    when: {a} was {o}
+    when: {b} was {o}
+    then: {a} is {b}
+  a column was one column
+    for each: {o: old column}, {a: new column}, {b: new column}
+    when: {a} was {o}
+    when: {b} was {o}
+    then: {a} is {b}
+  a column stays in its table
+    for each: {o: old column}, {n: new column}, {t: new table}, {s: old table}
+    when: {n} was {o}
+    when: {n} is in {t}
+    when: {o} is in {s}
+    then: {t} goes on from {s}
+  a table does not take a name that another has
+    for each: {n: new table}, {o: old table}, {p: old table}
+    when: {n} was {o}
+    when: the name of {p} is the name of {n}
+    then: {p} is {o}
+  a column does not take a name that another has
+    for each: {n: new column}, {o: old column}, {p: old column}, {t: old table}
+    when: {n} was {o}
+    when: {o} is in {t}
+    when: {p} is in {t}
+    when: the name of {p} is the name of {n}
+    then: {p} is {o}
+  what is neither text nor a whole number stays as it is, or becomes text
+    for each: {n: new column}, {o: old column}
+    when: {n} goes on from {o}
+    when: it is not so that {n} holds what it held
+    when: it is not so that {o} holds text
+    when: it is not so that {o} holds bigint
+    then: {n} holds text
+  a whole number becomes a number or text
+    for each: {n: new column}, {o: old column}
+    when: {n} goes on from {o}
+    when: {o} holds bigint
+    when: it is not so that {n} holds bigint
+    either: {n} holds numeric
+    or: {n} holds text
+  text becomes a number
+    for each: {n: new column}, {o: old column}
+    when: {n} goes on from {o}
+    when: {o} holds text
+    when: it is not so that {n} holds text
+    either: {n} holds numeric
+    or: {n} holds bigint
+  what was not numbered is not numbered now
+    for each: {n: new column}, {o: old column}
+    when: {n} goes on from {o}
+    when: {n} is numbered
+    then: {o} is numbered
+  what was numbered is numbered still
+    for each: {n: new column}, {o: old column}
+    when: {n} goes on from {o}
+    when: {o} is numbered
+    then: {n} is numbered
+  a new column that is required is filled
+    for each: {n: new column}, {t: new table}
+    when: {n} is in {t}
+    when: {t} was there
+    when: it is not so that {n} was there
+    when: {n} is required
+    when: it is not so that {n} is numbered
+    then: {n} is filled with some {text}
+  only a table that was there has rows to fill
+    for each: {n: new column}, {t: new table}
+    when: {n} is filled with some {text}
+    when: {n} is in {t}
+    then: {t} was there
+  what is still pointed to keeps its key
+    for each: {k: new foreign key}, {l: old foreign key}, {c: new column}, {d: old column}, {t: new table}, {s: old table}
+    when: {k} is from {c}
+    when: {l} is from {d}
+    when: {c} goes on from {d}
+    when: {k} leads to {t}
+    when: {l} leads to {s}
+    when: {t} goes on from {s}
+    then: {t} keeps its key
+  a unique key of several columns that is dropped has its name said
+    for each: {u: old unique key}, {a: old column}, {b: old column}
+    when: {a} counts in {u}
+    when: {b} counts in {u}
+    when: {a} is not {b}
+    when: it is not so that {u} stays
+    when: it is not so that {u} goes with a column
+    then: {u} is called some {text}
+
+rules:
+  the dropping of the foreign key {k: old foreign key}: a dropped constraint
+    when: it is not so that {k} stays
+    so that:
+      it is on the table the name of {t}
+        when: {k} is from {c: old column}
+        when: {c} is in {t: old table}
+      it is called {t}
+        when: {k} is called {t: text}
+      it is called the name of {t} "_" the name of {c} "_fkey"
+        when: {k} is called no {text}
+        when: {k} is from {c: old column}
+        when: {c} is in {t: old table}
+
+  the dropping of the unique key {u: old unique key}: a dropped constraint
+    when: it is not so that {u} stays
+    when: it is not so that {u} goes with a column
+    so that:
+      it is on the table the name of {t}
+        when: {u} is on {t: old table}
+      it is called {t}
+        when: {u} is called {t: text}
+      it is called the name of {t} "_" the name of {c} "_key"
+        when: {u} is called no {text}
+        when: {u} is on {t: old table}
+        when: {c: old column} counts in {u}
+
+  the dropping of the key of {t: old table}: a dropped constraint
+    when: {n: new table} goes on from {t}
+    when: it is not so that {n} keeps its key
+    so that:
+      it is on the table the name of {t}
+      it is called {x}
+        when: {t} has a key called {x: text}
+      it is called the name of {t} "_pkey"
+        when: {t} has a key called no {text}
+
+  the dropping of the index {i: old index}: a dropped index
+    when: it is not so that {i} stays
+    when: it is not so that {i} goes with its column
+    so that:
+      it is called {t}
+        when: {i} is called {t: text}
+      it is called the name of {t} "_" the name of {c} "_idx"
+        when: {i} is called no {text}
+        when: {i} is of {c: old column}
+        when: {c} is in {t: old table}
+
+  the renaming of {t: new table}: a renamed table
+    when: {t} goes on from {o: old table}
+    when: the name of {t} is not the name of {o}
+    so that:
+      it was the name of {o}
+      it becomes the name of {t}
+
+  the renaming of the column {c: new column}: a renamed column
+    when: {c} goes on from {o: old column}
+    when: the name of {c} is not the name of {o}
+    when: {c} is in {t: new table}
+    so that:
+      it is in the table the name of {t}
+      it was the name of {o}
+      it becomes the name of {c}
+
+  the table {t: new table}: a table
+    when: it is not so that {t} was there
+    named: the name of {t}
+
+  the column {c: new column}: a column
+    when: {c} is in {t: new table}
+    when: it is not so that {t} was there
+    named: the name of {c}
+    so that:
+      it is in the table {t}
+      it holds {s}
+        when: {c} holds {s: sort}
+      it is required
+        when: {c} is required
+      it is numbered
+        when: {c} is numbered
+      it is in the primary key
+        when: {c} is in the primary key
+      it counts in the key {u}
+        when: {c} counts in {u: new unique key}
+
+  the key {u: new unique key}: a unique key
+    when: {u} is on {t: new table}
+    when: it is not so that {t} was there
+    so that:
+      it is on the table {t}
+
+  the adding of {c: new column}: an added column
+    when: {c} is in {t: new table}
+    when: {t} was there
+    when: it is not so that {c} was there
+    so that:
+      it is in the table the name of {t}
+      it is the column the name of {c}
+      it holds {s}
+        when: {c} holds {s: sort}
+      it is required
+        when: {c} is required
+      it is numbered
+        when: {c} is numbered
+      it is filled with {x}
+        when: {c} is filled with {x: text}
+
+  the default of {c: new column}: a dropped default
+    when: {c} is in {t: new table}
+    when: {t} was there
+    when: it is not so that {c} was there
+    when: {c} is filled with some {text}
+    so that:
+      it is in the table the name of {t}
+      it is of the column the name of {c}
+
+  the sort of {c: new column}: a changed sort
+    when: {c} was there
+    when: it is not so that {c} holds what it held
+    when: {c} is in {t: new table}
+    so that:
+      it is in the table the name of {t}
+      it is of the column the name of {c}
+      it becomes {s}
+        when: {c} holds {s: sort}
+
+  the filling of {c: new column}: a filled gap
+    when: {c} was there
+    when: {c} is filled with {x: text}
+    when: {c} is in {t: new table}
+    so that:
+      it is in the table the name of {t}
+      it is in the column the name of {c}
+      it is filled with {x}
+
+  the requiring of {c: new column}: a required column
+    when: {c} goes on from {o: old column}
+    when: {c} is required
+    when: it is not so that {o} is required
+    when: {c} is in {t: new table}
+    so that:
+      it is in the table the name of {t}
+      it is the column the name of {c}
+
+  the freeing of {c: new column}: an optional column
+    when: {c} goes on from {o: old column}
+    when: {o} is required
+    when: it is not so that {c} is required
+    when: {c} is in {t: new table}
+    so that:
+      it is in the table the name of {t}
+      it is the column the name of {c}
+
+  the new key of {t: new table}: an added key
+    when: {t} was there
+    when: it is not so that {t} keeps its key
+    so that:
+      it is on the table the name of {t}
+      it is primary
+
+  the part for {c: new column} in the new key: a key part
+    when: {c} is in {t: new table}
+    when: {c} is in the primary key
+    when: {t} was there
+    when: it is not so that {t} keeps its key
+    so that:
+      it is of the new key of {t}
+      it is the column the name of {c}
+
+  the adding of the unique key {u: new unique key}: an added key
+    when: {u} is on {t: new table}
+    when: {t} was there
+    when: it is not so that {u} was there
+    so that:
+      it is on the table the name of {t}
+
+  the part of {c: new column} in {u: new unique key}: a key part
+    when: {c} counts in {u}
+    when: {c} is in {t: new table}
+    when: {t} was there
+    when: it is not so that {u} was there
+    so that:
+      it is of the adding of the unique key {u}
+      it is the column the name of {c}
+
+  the adding of the foreign key {k: new foreign key}: an added foreign key
+    when: it is not so that {k} was there
+    when: {k} is from {c: new column}
+    when: {c} is in {t: new table}
+    when: {k} leads to {o: new table}
+    so that:
+      it is on the table the name of {t}
+      it is from the column the name of {c}
+      it leads to the table the name of {o}
+
+  the adding of the index {i: new index}: an added index
+    when: it is not so that {i} was there
+    when: {i} is of {c: new column}
+    when: {c} is in {t: new table}
+    so that:
+      it is on the table the name of {t}
+      it is of the column the name of {c}
+
+  the loss of {c: old column}: a dropped column
+    when: {c} is in {o: old table}
+    when: {t: new table} goes on from {o}
+    when: it is not so that {c} stays
+    so that:
+      it is in the table the name of {t}
+      it is the column the name of {c}
+
+  the loss of the table {t: old table}: a dropped table
+    when: it is not so that {t} stays
+    so that:
+      it is called the name of {t}
