@@ -231,7 +231,6 @@ whole key of its record has none.
   $ transform print plain.model sql | tail -1
   alter table reminder add foreign key (copy) references copy;
   $ sed '/^choices:/,$d' $E/library-sql.apply > unasked.apply
-  $ cp $E/sql-from-records.transform $E/library-records.model .
   $ transform apply unasked.apply > unasked.model
   $ transform print unasked.model sql | grep index
   create index on copy (title);
