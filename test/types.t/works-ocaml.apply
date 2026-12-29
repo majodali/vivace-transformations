@@ -1,0 +1,8 @@
+apply: types from records
+to: works
+
+choices:
+  names are in snake_case
+  day is called "calendar day"
+  shift report / done is called "is done"
+  day / when is called "on"

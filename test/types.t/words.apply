@@ -1,0 +1,5 @@
+apply: types from records
+to: works
+
+choices:
+  names are in snake_case

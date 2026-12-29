@@ -1021,7 +1021,9 @@ let read ~(of_ : Metamodel.t) text : (checked, int * string) result =
               l.wheres = []
               && not
                    (List.exists
-                      (function Name_of _ -> true | _ -> false)
+                      (function
+                        | Name_of x -> Some x = Option.map fst p.slot
+                        | _ -> false)
                       l.items)
             in
             if
@@ -1030,8 +1032,9 @@ let read ~(of_ : Metamodel.t) text : (checked, int * string) result =
             then
               problem p.at
                 (sprintf
-                   "%s stands beside a name that is written again, so it \
-                    writes no name itself, and has no `each` and no `where:`."
+                   "%s stands beside a name that is written again, so it does \
+                    not write that name too, and has no `each` and no \
+                    `where:`."
                    (quoted p.heading)));
         let forms ws =
           List.filter_map

@@ -5,53 +5,53 @@ model: works
 metamodel: data-model
 record types: person, team, badge, shift report, day
 fields:
-  a named "number"
-  b named "born on"
-  c named "boss"
-  d named "team"
-  e named "town"
-  f named "name"
-  g named "holder"
-  h named "badge"
-  i named "date"
-  j named "hours worked"
-  k named "done"
-  l named "earlier report"
-  m named "when"
+  person / number named "number"
+  person / born on named "born on"
+  person / boss named "boss"
+  person / team named "team"
+  team / town named "town"
+  team / name named "name"
+  badge / holder named "holder"
+  shift report / badge named "badge"
+  shift report / date named "date"
+  shift report / hours worked named "hours worked"
+  shift report / done named "done"
+  shift report / earlier report named "earlier report"
+  day / when named "when"
 facts:
-  a is in person
-  a holds number
-  a identifies its record
-  b is in person
-  b holds date
-  b may be missing
-  c is in person
-  c points to person
-  c may be missing
-  d is in person
-  d points to team
-  e is in team
-  e holds text
-  e identifies its record
-  f is in team
-  f holds text
-  f identifies its record
-  g is in badge
-  g points to person
-  g identifies its record
-  h is in shift report
-  h points to badge
-  h identifies its record
-  i is in shift report
-  i holds date
-  i identifies its record
-  j is in shift report
-  j holds number
-  k is in shift report
-  k holds yes/no
-  l is in shift report
-  l points to shift report
-  l may be missing
-  m is in day
-  m holds date
-  m identifies its record
+  person / number is in person
+  person / number holds number
+  person / number identifies its record
+  person / born on is in person
+  person / born on holds date
+  person / born on may be missing
+  person / boss is in person
+  person / boss points to person
+  person / boss may be missing
+  person / team is in person
+  person / team points to team
+  team / town is in team
+  team / town holds text
+  team / town identifies its record
+  team / name is in team
+  team / name holds text
+  team / name identifies its record
+  badge / holder is in badge
+  badge / holder points to person
+  badge / holder identifies its record
+  shift report / badge is in shift report
+  shift report / badge points to badge
+  shift report / badge identifies its record
+  shift report / date is in shift report
+  shift report / date holds date
+  shift report / date identifies its record
+  shift report / hours worked is in shift report
+  shift report / hours worked holds number
+  shift report / done is in shift report
+  shift report / done holds yes/no
+  shift report / earlier report is in shift report
+  shift report / earlier report points to shift report
+  shift report / earlier report may be missing
+  day / when is in day
+  day / when holds date
+  day / when identifies its record

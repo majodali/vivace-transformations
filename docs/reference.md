@@ -13,7 +13,7 @@ as `NAME.grammar` and names one.
 | `transform check FILE` | Says what is wrong with a metamodel, a model, a transformation or a grammar |
 | `transform describe NAME.domain` | Writes a metamodel as a model of `domain-model` |
 | `transform apply NAME.apply` | Applies a transformation, and writes the model it makes |
-| `transform print NAME.model GRAMMAR` | Writes a model as text, by `GRAMMAR.grammar` beside it or one that the tool carries (`graphql`, `json`, `sql`, `janusgraph`, `typescript`, `ocaml` and `typescript-types`) |
+| `transform print NAME.model GRAMMAR` | Writes a model as text, by `GRAMMAR.grammar` beside it or one that the tool carries (`graphql`, `json`, `sql`, `janusgraph`, `typescript`, `ocaml`, `typescript-types` and `ocaml-types`) |
 | `transform parse FILE GRAMMAR` | Reads a text as a model, by the same grammar |
 | `transform same A.model B.model` | Says whether two models are the same but for the labels of their things |
 
@@ -247,15 +247,16 @@ with the things of the input in its slots, as `the part for copy of {copy} is le
 ## A grammar
 
 A grammar says how the models of one metamodel are written as text. It is
-read both ways, to print and to parse. The seven that the tool carries are
+read both ways, to print and to parse. The eight that the tool carries are
 [`graphql.grammar`](../grammars/graphql.grammar),
 [`json.grammar`](../grammars/json.grammar), which serves every JSON file,
 [`sql.grammar`](../grammars/sql.grammar),
 [`janusgraph.grammar`](../grammars/janusgraph.grammar), for the schema of a property graph
 in JanusGraph, [`typescript.grammar`](../grammars/typescript.grammar), for types and a
 PostgreSQL client in TypeScript, [`ocaml.grammar`](../grammars/ocaml.grammar), for the
-same in OCaml, and [`typescript-types.grammar`](../grammars/typescript-types.grammar), for
-the types of a program without a database.
+same in OCaml, and [`typescript-types.grammar`](../grammars/typescript-types.grammar) and
+[`ocaml-types.grammar`](../grammars/ocaml-types.grammar), for the types of a program without
+a database.
 
 | Line | Meaning |
 |---|---|
@@ -318,7 +319,8 @@ with `when:`. Parsing does not state it, and finds by it the thing that a name m
 - Beside that can be a value that a `when:` finds: `the name of {c} ": " {t: text} in double
   quotes`, with `when: {c} says {t}`. There must be one such value.
 - There can also be a part for the same thing: `the sort of {c} " " the name of {c}`. Such
-  a part, and those that it writes, write no name and have no `each` and no `where:`.
+  a part, and those that it writes, do not write that name too, and have no `each` and no
+  `where:`. They can write the names of other things.
 - With no `when:`, such a list says nothing. Parsing finds its names, and does not ask that
   all of them are there.
 - It can name something that the line does not write: `where: {u} is on {t: table}`. If a

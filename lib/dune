@@ -13,6 +13,7 @@
   ../grammars/typescript.grammar
   ../grammars/ocaml.grammar
   ../grammars/typescript-types.grammar
+  ../grammars/ocaml-types.grammar
   ../metamodels/domain-model.domain
   ../metamodels/data-model.domain
   ../metamodels/graphql-schema.domain
@@ -58,4 +59,6 @@
     (cat ../grammars/ocaml.grammar)
     (echo "|grammar}); (\"typescript-types\", {grammar|")
     (cat ../grammars/typescript-types.grammar)
+    (echo "|grammar}); (\"ocaml-types\", {grammar|")
+    (cat ../grammars/ocaml-types.grammar)
     (echo "|grammar}) ]\n")))))

@@ -1,0 +1,73 @@
+# The types of a program in OCaml (docs/proposal.md, 15.6).
+
+grammar: ocaml-types
+of: types
+about: a module for each record type, and before them a type for each key
+
+words:
+  name: a letter or "_", then letters, digits or "_"
+  but not:
+    "and", "as", "assert", "asr", "begin", "class", "constraint", "do", "done"
+    "downto", "else", "end", "exception", "external", "false", "for", "fun"
+    "function", "functor", "if", "in", "include", "inherit", "initializer", "land"
+    "lazy", "let", "lor", "lsl", "lsr", "lxor", "match", "method", "mod", "module"
+    "mutable", "new", "nonrec", "object", "of", "open", "or", "private", "rec", "sig"
+    "struct", "then", "to", "true", "try", "type", "val", "virtual", "when", "while"
+    "with"
+
+skip: spaces, line ends
+
+text:
+  the types:
+    "[@@@warning {|-30|}]"
+    a blank line
+    "type day = string"
+    a blank line
+    "type"
+    each {k: key type}, on a line of its own, with " and" between: the key type {k}
+    a blank line
+    each {r: record type}, with a blank line between: the record type {r}
+
+  the key type {k: key type}:
+    the name of {k} " = "
+    either: "(* " the name of {r: record type} "." the name of {p: property} " *) " the type of {p}
+      where: {p} is in {r}
+      when: {k} is of {r}
+      when: {k} is the value of {p}
+    or: "(* " the name of {r: record type} " *) { " the parts of {k} " }"
+      when: {k} is of {r}
+
+  the parts of {k: key type}:
+    each {p: property}, with "; " between: the name of {p} " : " the type of {p}
+      where: {k} is of {r: record type}
+      where: {p} is in {r}
+      when: {k} has {p}
+
+  the record type {r: record type}:
+    "module " the name of {r} " = struct"
+    on a line of its own: what is in {r}
+    "end"
+
+  what is in {r: record type}:
+    "type t = {"
+    each {p: property}, on a line of its own: the property {p}
+      when: {p} is in {r}
+    "}"
+
+  the property {p: property}:
+    the name of {p} " : " the type of {p}
+    maybe: " option"
+      when: {p} may be missing
+    ";"
+
+  the type of {p: property}:
+    either: "string"
+      when: {p} holds text
+    or: "float"
+      when: {p} holds number
+    or: "bool"
+      when: {p} holds boolean
+    or: "day"
+      when: {p} holds date
+    or: the name of {k: key type}
+      when: {p} holds {k}

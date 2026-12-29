@@ -14,7 +14,7 @@ problem, the fallback is to look at standardising a shared library.
 
 First cases, in order: **domain model → data model** (done), then
 **data model → GraphQL schema → text** (done, and back from text), then
-**data model → JSON Schema → JSON → text** (done; text is parsed back as far as the JSON model), and **data model → SQL schema → text** (done, both ways between the last two), and **domain model → property graph schema → text** (done, for JanusGraph, both ways between the last two), and **SQL schema → client → TypeScript or OCaml** (done, both ways between the last two), and **data model → types → TypeScript** (done, both ways between the last two). Only one-way derivations for now.
+**data model → JSON Schema → JSON → text** (done; text is parsed back as far as the JSON model), and **data model → SQL schema → text** (done, both ways between the last two), and **domain model → property graph schema → text** (done, for JanusGraph, both ways between the last two), and **SQL schema → client → TypeScript or OCaml** (done, both ways between the last two), and **data model → types → TypeScript or OCaml** (done, both ways between the last two). Only one-way derivations for now.
 
 Read next: [proposal.md](proposal.md) (design, worked example, rulings, order) and
 [reference.md](reference.md) (the notation that is built).
@@ -44,6 +44,7 @@ starting from it. There is no `main` branch yet.
 | 16. A part beside a name written again (E21), a thing found by a value (E22), names in snake_case | Built, tested |
 | 17. `ocaml.grammar` | Built, tested; the library's text and that of the hard case compiled, and ran against PostgreSQL 16 |
 | 18. `types`, data model → types, `typescript-types.grammar` | Built, tested; the library's text and that of a harder case compiled |
+| 19. The names of other things in a part beside a name (E23), `ocaml-types.grammar` | Built, tested; the texts compiled |
 
 The CLI (`bin/main.ml`) has six commands:
 
@@ -113,7 +114,7 @@ describe, read the output back, check it.
 | `lib/describe.ml` | A metamodel as a model of `domain-model`; counts what it leaves out |
 | `lib/report.ml` | `check`, `describe`; finds a model's metamodel (beside the file first, then shipped) |
 | `metamodels/*.domain` | `domain-model`, `data-model`, `graphql-schema`, `json-schema`, `json`, `sql-schema`, `graph-schema`, `client` and `types`, embedded in the binary via `lib/dune` → `shipped.ml` |
-| `grammars/graphql.grammar`, `grammars/json.grammar`, `grammars/sql.grammar`, `grammars/janusgraph.grammar`, `grammars/typescript.grammar`, `grammars/ocaml.grammar`, `grammars/typescript-types.grammar` | The grammars, embedded in the same way |
+| `grammars/graphql.grammar`, `grammars/json.grammar`, `grammars/sql.grammar`, `grammars/janusgraph.grammar`, `grammars/typescript.grammar`, `grammars/ocaml.grammar`, `grammars/typescript-types.grammar`, `grammars/ocaml-types.grammar` | The grammars, embedded in the same way |
 | `examples/library/library.graphql` | The text of §7.5, written by hand: the acceptance test for steps 6 and 7 |
 | `examples/library/library.domain` | Vivace's library domain: the input of the first case |
 | `examples/library/records-from-facts.transform` | The first transformation, §5.3 |
@@ -131,6 +132,7 @@ describe, read the output back, check it.
 | `examples/library/client-from-sql.transform`, `library-client.apply`, `library-client.model` | SQL schema → client, §13.5, with the expected output by hand |
 | `examples/library/library-ocaml.apply`, `library-ocaml.model`, `library.ml` | The same client in OCaml, §14, with the expected model and text |
 | `examples/library/types-from-records.transform`, `library-types.apply`, `library-types.model`, `library-types.ts` | Data model → types, §15.4, with the expected model by hand, and the text of §15.2 |
+| `examples/library/library-types-ocaml.apply`, `library-types-ocaml.model`, `library_types.ml` | The same types in OCaml |
 | `examples/vivace/` | Two more Vivace domains, used by the round-trip test |
 
 ## Decisions already made
@@ -184,20 +186,13 @@ Opinion on guarantees, which Q1 asks the project to form: stated in
 ## Next steps
 
 **The build orders of proposal §9, §10.10 (JSON Schema), §11.9 (SQL), §12.9 (property
-graphs), §13.9 (TypeScript) and §14.8 (OCaml) are done.**
+graphs), §13.9 (TypeScript), §14.8 (OCaml) and §15.9 (types) are done.**
 
-The OCaml text is for the package `caqti` 3. CI compares it and does not compile it.
-`examples/library/library.ml` is kept from `dune fmt` by `.ocamlformat-ignore`, since it must
-stay as it is printed.
+The OCaml client is for the package `caqti` 3. CI compares the texts in TypeScript and OCaml,
+and does not compile them. The OCaml ones in `examples/library` are kept from `dune fmt` by
+`.ocamlformat-ignore`, since they must stay as they are printed.
 
-**Next are types from the data model**, for a program without a database: proposal §15, ruled
-2026-12-28 (Q42 to Q47).
-
-- Step 18: the metamodel `types`, `types-from-records.transform` and `typescript-types.grammar`.
-  Built.
-- Step 19, next: the names of other things in a part beside a name (E23), and `ocaml-types.grammar`.
-
-The OCaml was tried on a copy of the tool. Left open so far:
+Left open so far:
 
 - Joins, pages and partial changes in a client (Q35).
 - A vertex for a fact of three things (§12.8, Q29).

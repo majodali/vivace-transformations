@@ -252,8 +252,8 @@ What cannot stand there, or is needed before it is known.
   
   Problems (3)
     - What this line says, `{tool} is broken`, is needed to find what it names. A `where:` is a fact that can be known before. [line 16]
-    - "the sort of {t: tool}" stands beside a name that is written again, so it writes no name itself, and has no `each` and no `where:`. [line 19]
-    - "the rest of {t: tool}" stands beside a name that is written again, so it writes no name itself, and has no `each` and no `where:`. [line 27]
+    - "the sort of {t: tool}" stands beside a name that is written again, so it does not write that name too, and has no `each` and no `where:`. [line 19]
+    - "the rest of {t: tool}" stands beside a name that is written again, so it does not write that name too, and has no `each` and no `where:`. [line 27]
   
   Not sound: 3 problems to fix.
   [1]

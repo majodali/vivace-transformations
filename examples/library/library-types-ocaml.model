@@ -1,0 +1,69 @@
+# The same as library-types.model, but for the style of names.
+
+model: library types ocaml
+metamodel: types
+
+record types: Member, Title, Copy, Loan, Hold, Reminder
+
+key types: member_key, title_key, copy_key, loan_key, hold_key, reminder_key
+
+properties:
+  Member.name named "name"
+  Title.name named "name"
+  Copy.name named "name"
+  Copy.title named "title"
+  Copy.onTheShelf named "on_the_shelf"
+  Copy.setAsideFor named "set_aside_for"
+  Loan.copy named "copy"
+  Loan.member named "member"
+  Hold.member named "member"
+  Hold.title named "title"
+  Reminder.member named "member"
+  Reminder.copy named "copy"
+
+facts:
+  Member.name is in Member
+  Member.name holds text
+  member_key is of Member
+  member_key is the value of Member.name
+
+  Title.name is in Title
+  Title.name holds text
+  title_key is of Title
+  title_key is the value of Title.name
+
+  Copy.name is in Copy
+  Copy.name holds text
+  Copy.title is in Copy
+  Copy.title holds title_key
+  Copy.title may be missing
+  Copy.onTheShelf is in Copy
+  Copy.onTheShelf holds boolean
+  Copy.setAsideFor is in Copy
+  Copy.setAsideFor holds member_key
+  Copy.setAsideFor may be missing
+  copy_key is of Copy
+  copy_key is the value of Copy.name
+
+  Loan.copy is in Loan
+  Loan.copy holds copy_key
+  Loan.member is in Loan
+  Loan.member holds member_key
+  loan_key is of Loan
+  loan_key is the value of Loan.copy
+
+  Hold.member is in Hold
+  Hold.member holds member_key
+  Hold.title is in Hold
+  Hold.title holds title_key
+  hold_key is of Hold
+  hold_key has Hold.member
+  hold_key has Hold.title
+
+  Reminder.member is in Reminder
+  Reminder.member holds member_key
+  Reminder.copy is in Reminder
+  Reminder.copy holds copy_key
+  reminder_key is of Reminder
+  reminder_key has Reminder.member
+  reminder_key has Reminder.copy
