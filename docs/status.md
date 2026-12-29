@@ -198,9 +198,10 @@ The OCaml client is for the package `caqti` 3. CI compares the texts in TypeScri
 and does not compile them. The OCaml ones in `examples/library` are kept from `dune fmt` by
 `.ocamlformat-ignore`, since they must stay as they are printed.
 
+**Next is step 24 of §19.7**: indexes for foreign keys, in the SQL that is written. It is ruled.
+
 Left open so far:
 
-- The SQL that is written has no indexes for its foreign keys, and lists need them (§18.7).
 - A vertex for a fact of three things (§12.8, Q29).
 
 **The direction** (the maintainer, 2026-12-23): several schema metamodels, not only SQL;
