@@ -48,6 +48,7 @@ starting from it. There is no `main` branch yet.
 | 20. Values brought along a foreign key, and partial changes, in clients | Built, tested; the texts of the library and the hard case compiled, and ran against PostgreSQL 16 |
 | 21. Pages in clients | Built, tested; compiled, and ran in the same way |
 | Stricter parsing (§17): a text must agree with itself; `in any order` (E24) | Built, tested |
+| 22. A name that goes on from a text (E25), pages of lookups in clients (§18) | Built, tested; the texts of the library and the hard case compiled, and ran against PostgreSQL 16 |
 
 The CLI (`bin/main.ml`) has six commands:
 
@@ -196,8 +197,7 @@ The OCaml client is for the package `caqti` 3. CI compares the texts in TypeScri
 and does not compile them. The OCaml ones in `examples/library` are kept from `dune fmt` by
 `.ocamlformat-ignore`, since they must stay as they are printed.
 
-**Next is step 22 of §18.9**: E25, and pages of lookups. Then step 23: lists, and values two
-steps off. Both are ruled.
+**Next is step 23 of §18.9**: lists, and values two steps off. It is ruled.
 
 Left open so far:
 

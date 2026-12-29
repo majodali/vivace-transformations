@@ -1,7 +1,7 @@
 # Transformation metamodel: proposal
 
 > **Status: proposed 2026-12-20; ruled the same day (§8). Steps 1 to 4 of §9 are built ([reference](reference.md)). §7 is built. §10 is ruled and built. §11, SQL, is ruled and built. §12, property graphs, is ruled and built. §13, TypeScript, is ruled and built. §14, OCaml, is ruled and built. §15, types from the data model, is ruled and built. §16, more for clients, is ruled and built. §17, stricter
-> parsing, is ruled and built. §18, lists, two steps and pages of lookups, is ruled and not built.** The example in §5 was
+> parsing, is ruled and built. §18, lists, two steps and pages of lookups, is ruled, and its step 22 is built.** The example in §5 was
 > worked by hand. §8 records the rulings.
 
 ## 1. Purpose and scope
@@ -4311,7 +4311,7 @@ written. In SQL, `primary key (number, room)` is right whatever the order of the
 
 ## 18. Lists, two steps, and pages of lookups
 
-> **Proposed and ruled as proposed, 2026-12-29 (§18.8). Not built.** Everything below was run with a copy of
+> **Proposed and ruled as proposed, 2026-12-29 (§18.8). Step 22 is built.** Everything below was run with a copy of
 > the tool. The language needs one small thing, E25.
 
 ### 18.1 What it is for
@@ -4508,6 +4508,7 @@ With 100,000 loans of 1,000 members:
 
 22. E25, and pages of lookups in both grammars. *Done when* E25 is tested, and the library's
     lookups have pages in texts that parse back, compile and run.
+    *Built 2026-12-29.*
 23. Lists and two steps: the metamodel, the transformation, and both grammars. *Done when* the
     library has both, what must not hold is refused, and what §18.6 lists has been done again
     with the built tool, with wrong uses in OCaml as well.

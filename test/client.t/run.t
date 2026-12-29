@@ -157,7 +157,7 @@ From an SQL file alone, made to be hard.
 Its text, in TypeScript.
 
   $ transform check ../../grammars/typescript.grammar
-  typescript (a grammar of client): 27 parts
+  typescript (a grammar of client): 30 parts
   
   Sound.
   $ transform print library.model typescript | diff - $E/library.ts
@@ -255,10 +255,10 @@ Its text, in TypeScript.
         await sql<Seat[]>`select ${all} from ${table} as this ${after ? sql`where (this.${column.classId}, this.${column.number}) > (${after.classId}, ${after.number})` : sql``} order by this.${column.classId}, this.${column.number} limit ${limit}`,
       get: async (key: Key<Seat, "classId" | "number">): Promise<Seat | undefined> =>
         (await sql<Seat[]>`select ${all} from ${table} as this where this.${column.classId} = ${key.classId} and this.${column.number} = ${key.number}`)[0],
-      byClassId: async (key: Key<Seat, "classId">): Promise<Seat[]> =>
-        await sql<Seat[]>`select ${all} from ${table} as this where this.${column.classId} = ${key.classId}`,
-      byNextClassId: async (key: Key<Seat, "nextClassId">): Promise<Seat[]> =>
-        await sql<Seat[]>`select ${all} from ${table} as this where this.${column.nextClassId} = ${key.nextClassId}`,
+      byClassId: async (key: Key<Seat, "classId">, limit?: number, after?: Key<Seat, "classId" | "number">): Promise<Seat[]> =>
+        await sql<Seat[]>`select ${all} from ${table} as this where this.${column.classId} = ${key.classId} ${after ? sql`and (this.${column.classId}, this.${column.number}) > (${after.classId}, ${after.number})` : sql``} order by this.${column.classId}, this.${column.number} limit ${limit ?? null}`,
+      byNextClassId: async (key: Key<Seat, "nextClassId">, limit?: number, after?: Key<Seat, "classId" | "number">): Promise<Seat[]> =>
+        await sql<Seat[]>`select ${all} from ${table} as this where this.${column.nextClassId} = ${key.nextClassId} ${after ? sql`and (this.${column.classId}, this.${column.number}) > (${after.classId}, ${after.number})` : sql``} order by this.${column.classId}, this.${column.number} limit ${limit ?? null}`,
       add: async (row: Pick<Seat, "classId" | "number" | "constructor" | "nextClassId">): Promise<Seat> =>
         (await sql<Seat[]>`insert into ${table} as this (${column.classId}, ${column.number}, ${column.constructor}, ${column.nextClassId}) values (${row.classId}, ${row.number}, ${row.constructor}, ${row.nextClassId}) returning ${all}`)[0]!,
       change: async (row: Key<Seat, "classId" | "number"> & Partial<Pick<Seat, "constructor" | "nextClassId">>): Promise<Seat | undefined> =>
@@ -349,7 +349,7 @@ The same in OCaml.
 
   $ cp $E/library-ocaml.apply $E/library-sql.model .
   $ transform check ../../grammars/ocaml.grammar
-  ocaml (a grammar of client): 48 parts
+  ocaml (a grammar of client): 50 parts
   
   Sound.
   $ transform apply library-ocaml.apply > ocaml.model
@@ -634,9 +634,17 @@ The same in OCaml.
         @@ Row.proj Row.int64 (fun (r : by_class_id) -> r.class_id)
         @@ Row.proj_end
   
+    let first_by_class_id =
+      static T.(t2 by_class_id int -->* t) @@
+      {|select |} ^ columns ^ {| from |} ^ table ^ {| as this where this."class_id" = ?::bigint order by this."class_id", this."number" limit ?::integer|}
+  
+    let after_by_class_id =
+      static T.(t3 by_class_id key int -->* t) @@
+      {|select |} ^ columns ^ {| from |} ^ table ^ {| as this where this."class_id" = ?::bigint and (this."class_id", this."number") > (?::bigint /* "class_id" */, ?::numeric /* "number" */) order by this."class_id", this."number" limit ?::integer|}
+  
     let by_class_id =
       static T.(by_class_id -->* t) @@
-      {|select |} ^ columns ^ {| from |} ^ table ^ {| as this where this."class_id" = ?::bigint|}
+      {|select |} ^ columns ^ {| from |} ^ table ^ {| as this where this."class_id" = ?::bigint order by this."class_id", this."number"|}
   
     type by_next_class_id = {
       next_class_id : int64;
@@ -647,9 +655,17 @@ The same in OCaml.
         @@ Row.proj Row.int64 (fun (r : by_next_class_id) -> r.next_class_id)
         @@ Row.proj_end
   
+    let first_by_next_class_id =
+      static T.(t2 by_next_class_id int -->* t) @@
+      {|select |} ^ columns ^ {| from |} ^ table ^ {| as this where this."next_class_id" = ?::bigint order by this."class_id", this."number" limit ?::integer|}
+  
+    let after_by_next_class_id =
+      static T.(t3 by_next_class_id key int -->* t) @@
+      {|select |} ^ columns ^ {| from |} ^ table ^ {| as this where this."next_class_id" = ?::bigint and (this."class_id", this."number") > (?::bigint /* "class_id" */, ?::numeric /* "number" */) order by this."class_id", this."number" limit ?::integer|}
+  
     let by_next_class_id =
       static T.(by_next_class_id -->* t) @@
-      {|select |} ^ columns ^ {| from |} ^ table ^ {| as this where this."next_class_id" = ?::bigint|}
+      {|select |} ^ columns ^ {| from |} ^ table ^ {| as this where this."next_class_id" = ?::bigint order by this."class_id", this."number"|}
   end
   
   module Country = struct
@@ -714,9 +730,9 @@ no longer so: the key of a loan is not among the columns that find it.
   cpoy.ml as ocaml
   
   Problems (3)
-    - The text does not say that {p} is kept in the column "cpoy". [line 290]
-    - The text does not say that {p} is kept in the column "cpoy". [line 324]
-    - The text does not say that {p} is kept in the column "cpoy". [line 328]
+    - The text does not say that {p} is kept in the column "cpoy". [line 306]
+    - The text does not say that {p} is kept in the column "cpoy". [line 340]
+    - The text does not say that {p} is kept in the column "cpoy". [line 344]
   
   Not a valid model of client.
   [1]
@@ -807,8 +823,10 @@ Half of a key in one place, and two values that changed places.
   $ transform parse half.ts typescript
   half.ts as typescript
   
-  Does not agree with itself (1)
+  Does not agree with itself (3)
     - The property "Hold / title" is left out here. Elsewhere the text says that it belongs. [line 140]
+    - The property "Hold / title" is left out here. Elsewhere the text says that it belongs. [line 144]
+    - The property "Hold / title" is left out here. Elsewhere the text says that it belongs. [line 146]
   [1]
   $ sed 's/values (${row.member}, ${row.title}/values (${row.title}, ${row.member}/' $E/library.ts > placed.ts
   $ transform parse placed.ts typescript
@@ -822,7 +840,35 @@ Half of a key in one place, and two values that changed places.
   placed.ml as ocaml
   
   Does not agree with itself (1)
-    - The properties here are not in the order in which they are first written: "Hold / member" and "Hold / title". [line 381]
+    - The properties here are not in the order in which they are first written: "Hold / member" and "Hold / title". [line 405]
+  [1]
+
+Pages of a lookup.
+
+  $ sed -n '/^export const Loan/,/^};/p' $E/library.ts | grep -A 1 byMember:
+      byMember: async (key: Key<Loan, "member">, limit?: number, after?: Key<Loan, "copy">): Promise<Loan[]> =>
+        await sql<Loan[]>`select ${all} from ${table} as this where this.${column.member} = ${key.member} ${after ? sql`and (this.${column.copy}) > (${after.copy})` : sql``} order by this.${column.copy} limit ${limit ?? null}`,
+  $ sed -n '/^module Loan/,/^end/p' $E/library.ml | sed -n '/let first_by/,$p'
+    let first_by_member =
+      static T.(t2 by_member int -->* t) @@
+      {|select |} ^ columns ^ {| from |} ^ table ^ {| as this where this."member" = ?::text order by this."copy" limit ?::integer|}
+  
+    let after_by_member =
+      static T.(t3 by_member key int -->* t) @@
+      {|select |} ^ columns ^ {| from |} ^ table ^ {| as this where this."member" = ?::text and (this."copy") > (?::text /* "copy" */) order by this."copy" limit ?::integer|}
+  
+    let by_member =
+      static T.(by_member -->* t) @@
+      {|select |} ^ columns ^ {| from |} ^ table ^ {| as this where this."member" = ?::text order by this."copy"|}
+  end
+  $ sed 's/this."member" = ?::text order by this."copy" limit/this."member" = ?::text order by this."member" limit/' $E/library.ml > other-order.ml
+  $ transform parse other-order.ml ocaml
+  other-order.ml as ocaml
+  
+  Does not hold (1)
+    - "what is in the key is not null, and stays" fails where {p} is "Loan / member": this must hold: it is not so that "Loan / member" may be null; and it is not so that "Loan / member" can be other.
+  
+  Not a valid model of client.
   [1]
 
 Pages, by a key of two columns, and a page in the order of what is not the key.
@@ -840,6 +886,39 @@ Pages, by a key of two columns, and a page in the order of what is not the key.
         {|select |} ^ columns ^ {| from |} ^ table ^ {| as this where (this."member", this."title") > (?::text /* "member" */, ?::text /* "title" */) order by this."member", this."title" limit ?::integer|}
   
     let get =
+    let first_by_member =
+      static T.(t2 by_member int -->* t) @@
+      {|select |} ^ columns ^ {| from |} ^ table ^ {| as this where this."member" = ?::text order by this."member", this."title" limit ?::integer|}
+  
+    let after_by_member =
+      static T.(t3 by_member key int -->* t) @@
+      {|select |} ^ columns ^ {| from |} ^ table ^ {| as this where this."member" = ?::text and (this."member", this."title") > (?::text /* "member" */, ?::text /* "title" */) order by this."member", this."title" limit ?::integer|}
+  
+    let by_member =
+      static T.(by_member -->* t) @@
+      {|select |} ^ columns ^ {| from |} ^ table ^ {| as this where this."member" = ?::text order by this."member", this."title"|}
+  
+    type by_title = {
+      title : string;
+    }
+  
+    let by_title =
+      Row.product (fun title -> Ok ({ title } : by_title))
+        @@ Row.proj Row.string (fun (r : by_title) -> r.title)
+        @@ Row.proj_end
+  
+    let first_by_title =
+      static T.(t2 by_title int -->* t) @@
+      {|select |} ^ columns ^ {| from |} ^ table ^ {| as this where this."title" = ?::text order by this."member", this."title" limit ?::integer|}
+  
+    let after_by_title =
+      static T.(t3 by_title key int -->* t) @@
+      {|select |} ^ columns ^ {| from |} ^ table ^ {| as this where this."title" = ?::text and (this."member", this."title") > (?::text /* "member" */, ?::text /* "title" */) order by this."member", this."title" limit ?::integer|}
+  
+    let by_title =
+      static T.(by_title -->* t) @@
+      {|select |} ^ columns ^ {| from |} ^ table ^ {| as this where this."title" = ?::text order by this."member", this."title"|}
+  end
   $ sed 's/order by this."copy" limit/order by this."member" limit/' $E/library.ml > disorder.ml
   $ transform parse disorder.ml ocaml
   disorder.ml as ocaml

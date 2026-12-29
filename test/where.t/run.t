@@ -165,6 +165,42 @@ A line that is there or not by what is said elsewhere, and a choice between two.
   Not a valid model of shop.
   [1]
 
+A name that goes on from a text is one word with it: in any case, but with nothing
+between the two, and not without a name.
+
+  $ sed 's/"note " the name of {b: book}/"note for_" the name of {b: book}/; s/name: small letters/name: a small letter, then small letters or "_"/' shop.grammar > joined.grammar
+  $ transform check joined.grammar
+  shop (a grammar of shop): 4 parts
+  
+  Sound.
+  $ transform print good.model joined | tee good.joined | tail -2
+  note for_emma on south
+  note for_emma on north re ulysses
+  $ transform parse good.joined joined > joined.model
+  $ transform same good.model joined.model
+  The same, but for what things are called here.
+  $ sed 's/note for_emma/NOTE For_Emma/' good.joined > loud.joined
+  $ transform parse loud.joined joined > loud.model
+  $ transform same good.model loud.model
+  The same, but for what things are called here.
+  $ sed 's/for_emma on south/for_ emma on south/' good.joined > apart.joined
+  $ transform parse apart.joined joined
+  apart.joined cannot be read.
+    Here there is "for_", where the grammar has "for_" and a name right after it. [line 12]
+  [2]
+  $ sed 's/for_emma on south/for_ on south/' good.joined > nobody.joined
+  $ transform parse nobody.joined joined
+  nobody.joined cannot be read.
+    Here there is "for_", where the grammar has "for_" and a name right after it. [line 12]
+  [2]
+
+The name can begin as the text does.
+
+  $ sed 's/emma/for_emma/g' good.joined | sed 's/for_for_emma/for_for_emma/' > twofold.joined
+  $ transform parse twofold.joined joined | grep about
+    note 1 is about south / for_emma
+    note 2 is about north / for_emma
+
 Faults in a grammar.
 
   $ transform check broken.grammar

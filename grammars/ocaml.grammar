@@ -334,10 +334,9 @@ text:
     "let " the name of {l} " ="
     on a line of its own: the making of what is asked by {l}
     a blank line
-    "let " the name of {l} " ="
     either: the request for one by {l}
       when: {l} finds one
-    or: the request for many by {l}
+    or: the requests for many by {l}
       when: {l} finds many
 
   the making of what is asked by {l: lookup}:
@@ -369,9 +368,34 @@ text:
       when: {p} holds {s}
 
   the request for one by {l: lookup}:
+    "let " the name of {l} " ="
     on a line of its own: "static T.(" the name of {l} " -->? t) @@"
     on a line of its own: "{|select |} ^ columns ^ {| from |} ^ table ^ {| as this where " the row asked by {l} "|}"
 
-  the request for many by {l: lookup}:
+  the requests for many by {l: lookup}:
+    "let first_" the name of {l} " ="
+    on a line of its own: "static T.(t2 " the name of {l} " int -->* t) @@"
+    on a line of its own: "{|select |} ^ columns ^ {| from |} ^ table ^ {| as this where " the row asked by {l} " order by " what orders those by {l} " limit ?::integer|}"
+    a blank line
+    "let after_" the name of {l} " ="
+    on a line of its own: "static T.(t3 " the name of {l} " key int -->* t) @@"
+    on a line of its own: "{|select |} ^ columns ^ {| from |} ^ table ^ {| as this where " the row asked by {l} " and (" what orders those by {l} ") > (" the sorts of the key by {l} ") order by " what orders those by {l} " limit ?::integer|}"
+    a blank line
+    "let " the name of {l} " ="
     on a line of its own: "static T.(" the name of {l} " -->* t) @@"
-    on a line of its own: "{|select |} ^ columns ^ {| from |} ^ table ^ {| as this where " the row asked by {l} "|}"
+    on a line of its own: "{|select |} ^ columns ^ {| from |} ^ table ^ {| as this where " the row asked by {l} " order by " what orders those by {l} "|}"
+
+  what orders those by {l: lookup}:
+    each {p: property}, with ", " between: "this." {c: text} in double quotes
+      where: {l} is of {r: record type}
+      where: {p} is in {r}
+      where: {p} is kept in the column {c}
+      when: {p} is in the key
+
+  the sorts of the key by {l: lookup}:
+    each {p: property}, with ", " between: "?::" {s: sort} " /* " {c: text} in double quotes " */"
+      where: {l} is of {r: record type}
+      where: {p} is in {r}
+      where: {p} is kept in the column {c}
+      when: {p} is in the key
+      when: {p} holds {s}

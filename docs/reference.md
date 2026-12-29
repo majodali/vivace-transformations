@@ -348,6 +348,9 @@ fits states the facts beneath it.
 - What is skipped may stand between two pieces, and wherever a quoted text has a space.
   `"!" "]"` allows a space between the two, and `"!]"` does not. A word ends where a name
   would: `"type"` does not fit `typed`.
+- A name can go on from a text: `"first_" the name of {l}` is one word, `first_by_member`.
+  It is so whenever the text ends in what a name can have in it, and the name comes right
+  after. Nothing can stand between the two. `"type " the name of {t}` is two words.
 - A name first given on a line, `{t: object type}`, speaks of a thing written anywhere in
   the text. It must be the name of exactly one, or of one for which each `where:` holds.
 - A text that does not fit is refused, with the line of the furthest place reached and

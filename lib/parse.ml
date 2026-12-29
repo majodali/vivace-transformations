@@ -135,6 +135,27 @@ let read (g : Grammar.t) text : (state, int * string) result =
     |> List.filter (( <> ) "")
     |> List.fold_left (fun pos t -> Option.bind pos (token t)) (Some pos)
   in
+  (* A text that a name goes on from, as in "first_" and then a name: the word
+     does not end between them, and nothing is skipped there. *)
+  let joined s pos =
+    let words =
+      String.split_on_char ' '
+        (String.map (fun c -> if c = '\n' then ' ' else c) s)
+      |> List.filter (( <> ) "")
+    in
+    match List.rev words with
+    | [] -> Some pos
+    | last :: before ->
+        let pos = fixed (String.concat " " (List.rev before)) pos in
+        let start pos =
+          let stop = pos + String.length last in
+          if at pos last && stop < n && Grammar.in_name g text.[stop] then
+            Some stop
+          else None
+        in
+        Option.bind pos
+          (find (sprintf "%s and a name right after it" (quoted last)) start)
+  in
   let first c =
     g.word.first (if g.any_case then Char.lowercase_ascii c else c)
   in
@@ -237,10 +258,17 @@ let read (g : Grammar.t) text : (state, int * string) result =
   and line env st (l : Grammar.line) =
     let start = st.pos in
     let* st, env =
-      List.fold_left
-        (fun acc i -> Option.bind acc (fun s -> item l s i))
-        (Some (st, env))
-        l.items
+      let rec go (st, env) = function
+        | [] -> Some (st, env)
+        | Grammar.Fixed s :: (Name_of _ :: _ as rest) when Grammar.goes_on g s
+          ->
+            let* pos = joined s st.pos in
+            go ({ st with pos }, env) rest
+        | i :: rest ->
+            let* s = item l (st, env) i in
+            go s rest
+      in
+      go (st, env) l.items
     in
     let id = List.length st.searches in
     let st =
