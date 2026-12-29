@@ -112,7 +112,7 @@ From one schema to itself there is nothing to do.
 
 Choices that do not hold together.
 
-  $ change() { cp was.sql next.sql; sed -i "$1" next.sql; transform parse next.sql sql > next.model; printf 'apply: sql change\nto:\n  old: was\n  new: next\nchoices:\n' > next.apply; shift; for c in "$@"; do echo "  $c" >> next.apply; done; transform apply next.apply > next.out; grep '^  - ' next.out || (transform print next.out sql-change | grep -v '^$'); }
+  $ change() { sed "$1" was.sql > next.sql; transform parse next.sql sql > next.model; printf 'apply: sql change\nto:\n  old: was\n  new: next\nchoices:\n' > next.apply; shift; for c in "$@"; do echo "  $c" >> next.apply; done; transform apply next.apply > next.out; grep '^  - ' next.out || (transform print next.out sql-change | grep -v '^$'); }
 
 Dropped, and there.
 

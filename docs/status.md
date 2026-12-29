@@ -82,6 +82,9 @@ opam exec --switch=5.3.0 -- dune fmt       # must leave no diff before a commit
 opam exec --switch=5.3.0 -- dune promote   # accept new expected output, after reading the diff
 ```
 
+A test gets its files read-only, and so are copies of them. Root can write over those and
+CI cannot. So a test writes `sed ... a > b`, and does not `cp a b` to change `b` later.
+
 On a fresh machine with no OCaml, one way:
 
 ```bash
