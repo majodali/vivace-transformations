@@ -1,0 +1,11 @@
+# The steps to the tables of library-next.sql (docs/proposal.md, 20.2).
+
+apply: sql change
+to:
+  old: library-sql
+  new: library-next
+
+choices:
+  copy / kept_for was copy.set_aside_for
+  reminder is dropped
+  member / joined is filled with "2026-01-01"

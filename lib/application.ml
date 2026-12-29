@@ -17,8 +17,8 @@ type result_ =
 let sprintf = Printf.sprintf
 let quoted = Words.quoted
 
-(** The transformation and the input that a document names. *)
-let names text : (string * string, int * string) result =
+(** The transformation and the input or inputs that a document names. *)
+let names text : (string * (int * Pair.input), int * string) result =
   match Source.parse text with
   | exception Source.Error (line, s) -> Error (line, s)
   | nodes -> (
@@ -30,8 +30,9 @@ let names text : (string * string, int * string) result =
             | _ -> None)
           nodes
       in
-      match (find "apply", find "to") with
-      | Some a, Some t -> Ok (a, t)
+      match (find "apply", Pair.read "to" nodes) with
+      | _, Some (Error e) -> Error e
+      | Some a, Some (Ok t) -> Ok (a, t)
       | None, _ ->
           Error (1, "An application names its transformation: `apply: NAME`.")
       | _, None -> Error (1, "An application names its input: `to: NAME`."))
@@ -116,6 +117,7 @@ let read_choices (t : Transformation.t) (input : Model.t) nodes :
     (fun (n : Source.node) ->
       match Words.key n.text with
       | Some (("apply" | "to" | "about"), v) when v <> "" -> leaf n
+      | Some ("to", "") when n.children <> [] -> ()
       | Some ("choices", "") -> List.iter choice n.children
       | Some ("choices", _) ->
           problem n.line "Each goes on its own line, indented under `choices:`."

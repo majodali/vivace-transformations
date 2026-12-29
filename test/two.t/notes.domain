@@ -1,0 +1,11 @@
+domain: notes
+nameless kinds: note
+facts:
+  {note} is about {text}
+    about: The crop.
+    exactly one {text}
+  {note} says {text}
+    about: What to do.
+    exactly one {text}
+  {note} is late
+    about: It is not ripe when it is wanted.

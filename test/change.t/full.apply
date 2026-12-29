@@ -1,0 +1,18 @@
+apply: sql change
+to:
+  old: was
+  new: now
+
+choices:
+  store was shop
+  clerk / store was clerk / shop
+  poster is dropped
+  shelf / note is dropped
+  clerk / badge is dropped
+  store / open is filled with "true"
+  store / street is filled with "it's not known"
+  shelf / row is filled with "1"
+  shop / unique key 1 is called "shop_place"
+  shelf has a key called "shelf_place"
+  foreign key 3 is called "clerk_boss"
+  index 2 is called "clerk_by_boss"

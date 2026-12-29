@@ -103,21 +103,30 @@ let with_metamodel ~read_file ~exists path name f =
             path (Words.quoted name) beside
             (Words.and_list (List.map fst Shipped.all)) )
 
-(** A transformation, checked or not, with its two metamodels. *)
+(** A transformation, checked or not, with the metamodel of its input, or of
+    each input with its word, and that of its output. *)
 let with_transformation ~read_file ~exists path f =
   with_file read_file path (fun text ->
       match Transformation.metamodels_named text with
       | Error e -> unread path e
-      | Ok (from, to_) ->
+      | Ok (line, from, to_) -> (
           let metamodel = with_metamodel ~read_file ~exists path in
-          metamodel from (fun from ->
-              metamodel to_ (fun to_ ->
-                  match
-                    Transformation.read ~from:from.metamodel ~to_:to_.metamodel
-                      text
-                  with
-                  | Error e -> unread path e
-                  | Ok c -> f c from to_)))
+          let read (from : Metamodel.t) inputs =
+            metamodel to_ (fun to_ ->
+                match Transformation.read ~from ~to_:to_.metamodel text with
+                | Error e -> unread path e
+                | Ok c -> f c inputs to_)
+          in
+          match from with
+          | One from -> metamodel from (fun d -> read d.metamodel (`One d))
+          | Two ((w, a), (w', b)) ->
+              metamodel a (fun a ->
+                  metamodel b (fun b ->
+                      match
+                        Pair.metamodel (w, a.metamodel) (w', b.metamodel)
+                      with
+                      | Error e -> unread path (line, e)
+                      | Ok from -> read from (`Two ((w, a), (w', b)))))))
 
 let grammar (c : Grammar.checked) =
   let g = c.grammar in
@@ -251,6 +260,40 @@ let with_input ~read_file ~exists path name (from : Document.checked) f =
         (Words.quoted name)
         (if of_domains then domain ^ " or " ^ model_ else model_) )
 
+(** The input of an application, or its two as one. *)
+let with_inputs ~read_file ~exists path (line, (given : Pair.input)) from f =
+  let with_input = with_input ~read_file ~exists path in
+  match (given, from) with
+  | One name, `One d -> with_input name d f
+  | Two (a, b), `Two (((w, d), (w', d')) as from) -> (
+      let named w =
+        List.find_map (fun (x, n) -> if x = w then Some n else None) [ a; b ]
+      in
+      match (named w, named w') with
+      | Some x, Some y ->
+          with_input x d (fun x ->
+              with_input y d' (fun y ->
+                  let (_, (d : Document.checked)), (_, (d' : Document.checked))
+                      =
+                    from
+                  in
+                  f (Pair.model (w, d.metamodel, x) (w', d'.metamodel, y))))
+      | _ ->
+          unread path
+            ( line,
+              sprintf "The inputs of the transformation are called %s and %s."
+                (Words.quoted w) (Words.quoted w') ))
+  | One _, `Two ((w, _), (w', _)) ->
+      unread path
+        ( line,
+          sprintf
+            "The transformation has two inputs. Give both under `to:`, as `%s: \
+             NAME` and `%s: NAME`."
+            w w' )
+  | Two _, `One _ ->
+      unread path
+        (line, "The transformation has one input. Give it as `to: NAME`.")
+
 let apply ~read_file ~exists path =
   if Filename.extension path <> ".apply" then
     (2, sprintf "%s is not an application (NAME.apply).\n" path)
@@ -282,7 +325,7 @@ let apply ~read_file ~exists path =
                           (snd (transformation c)) )
                     else
                       let t = c.transformation in
-                      with_input ~read_file ~exists path input from (fun m ->
+                      with_inputs ~read_file ~exists path input from (fun m ->
                           match Application.apply t ~to_ m text with
                           | Error e -> unread path e
                           | Ok (Made (out, settled)) ->

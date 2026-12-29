@@ -18,6 +18,25 @@ let write s =
   Buffer.add_char b '"';
   Buffer.contents b
 
+(** Text in single quotes as SQL writes it: each of them in it is doubled. *)
+let write_single s =
+  "'" ^ String.concat "''" (String.split_on_char '\'' s) ^ "'"
+
+let read_single s at : (string * int, string) result option =
+  let n = String.length s in
+  let b = Buffer.create 16 in
+  let rec go i =
+    if i >= n then Error "This text is not closed."
+    else if s.[i] <> '\'' then (
+      Buffer.add_char b s.[i];
+      go (i + 1))
+    else if i + 1 < n && s.[i + 1] = '\'' then (
+      Buffer.add_char b '\'';
+      go (i + 2))
+    else Ok (Buffer.contents b, i + 1)
+  in
+  if at >= n || s.[at] <> '\'' then None else Some (go (at + 1))
+
 exception Bad of string
 
 (** The text whose opening quote is at [at], and where it ends; or why it is not

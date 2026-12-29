@@ -1,0 +1,110 @@
+# The tables of library-next.sql, as it is parsed.
+
+model: library-next
+metamodel: sql-schema
+
+tables:
+  member
+  title
+  copy
+  loan
+  hold
+  visit
+
+columns:
+  member / name named "name"
+  member / joined named "joined"
+  title / name named "name"
+  title / pages named "pages"
+  copy / name named "name"
+  copy / title named "title"
+  copy / on_the_shelf named "on_the_shelf"
+  copy / kept_for named "kept_for"
+  loan / copy named "copy"
+  loan / member named "member"
+  hold / member named "member"
+  hold / title named "title"
+  visit / member named "member"
+  visit / day named "day"
+
+foreign keys:
+  foreign key 1
+  foreign key 2
+  foreign key 3
+  foreign key 4
+  foreign key 5
+  foreign key 6
+  foreign key 7
+
+indexes:
+  index 1
+  index 2
+  index 3
+  index 4
+
+facts:
+  member / name holds text
+  member / name is required
+  member / name is in member
+  member / joined holds date
+  member / joined is required
+  member / joined is in member
+  member / name is in the primary key
+  title / name holds text
+  title / name is required
+  title / name is in title
+  title / pages holds bigint
+  title / pages is in title
+  title / name is in the primary key
+  copy / name holds text
+  copy / name is required
+  copy / name is in copy
+  copy / title holds text
+  copy / title is in copy
+  copy / on_the_shelf holds boolean
+  copy / on_the_shelf is required
+  copy / on_the_shelf is in copy
+  copy / kept_for holds text
+  copy / kept_for is in copy
+  copy / name is in the primary key
+  loan / copy holds text
+  loan / copy is required
+  loan / copy is in loan
+  loan / member holds text
+  loan / member is required
+  loan / member is in loan
+  loan / copy is in the primary key
+  hold / member holds text
+  hold / member is required
+  hold / member is in hold
+  hold / title holds text
+  hold / title is required
+  hold / title is in hold
+  hold / member is in the primary key
+  hold / title is in the primary key
+  visit / member holds text
+  visit / member is required
+  visit / member is in visit
+  visit / day holds date
+  visit / day is required
+  visit / day is in visit
+  visit / member is in the primary key
+  visit / day is in the primary key
+  foreign key 1 is from copy / title
+  foreign key 1 leads to title
+  foreign key 2 is from copy / kept_for
+  foreign key 2 leads to member
+  foreign key 3 is from loan / copy
+  foreign key 3 leads to copy
+  foreign key 4 is from loan / member
+  foreign key 4 leads to member
+  foreign key 5 is from hold / member
+  foreign key 5 leads to member
+  foreign key 6 is from hold / title
+  foreign key 6 leads to title
+  foreign key 7 is from visit / member
+  foreign key 7 leads to member
+  index 1 is of copy / title
+  index 2 is of copy / kept_for
+  index 3 is of loan / member
+  index 4 is of hold / title

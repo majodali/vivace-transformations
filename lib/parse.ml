@@ -159,10 +159,8 @@ let read (g : Grammar.t) text : (state, int * string) result =
   let first c =
     g.word.first (if g.any_case then Char.lowercase_ascii c else c)
   in
-  let name kind =
-    find
-      (sprintf "the name of %s" (Words.a kind))
-      (fun pos ->
+  let name what =
+    find what (fun pos ->
         if pos < n && first text.[pos] then (
           let i = ref (pos + 1) in
           while !i < n && Grammar.in_name g text.[!i] do
@@ -193,9 +191,10 @@ let read (g : Grammar.t) text : (state, int * string) result =
               (scan text pos))
     | None, None -> fun _ -> None
   in
-  let quoted_text =
-    find "a text in double quotes" (fun pos ->
-        match Quote.read text pos with
+  let name_of kind = name (sprintf "the name of %s" (Words.a kind)) in
+  let quoted_text what read =
+    find what (fun pos ->
+        match read text pos with
         | None -> None
         | Some (Ok (s, stop))
           when not (String.exists (fun c -> c = '"' || c < ' ') s) ->
@@ -220,8 +219,16 @@ let read (g : Grammar.t) text : (state, int * string) result =
         let* w, pos = value (List.assoc v l.binds) st.pos in
         given v (Word w) ({ st with pos }, env)
     | Quoted v ->
-        let* w, pos = quoted_text st.pos in
+        let* w, pos = quoted_text "a text in double quotes" Quote.read st.pos in
         given v (Word w) ({ st with pos }, env)
+    | Single v ->
+        let* w, pos =
+          quoted_text "a text in single quotes" Quote.read_single st.pos
+        in
+        given v (Word w) ({ st with pos }, env)
+    | As_name v ->
+        let* w, _, pos = name "a name" st.pos in
+        given v (Word (quoted w)) ({ st with pos }, env)
     | Part (i, v) ->
         let p = List.nth g.parts i in
         (* Beside a name that facts find, it speaks of what they find. *)
@@ -236,7 +243,7 @@ let read (g : Grammar.t) text : (state, int * string) result =
         match List.assoc_opt v env with
         | Some (Thing i) -> (
             let t = Ints.find i st.things in
-            let* name, at, pos = name t.kind st.pos in
+            let* name, at, pos = name_of t.kind st.pos in
             match t.name with
             | Some other when other <> name ->
                 want at (quoted other);
@@ -246,7 +253,7 @@ let read (g : Grammar.t) text : (state, int * string) result =
                 Some ({ st with pos; things }, env))
         | _ ->
             let kind = List.assoc v l.binds in
-            let* name, at, pos = name kind st.pos in
+            let* name, at, pos = name_of kind st.pos in
             given v (Named { kind; name; at }) ({ st with pos }, env))
   (* A name given on this line. The second time it must be the same. *)
   and given v x (st, env) =
@@ -260,8 +267,8 @@ let read (g : Grammar.t) text : (state, int * string) result =
     let* st, env =
       let rec go (st, env) = function
         | [] -> Some (st, env)
-        | Grammar.Fixed s :: (Name_of _ :: _ as rest) when Grammar.goes_on g s
-          ->
+        | Grammar.Fixed s :: ((Name_of _ | As_name _) :: _ as rest)
+          when Grammar.goes_on g s ->
             let* pos = joined s st.pos in
             go ({ st with pos }, env) rest
         | i :: rest ->

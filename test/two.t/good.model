@@ -1,0 +1,11 @@
+model: good
+metamodel: said
+dishes: soup, pie
+facts:
+  soup is told as "the chef's own -- hot \ 'fresh'"
+  soup is kept under "s1"
+  soup costs 4.5
+  soup was "broth"
+  pie is told as ""
+  pie is kept under "p"
+  pie costs 3

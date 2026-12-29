@@ -1,0 +1,10 @@
+domain: shop
+kinds: crop, shelf (shelves)
+values:
+  season: summer, spring, autumn
+facts:
+  {crop} is on {shelf}
+    about: It is sold from there.
+    at most one {shelf}
+  {crop} is wanted in {season}
+    about: Buyers ask for it then.

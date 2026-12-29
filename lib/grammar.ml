@@ -11,6 +11,8 @@ type item =
   | Name_of of string  (** the name of the thing so called here *)
   | Value of string
   | Quoted of string  (** a text, as JSON writes one *)
+  | Single of string  (** a text, as SQL writes one *)
+  | As_name of string  (** a text that is held to what a name can be *)
   | Part of int * string  (** another part, of the thing so called here *)
 
 type line = {
@@ -289,7 +291,7 @@ let read_items (m : Metamodel.t) headings scope text :
           | Some why -> Error why)
     else
       match braces at with
-      | Some (inside, j) ->
+      | Some (inside, j) -> (
           let* v, k, binds = named binds inside in
           if is_thing k then
             Error
@@ -298,14 +300,23 @@ let read_items (m : Metamodel.t) headings scope text :
                   writes it."
                  v k v)
           else
-            let as_json = " in double quotes" in
-            if not (Phrase.has_at ~lower ~at:j as_json) then
-              go j (Value v :: items) binds
-            else if k <> "text" then
-              Error
-                (sprintf "{%s} is %s. Only a text is written in double quotes."
-                   v (Words.a k))
-            else go (j + String.length as_json) (Quoted v :: items) binds
+            let ways =
+              [
+                (" in double quotes", Quoted v);
+                (" in single quotes", Single v);
+                (" as a name", As_name v);
+              ]
+            in
+            match
+              List.find_opt (fun (w, _) -> Phrase.has_at ~lower ~at:j w) ways
+            with
+            | None -> go j (Value v :: items) binds
+            | Some (way, _) when k <> "text" ->
+                Error
+                  (sprintf "{%s} is %s. Only a text is written%s." v (Words.a k)
+                     way)
+            | Some (way, item) ->
+                go (j + String.length way) (item :: items) binds)
       | None -> (
           let mention i h =
             match (h.form, h.gives) with
@@ -321,8 +332,8 @@ let read_items (m : Metamodel.t) headings scope text :
               Error
                 (sprintf
                    "I can't read %s. A line has texts in double quotes, `the \
-                    name of {t}`, values as {s}, `{s} in double quotes`, and \
-                    other parts (%s)."
+                    name of {t}`, values as {s}, `{s} in double quotes`, `{s} \
+                    in single quotes`, `{s} as a name`, and other parts (%s)."
                    (quoted (String.sub text at (n - at)))
                    (String.concat ", "
                       (List.filter_map
@@ -710,7 +721,8 @@ let read ~(of_ : Metamodel.t) text : (checked, int * string) result =
                           mentions var w
                           && List.exists
                                (function
-                                 | Value v | Quoted v -> mentions v w
+                                 | Value v | Quoted v | Single v | As_name v ->
+                                     mentions v w
                                  | _ -> false)
                                l.items
                         in

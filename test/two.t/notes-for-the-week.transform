@@ -1,0 +1,33 @@
+transformation: notes for the week
+about: what to bring from the garden to the shop
+from:
+  grown: garden
+  sold: shop
+to: notes
+choices:
+  {s: sold crop} is what we call {g: grown crop}
+    about: If the shop has another name for it.
+    at most one {g}
+  {grown bed} is left alone
+    about: Nothing is picked from it.
+defines:
+  {s: sold crop} is {g: grown crop} by its name
+    about: One name is one crop.
+    when: the name of {s} is the name of {g}
+requires:
+  what is on a shelf is grown
+    for each: {s: sold crop}, {h: sold shelf}
+    when: {s} is on {h}
+    either: {s} is what we call some {grown crop}
+    or: {s} is some {grown crop} by its name
+rules:
+  the note on {s: sold crop} from {g: grown crop}: a note
+    when: {s} is what we call {g}
+    when: {g} is sown in {b: grown bed}
+    when: it is not so that {b} is left alone
+    so that:
+      it is about the name of {s}
+      it says "pick the " the name of {g} " of " the name of {b}
+      it is late
+        when: {s} is wanted in {w: season}
+        when: it is not so that {g} is ripe in {w}

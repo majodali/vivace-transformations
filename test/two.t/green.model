@@ -1,0 +1,12 @@
+model: green
+metamodel: garden
+beds: North, South
+crops:
+  bean named "runner bean"
+  pea
+facts:
+  bean is sown in North
+  bean is ripe in summer
+  pea is sown in South
+  pea is ripe in spring
+  North is next to South

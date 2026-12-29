@@ -1,0 +1,19 @@
+domain: garden
+kinds: bed, crop
+values:
+  season: spring, summer, autumn
+facts:
+  {crop} is sown in {bed}
+    about: It grows there.
+    at most one {bed}
+  {crop} is ripe in {season}
+    about: When it is picked.
+    at most one {season}
+  {a: bed} is next to {b: bed}
+    about: They touch.
+    not so: {a: bed} is away from {b: bed}
+must hold:
+  what is sown is ripe some time
+    for each: {c: crop}, {b: bed}
+    when: {c} is sown in {b}
+    then: {c} is ripe in some {season}
