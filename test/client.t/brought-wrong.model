@@ -1,0 +1,47 @@
+# One fault for each thing that must hold of what is found in another record.
+
+model: brought wrong
+metamodel: client
+record types: Loan
+properties:
+  copy named "copy"
+  member named "member"
+  title named "title"
+  both named "both"
+  neither named "neither"
+  lost named "lost"
+lookups:
+  byTitle named "byTitle"
+facts:
+  Loan is kept in the table "loan"
+  copy is in Loan
+  copy is kept in the column "copy"
+  copy holds text
+  copy is in the key
+  member is in Loan
+  member is kept in the column "member"
+  member holds text
+  title is in Loan
+  title is found through the column "copy"
+  title is read from the table "copy"
+  title is read from the column "title"
+  title is looked for in the column "name"
+  title holds text
+  title is given
+  title can be other
+  both is in Loan
+  both is kept in the column "both"
+  both is found through the column "copy"
+  both is read from the table "copy"
+  both is read from the column "title"
+  both is looked for in the column "name"
+  both holds text
+  neither is in Loan
+  neither holds text
+  lost is in Loan
+  lost is found through the column "elsewhere"
+  lost is read from the table "copy"
+  lost holds text
+  byTitle is of Loan
+  byTitle goes by title
+  byTitle finds many

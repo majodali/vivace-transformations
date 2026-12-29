@@ -28,6 +28,12 @@ text:
     a blank line
     "let numeric : numeric Row.t = Row.string"
     a blank line
+    "let or_same c ="
+    on a line of its own: "Row.product (fun changed v -> Ok (if changed then v else None))"
+    on a line of its own: "@@ Row.proj Row.bool Option.is_some"
+    on a line of its own: "@@ Row.proj (Row.option c) Fun.id"
+    on a line of its own: "@@ Row.proj_end"
+    a blank line
     each {r: record type}, with a blank line between: the record type {r}
 
   the record type {r: record type}:
@@ -81,6 +87,11 @@ text:
     either: the plain type of {p} " option"
       when: {p} may be null
     or: the plain type of {p}
+
+  the changed type of {p: property}:
+    either: the plain type of {p} " option option"
+      when: {p} may be null
+    or: the plain type of {p} " option"
 
   the plain type of {p: property}:
     either: "string"
@@ -184,19 +195,41 @@ text:
       when: {p} is given
 
   the row to change in {r: record type}:
+    "type changes = {"
+    each {p: property}, on a line of its own: the name of {p} " : " the plain type of {p} ";"
+      where: {p} is in {r}
+      when: {p} is in the key
+    each {p: property}, on a line of its own: the name of {p} " : " the changed type of {p} ";"
+      where: {p} is in {r}
+      when: {p} can be other
+    "}"
+    a blank line
+    "let changes " the names that may change in {r} " ({ " the fields of a key of {r} " } : key) : changes ="
+    on a line of its own: "{ " the fields that change in {r} "; (* by *) " the fields of a key of {r} " }"
+    a blank line
     "let changed ="
     on a line of its own: the making of a changed row of {r}
 
   the making of a changed row of {r: record type}:
-    "Row.product (fun " the names that change in {r} " (* by *) " the names of a key of {r} " -> Ok ({ " the fields in {r} " } : t))"
-    each {p: property}, on a line of its own: "@@ Row.proj " the codec of {p} " (fun (r : t) -> r." the name of {p} ")"
+    "Row.product (fun " the names that change in {r} " (* by *) " the names of a key of {r} " -> Ok ({ " the fields that change in {r} "; (* by *) " the fields of a key of {r} " } : changes))"
+    each {p: property}, on a line of its own: "@@ Row.proj (or_same " the codec of {p} ") (fun (r : changes) -> r." the name of {p} ")"
       where: {p} is in {r}
       when: {p} can be other
     on a line of its own: "(* by *)"
-    each {p: property}, on a line of its own: "@@ Row.proj " the plain codec of {p} " (fun (r : t) -> r." the name of {p} ")"
+    each {p: property}, on a line of its own: "@@ Row.proj " the plain codec of {p} " (fun (r : changes) -> r." the name of {p} ")"
       where: {p} is in {r}
       when: {p} is in the key
     on a line of its own: "@@ Row.proj_end"
+
+  the names that may change in {r: record type}:
+    each {p: property}, with " " between: "?" the name of {p}
+      where: {p} is in {r}
+      when: {p} can be other
+
+  the fields that change in {r: record type}:
+    each {p: property}, with "; " between: the name of {p}
+      where: {p} is in {r}
+      when: {p} can be other
 
   the names that change in {r: record type}:
     each {p: property}, with " " between: the name of {p}
@@ -204,12 +237,20 @@ text:
       when: {p} can be other
 
   the columns of {r: record type}:
-    each {p: property}, with ", " between: {c: text} in double quotes " as " the name of {p} in double quotes
+    each {p: property}, with ", " between: the source of {p} " as " the name of {p} in double quotes
       where: {p} is in {r}
+
+  the source of {p: property}:
+    either: "this." {c: text} in double quotes
       when: {p} is kept in the column {c}
+    or: "(select other." {c: text} in double quotes " from " {t: text} in double quotes " as other where other." {k: text} in double quotes " = this." {q: text} in double quotes ")"
+      when: {p} is read from the column {c}
+      when: {p} is read from the table {t}
+      when: {p} is looked for in the column {k}
+      when: {p} is found through the column {q}
 
   the row by a key of {r: record type}:
-    each {p: property}, with " and " between: {c: text} in double quotes " = ?::" {s: sort}
+    each {p: property}, with " and " between: "this." {c: text} in double quotes " = ?::" {s: sort}
       where: {p} is in {r}
       where: {p} is kept in the column {c}
       when: {p} is in the key
@@ -229,7 +270,7 @@ text:
       when: {p} holds {s}
 
   the columns that change in {r: record type}:
-    each {p: property}, with ", " between: {c: text} in double quotes " = ?::" {s: sort}
+    each {p: property}, with ", " between: {c: text} in double quotes " = case when ?::boolean then ?::" {s: sort} " else this." {c} in double quotes " end"
       where: {p} is in {r}
       where: {p} is kept in the column {c}
       when: {p} can be other
@@ -237,23 +278,23 @@ text:
 
   the request for all of {r: record type}:
     "static T.(unit -->* t) @@"
-    on a line of its own: "{|select |} ^ columns ^ {| from |} ^ table"
+    on a line of its own: "{|select |} ^ columns ^ {| from |} ^ table ^ {| as this|}"
 
   the request for one of {r: record type}:
     "static T.(key -->? t) @@"
-    on a line of its own: "{|select |} ^ columns ^ {| from |} ^ table ^ {| where " the row by a key of {r} "|}"
+    on a line of its own: "{|select |} ^ columns ^ {| from |} ^ table ^ {| as this where " the row by a key of {r} "|}"
 
   the request to add to {r: record type}:
     on a line of its own: "static T.(fresh -->! t) @@"
-    on a line of its own: "{|insert into |} ^ table ^ {| (" the columns given to {r} ") select " the values given to {r} " returning |} ^ columns"
+    on a line of its own: "{|insert into |} ^ table ^ {| as this (" the columns given to {r} ") select " the values given to {r} " returning |} ^ columns"
 
   the request to change {r: record type}:
     on a line of its own: "static T.(changed -->? t) @@"
-    on a line of its own: "{|update |} ^ table ^ {| set " the columns that change in {r} " where " the row by a key of {r} " returning |} ^ columns"
+    on a line of its own: "{|update |} ^ table ^ {| as this set " the columns that change in {r} " where " the row by a key of {r} " returning |} ^ columns"
 
   the request to remove from {r: record type}:
     on a line of its own: "static T.(key -->? t) @@"
-    on a line of its own: "{|delete from |} ^ table ^ {| where " the row by a key of {r} " returning |} ^ columns"
+    on a line of its own: "{|delete from |} ^ table ^ {| as this where " the row by a key of {r} " returning |} ^ columns"
 
   the lookup {l: lookup}:
     "type " the name of {l} " = {"
@@ -293,7 +334,7 @@ text:
       when: {l} goes by {p}
 
   the row asked by {l: lookup}:
-    each {p: property}, with " and " between: {c: text} in double quotes " = ?::" {s: sort}
+    each {p: property}, with " and " between: "this." {c: text} in double quotes " = ?::" {s: sort}
       where: {l} is of {r: record type}
       where: {p} is in {r}
       where: {p} is kept in the column {c}
@@ -302,8 +343,8 @@ text:
 
   the request for one by {l: lookup}:
     on a line of its own: "static T.(" the name of {l} " -->? t) @@"
-    on a line of its own: "{|select |} ^ columns ^ {| from |} ^ table ^ {| where " the row asked by {l} "|}"
+    on a line of its own: "{|select |} ^ columns ^ {| from |} ^ table ^ {| as this where " the row asked by {l} "|}"
 
   the request for many by {l: lookup}:
     on a line of its own: "static T.(" the name of {l} " -->* t) @@"
-    on a line of its own: "{|select |} ^ columns ^ {| from |} ^ table ^ {| where " the row asked by {l} "|}"
+    on a line of its own: "{|select |} ^ columns ^ {| from |} ^ table ^ {| as this where " the row asked by {l} "|}"

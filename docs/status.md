@@ -24,7 +24,7 @@ Read next: [proposal.md](proposal.md) (design, worked example, rulings, order) a
 Work is on branch `first-case`; cloud sessions work on a `claude/...` branch
 starting from it. There is no `main` branch yet.
 
-| Step (§9, §10.10 from 8, §11.9 from 11, §12.9 from 13, §13.9 from 14, §14.8 from 16, and §15.9 from 18) | State |
+| Step (§9, §10.10 from 8, §11.9 from 11, §12.9 from 13, §13.9 from 14, §14.8 from 16, §15.9 from 18, and §16.8 from 20) | State |
 |---|---|
 | 1. `.domain` with constraints (E1–E5); a `.model` checked against a metamodel | Built, tested |
 | 2. The two metamodels of §5; a `.domain` read as a model of `domain-model` | Built, tested |
@@ -45,6 +45,7 @@ starting from it. There is no `main` branch yet.
 | 17. `ocaml.grammar` | Built, tested; the library's text and that of the hard case compiled, and ran against PostgreSQL 16 |
 | 18. `types`, data model → types, `typescript-types.grammar` | Built, tested; the library's text and that of a harder case compiled |
 | 19. The names of other things in a part beside a name (E23), `ocaml-types.grammar` | Built, tested; the texts compiled |
+| 20. Values brought along a foreign key, and partial changes, in clients | Built, tested; the texts of the library and the hard case compiled, and ran against PostgreSQL 16 |
 
 The CLI (`bin/main.ml`) has six commands:
 
@@ -128,7 +129,7 @@ describe, read the output back, check it.
 | `examples/library/sql-from-records.transform`, `library-sql.apply`, `library-sql.model` | Data model → SQL schema, §11.5, with the expected output by hand from the SQL of §11.2 |
 | `examples/library/library.groovy` | The text of §12.2, written by hand: the acceptance test for step 13 |
 | `examples/library/graph-from-facts.transform`, `library-graph.apply`, `library-graph.model` | Domain model → graph schema, §12.5, with the expected output by hand from the text of §12.2 |
-| `examples/library/library.ts` | The text of §13.2, the whole of it |
+| `examples/library/library.ts` | The text of §13.2, the whole of it, as §16 has altered it |
 | `examples/library/client-from-sql.transform`, `library-client.apply`, `library-client.model` | SQL schema → client, §13.5, with the expected output by hand |
 | `examples/library/library-ocaml.apply`, `library-ocaml.model`, `library.ml` | The same client in OCaml, §14, with the expected model and text |
 | `examples/library/types-from-records.transform`, `library-types.apply`, `library-types.model`, `library-types.ts` | Data model → types, §15.4, with the expected model by hand, and the text of §15.2 |
@@ -195,10 +196,10 @@ and does not compile them. The OCaml ones in `examples/library` are kept from `d
 **Next is more that a client can be asked**: proposal §16, ruled 2026-12-29 (Q48 to Q53).
 
 - Step 20: values brought along a foreign key, in `client`, `client-from-sql.transform` and
-  both client grammars.
-- Step 21: pages and partial changes, in both grammars.
+  both client grammars, and partial changes. Built.
+- Step 21, next: pages, in both grammars.
 
-It was all tried on the tool as it stands. Left open so far:
+It was tried on the tool as it stands. Left open so far:
 
 - A list brought the other way, values two steps off, and pages of lookups (§16.6).
 - A vertex for a fact of three things (§12.8, Q29).

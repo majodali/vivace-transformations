@@ -26,8 +26,24 @@ facts:
     exactly one {record type}
 
   {property} is kept in the column {text}
-    about: Its values are those of that column.
-    exactly one {text}
+    about: Its values are those of that column, in the record type's own table.
+    at most one {text}
+
+  {property} is found through the column {text}
+    about: Its value is in another record, which that column of its own table leads to.
+    at most one {text}
+
+  {property} is read from the table {text}
+    about: The table of that other record.
+    at most one {text}
+
+  {property} is read from the column {text}
+    about: The column of that table with its value.
+    at most one {text}
+
+  {property} is looked for in the column {text}
+    about: The column of that table with the value of the column that leads there.
+    at most one {text}
 
   {property} holds {sort}
     about: Its values are of this type.
@@ -83,6 +99,38 @@ must hold:
     then: the name of {l} is not "add"
     then: the name of {l} is not "change"
     then: the name of {l} is not "remove"
+
+  a property is kept in a column, or found in another record
+    for each: {p: property}
+    either: {p} is kept in the column some {text}
+    or: {p} is found through the column some {text}
+    not both
+
+  what is found in another record says where
+    for each: {p: property}
+    when: {p} is found through the column some {text}
+    then: {p} is read from the table some {text}
+    then: {p} is read from the column some {text}
+    then: {p} is looked for in the column some {text}
+
+  what leads to another record is a column of the same one
+    for each: {p: property}, {r: record type}
+    when: {p} is found through the column {c: text}
+    when: {p} is in {r}
+    then: some {q: property} is in {r}
+    then: {q} is kept in the column {c}
+
+  what is found in another record is only read
+    for each: {p: property}
+    when: {p} is found through the column some {text}
+    then: it is not so that {p} is in the key
+    then: it is not so that {p} is given
+    then: it is not so that {p} can be other
+
+  no lookup goes by what is found in another record
+    for each: {l: lookup}, {p: property}
+    when: {l} goes by {p}
+    then: {p} is kept in the column some {text}
 
   every record type has a key
     for each: {r: record type}

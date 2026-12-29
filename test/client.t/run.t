@@ -4,26 +4,26 @@ can ask, set down by hand.
   $ E=../../examples/library
   $ cp $E/client-from-sql.transform $E/library-sql.model .
   $ transform check ../../metamodels/client.domain
-  client (a metamodel): 3 kinds of thing, 14 facts, 10 constraints
+  client (a metamodel): 3 kinds of thing, 18 facts, 15 constraints
   
   Sound.
   $ transform check client-from-sql.transform
-  client from sql (a transformation from sql-schema to client): 5 choices, 4 definitions, 0 requirements, 4 rules
+  client from sql (a transformation from sql-schema to client): 6 choices, 4 definitions, 1 requirement, 5 rules
   
   Sound.
   $ transform apply $E/library-client.apply > library.model
   $ transform check library.model
-  library sql (a model of client): 25 things, 103 facts
+  library sql (a model of client): 26 things, 110 facts
   
-  Valid: every limit and all 10 constraints of client hold.
+  Valid: every limit and all 15 constraints of client hold.
   $ transform same library.model $E/library-client.model
   The same, but for what things are called here.
 
-It is the same from the text of the tables.
+It is the same from the text of the tables, where a foreign key has a number.
 
   $ rm -f library-sql.model
   $ transform parse $E/library.sql sql > library-sql.model
-  $ cp $E/library-client.apply .
+  $ sed 's|loan to copy brings copy.title|foreign key 3 brings copy / title|' $E/library-client.apply > library-client.apply
   $ transform apply library-client.apply > from-text.model
   $ transform same from-text.model $E/library-client.model
   The same, but for what things are called here.
@@ -35,7 +35,7 @@ From an SQL file alone, made to be hard.
   $ transform check shop-client.model
   shop (a model of client): 19 things, 81 facts
   
-  Valid: every limit and all 10 constraints of client hold.
+  Valid: every limit and all 15 constraints of client hold.
   $ cat shop-client.model
   # Made by applying client from sql to shop.
   # The choices:
@@ -157,7 +157,7 @@ From an SQL file alone, made to be hard.
 Its text, in TypeScript.
 
   $ transform check ../../grammars/typescript.grammar
-  typescript (a grammar of client): 22 parts
+  typescript (a grammar of client): 24 parts
   
   Sound.
   $ transform print library.model typescript | diff - $E/library.ts
@@ -191,20 +191,20 @@ Its text, in TypeScript.
       begins: sql("begins"),
       open: sql("open"),
     };
-    const all = sql`${column.id} as "id", ${column.code} as "code", ${column.year} as "year", ${column.begins} as "begins", ${column.open} as "open"`;
+    const all = sql`this.${column.id} as "id", this.${column.code} as "code", this.${column.year} as "year", this.${column.begins} as "begins", this.${column.open} as "open"`;
     return {
       all: async (): Promise<Course[]> =>
-        await sql<Course[]>`select ${all} from ${table}`,
+        await sql<Course[]>`select ${all} from ${table} as this`,
       get: async (key: Key<Course, "id">): Promise<Course | undefined> =>
-        (await sql<Course[]>`select ${all} from ${table} where ${column.id} = ${key.id}`)[0],
+        (await sql<Course[]>`select ${all} from ${table} as this where this.${column.id} = ${key.id}`)[0],
       byCode: async (key: Key<Course, "code" | "year">): Promise<Course | undefined> =>
-        (await sql<Course[]>`select ${all} from ${table} where ${column.code} = ${key.code} and ${column.year} = ${key.year}`)[0],
+        (await sql<Course[]>`select ${all} from ${table} as this where this.${column.code} = ${key.code} and this.${column.year} = ${key.year}`)[0],
       add: async (row: Pick<Course, "code" | "year" | "begins" | "open">): Promise<Course> =>
-        (await sql<Course[]>`insert into ${table} (${column.code}, ${column.year}, ${column.begins}, ${column.open}) values (${row.code}, ${row.year}, ${row.begins}, ${row.open}) returning ${all}`)[0]!,
-      change: async (row: Course): Promise<Course | undefined> =>
-        (await sql<Course[]>`update ${table} set ${column.code} = ${row.code}, ${column.year} = ${row.year}, ${column.begins} = ${row.begins}, ${column.open} = ${row.open} where ${column.id} = ${row.id} returning ${all}`)[0],
+        (await sql<Course[]>`insert into ${table} as this (${column.code}, ${column.year}, ${column.begins}, ${column.open}) values (${row.code}, ${row.year}, ${row.begins}, ${row.open}) returning ${all}`)[0]!,
+      change: async (row: Key<Course, "id"> & Partial<Pick<Course, "code" | "year" | "begins" | "open">>): Promise<Course | undefined> =>
+        (await sql<Course[]>`update ${table} as this set ${column.code} = ${row.code === undefined ? column.code : sql`${row.code}`}, ${column.year} = ${row.year === undefined ? column.year : sql`${row.year}`}, ${column.begins} = ${row.begins === undefined ? column.begins : sql`${row.begins}`}, ${column.open} = ${row.open === undefined ? column.open : sql`${row.open}`} where this.${column.id} = ${row.id} returning ${all}`)[0],
       remove: async (key: Key<Course, "id">): Promise<Course | undefined> =>
-        (await sql<Course[]>`delete from ${table} where ${column.id} = ${key.id} returning ${all}`)[0],
+        (await sql<Course[]>`delete from ${table} as this where this.${column.id} = ${key.id} returning ${all}`)[0],
     };
   };
   
@@ -217,14 +217,14 @@ Its text, in TypeScript.
     const column = {
       id: sql("id"),
     };
-    const all = sql`${column.id} as "id"`;
+    const all = sql`this.${column.id} as "id"`;
     return {
       all: async (): Promise<Ticket[]> =>
-        await sql<Ticket[]>`select ${all} from ${table}`,
+        await sql<Ticket[]>`select ${all} from ${table} as this`,
       get: async (key: Key<Ticket, "id">): Promise<Ticket | undefined> =>
-        (await sql<Ticket[]>`select ${all} from ${table} where ${column.id} = ${key.id}`)[0],
+        (await sql<Ticket[]>`select ${all} from ${table} as this where this.${column.id} = ${key.id}`)[0],
       remove: async (key: Key<Ticket, "id">): Promise<Ticket | undefined> =>
-        (await sql<Ticket[]>`delete from ${table} where ${column.id} = ${key.id} returning ${all}`)[0],
+        (await sql<Ticket[]>`delete from ${table} as this where this.${column.id} = ${key.id} returning ${all}`)[0],
     };
   };
   
@@ -243,22 +243,22 @@ Its text, in TypeScript.
       constructor: sql("constructor"),
       nextClassId: sql("next_class_id"),
     };
-    const all = sql`${column.classId} as "classId", ${column.number} as "number", ${column.constructor} as "constructor", ${column.nextClassId} as "nextClassId"`;
+    const all = sql`this.${column.classId} as "classId", this.${column.number} as "number", this.${column.constructor} as "constructor", this.${column.nextClassId} as "nextClassId"`;
     return {
       all: async (): Promise<Seat[]> =>
-        await sql<Seat[]>`select ${all} from ${table}`,
+        await sql<Seat[]>`select ${all} from ${table} as this`,
       get: async (key: Key<Seat, "classId" | "number">): Promise<Seat | undefined> =>
-        (await sql<Seat[]>`select ${all} from ${table} where ${column.classId} = ${key.classId} and ${column.number} = ${key.number}`)[0],
+        (await sql<Seat[]>`select ${all} from ${table} as this where this.${column.classId} = ${key.classId} and this.${column.number} = ${key.number}`)[0],
       byClassId: async (key: Key<Seat, "classId">): Promise<Seat[]> =>
-        await sql<Seat[]>`select ${all} from ${table} where ${column.classId} = ${key.classId}`,
+        await sql<Seat[]>`select ${all} from ${table} as this where this.${column.classId} = ${key.classId}`,
       byNextClassId: async (key: Key<Seat, "nextClassId">): Promise<Seat[]> =>
-        await sql<Seat[]>`select ${all} from ${table} where ${column.nextClassId} = ${key.nextClassId}`,
+        await sql<Seat[]>`select ${all} from ${table} as this where this.${column.nextClassId} = ${key.nextClassId}`,
       add: async (row: Pick<Seat, "classId" | "number" | "constructor" | "nextClassId">): Promise<Seat> =>
-        (await sql<Seat[]>`insert into ${table} (${column.classId}, ${column.number}, ${column.constructor}, ${column.nextClassId}) values (${row.classId}, ${row.number}, ${row.constructor}, ${row.nextClassId}) returning ${all}`)[0]!,
-      change: async (row: Seat): Promise<Seat | undefined> =>
-        (await sql<Seat[]>`update ${table} set ${column.constructor} = ${row.constructor}, ${column.nextClassId} = ${row.nextClassId} where ${column.classId} = ${row.classId} and ${column.number} = ${row.number} returning ${all}`)[0],
+        (await sql<Seat[]>`insert into ${table} as this (${column.classId}, ${column.number}, ${column.constructor}, ${column.nextClassId}) values (${row.classId}, ${row.number}, ${row.constructor}, ${row.nextClassId}) returning ${all}`)[0]!,
+      change: async (row: Key<Seat, "classId" | "number"> & Partial<Pick<Seat, "constructor" | "nextClassId">>): Promise<Seat | undefined> =>
+        (await sql<Seat[]>`update ${table} as this set ${column.constructor} = ${row.constructor === undefined ? column.constructor : sql`${row.constructor}`}, ${column.nextClassId} = ${row.nextClassId === undefined ? column.nextClassId : sql`${row.nextClassId}`} where this.${column.classId} = ${row.classId} and this.${column.number} = ${row.number} returning ${all}`)[0],
       remove: async (key: Key<Seat, "classId" | "number">): Promise<Seat | undefined> =>
-        (await sql<Seat[]>`delete from ${table} where ${column.classId} = ${key.classId} and ${column.number} = ${key.number} returning ${all}`)[0],
+        (await sql<Seat[]>`delete from ${table} as this where this.${column.classId} = ${key.classId} and this.${column.number} = ${key.number} returning ${all}`)[0],
     };
   };
   
@@ -273,12 +273,12 @@ Its text, in TypeScript.
       code: sql("code"),
       title: sql("title"),
     };
-    const all = sql`${column.code} as "code", ${column.title} as "title"`;
+    const all = sql`this.${column.code} as "code", this.${column.title} as "title"`;
     return {
       all: async (): Promise<Country[]> =>
-        await sql<Country[]>`select ${all} from ${table}`,
+        await sql<Country[]>`select ${all} from ${table} as this`,
       get: async (key: Key<Country, "code">): Promise<Country | undefined> =>
-        (await sql<Country[]>`select ${all} from ${table} where ${column.code} = ${key.code}`)[0],
+        (await sql<Country[]>`select ${all} from ${table} as this where this.${column.code} = ${key.code}`)[0],
     };
   };
   $ transform parse shop.ts typescript > shop-back.model
@@ -300,9 +300,9 @@ a property out.
   $ transform parse less.ts typescript
   less.ts as typescript
   
-  Does not hold (2)
-    - For the property "Copy / title": `{property} is kept in the column {text}` has exactly one {text}, and here it has none.
-    - For the property "Hold / title": `{property} is kept in the column {text}` has exactly one {text}, and here it has none.
+  Problems (2)
+    - The text does not say that "title" is kept in the column {c: text}. [line 67]
+    - The text does not say that "title" is kept in the column {c: text}. [line 125]
   
   Not a valid model of client.
   [1]
@@ -339,9 +339,9 @@ Names in the style of another language.
 
 The same in OCaml.
 
-  $ cp $E/library-ocaml.apply .
+  $ cp $E/library-ocaml.apply $E/library-sql.model .
   $ transform check ../../grammars/ocaml.grammar
-  ocaml (a grammar of client): 40 parts
+  ocaml (a grammar of client): 44 parts
   
   Sound.
   $ transform apply library-ocaml.apply > ocaml.model
@@ -361,6 +361,12 @@ The same in OCaml.
   type numeric = string
   
   let numeric : numeric Row.t = Row.string
+  
+  let or_same c =
+    Row.product (fun changed v -> Ok (if changed then v else None))
+    @@ Row.proj Row.bool Option.is_some
+    @@ Row.proj (Row.option c) Fun.id
+    @@ Row.proj_end
   
   module Course = struct
     type t = {
@@ -391,15 +397,15 @@ The same in OCaml.
   
     let table = {|"class"|}
   
-    let columns = {|"id" as "id", "code" as "code", "year" as "year", "begins" as "begins", "open" as "is_open"|}
+    let columns = {|this."id" as "id", this."code" as "code", this."year" as "year", this."begins" as "begins", this."open" as "is_open"|}
   
     let all =
       static T.(unit -->* t) @@
-        {|select |} ^ columns ^ {| from |} ^ table
+        {|select |} ^ columns ^ {| from |} ^ table ^ {| as this|}
   
     let get =
       static T.(key -->? t) @@
-        {|select |} ^ columns ^ {| from |} ^ table ^ {| where "id" = ?::bigint|}
+        {|select |} ^ columns ^ {| from |} ^ table ^ {| as this where this."id" = ?::bigint|}
   
     type fresh = {
       code : string;
@@ -418,25 +424,36 @@ The same in OCaml.
   
     let add =
       static T.(fresh -->! t) @@
-      {|insert into |} ^ table ^ {| ("code", "year", "begins", "open") select ?::text as "code", ?::numeric as "year", ?::date as "begins", ?::boolean as "open" returning |} ^ columns
+      {|insert into |} ^ table ^ {| as this ("code", "year", "begins", "open") select ?::text as "code", ?::numeric as "year", ?::date as "begins", ?::boolean as "open" returning |} ^ columns
+  
+    type changes = {
+      id : int64;
+      code : string option;
+      year : numeric option;
+      begins : Ptime.t option option;
+      is_open : bool option option;
+    }
+  
+    let changes ?code ?year ?begins ?is_open ({ id } : key) : changes =
+      { code; year; begins; is_open; (* by *) id }
   
     let changed =
-      Row.product (fun code year begins is_open (* by *) id -> Ok ({ id; code; year; begins; is_open } : t))
-        @@ Row.proj Row.string (fun (r : t) -> r.code)
-        @@ Row.proj numeric (fun (r : t) -> r.year)
-        @@ Row.proj (Row.option Row.pdate) (fun (r : t) -> r.begins)
-        @@ Row.proj (Row.option Row.bool) (fun (r : t) -> r.is_open)
+      Row.product (fun code year begins is_open (* by *) id -> Ok ({ code; year; begins; is_open; (* by *) id } : changes))
+        @@ Row.proj (or_same Row.string) (fun (r : changes) -> r.code)
+        @@ Row.proj (or_same numeric) (fun (r : changes) -> r.year)
+        @@ Row.proj (or_same (Row.option Row.pdate)) (fun (r : changes) -> r.begins)
+        @@ Row.proj (or_same (Row.option Row.bool)) (fun (r : changes) -> r.is_open)
         (* by *)
-        @@ Row.proj Row.int64 (fun (r : t) -> r.id)
+        @@ Row.proj Row.int64 (fun (r : changes) -> r.id)
         @@ Row.proj_end
   
     let change =
       static T.(changed -->? t) @@
-      {|update |} ^ table ^ {| set "code" = ?::text, "year" = ?::numeric, "begins" = ?::date, "open" = ?::boolean where "id" = ?::bigint returning |} ^ columns
+      {|update |} ^ table ^ {| as this set "code" = case when ?::boolean then ?::text else this."code" end, "year" = case when ?::boolean then ?::numeric else this."year" end, "begins" = case when ?::boolean then ?::date else this."begins" end, "open" = case when ?::boolean then ?::boolean else this."open" end where this."id" = ?::bigint returning |} ^ columns
   
     let remove =
       static T.(key -->? t) @@
-      {|delete from |} ^ table ^ {| where "id" = ?::bigint returning |} ^ columns
+      {|delete from |} ^ table ^ {| as this where this."id" = ?::bigint returning |} ^ columns
   
     type by_code = {
       code : string;
@@ -451,7 +468,7 @@ The same in OCaml.
   
     let by_code =
       static T.(by_code -->? t) @@
-      {|select |} ^ columns ^ {| from |} ^ table ^ {| where "code" = ?::text and "year" = ?::numeric|}
+      {|select |} ^ columns ^ {| from |} ^ table ^ {| as this where this."code" = ?::text and this."year" = ?::numeric|}
   end
   
   module Ticket = struct
@@ -475,19 +492,19 @@ The same in OCaml.
   
     let table = {|"ticket"|}
   
-    let columns = {|"id" as "id"|}
+    let columns = {|this."id" as "id"|}
   
     let all =
       static T.(unit -->* t) @@
-        {|select |} ^ columns ^ {| from |} ^ table
+        {|select |} ^ columns ^ {| from |} ^ table ^ {| as this|}
   
     let get =
       static T.(key -->? t) @@
-        {|select |} ^ columns ^ {| from |} ^ table ^ {| where "id" = ?::bigint|}
+        {|select |} ^ columns ^ {| from |} ^ table ^ {| as this where this."id" = ?::bigint|}
   
     let remove =
       static T.(key -->? t) @@
-      {|delete from |} ^ table ^ {| where "id" = ?::bigint returning |} ^ columns
+      {|delete from |} ^ table ^ {| as this where this."id" = ?::bigint returning |} ^ columns
   
   end
   
@@ -520,15 +537,15 @@ The same in OCaml.
   
     let table = {|"seat"|}
   
-    let columns = {|"class_id" as "class_id", "number" as "number", "constructor" as "constructor", "next_class_id" as "next_class_id"|}
+    let columns = {|this."class_id" as "class_id", this."number" as "number", this."constructor" as "constructor", this."next_class_id" as "next_class_id"|}
   
     let all =
       static T.(unit -->* t) @@
-        {|select |} ^ columns ^ {| from |} ^ table
+        {|select |} ^ columns ^ {| from |} ^ table ^ {| as this|}
   
     let get =
       static T.(key -->? t) @@
-        {|select |} ^ columns ^ {| from |} ^ table ^ {| where "class_id" = ?::bigint and "number" = ?::numeric|}
+        {|select |} ^ columns ^ {| from |} ^ table ^ {| as this where this."class_id" = ?::bigint and this."number" = ?::numeric|}
   
     type fresh = {
       class_id : int64;
@@ -547,24 +564,34 @@ The same in OCaml.
   
     let add =
       static T.(fresh -->! t) @@
-      {|insert into |} ^ table ^ {| ("class_id", "number", "constructor", "next_class_id") select ?::bigint as "class_id", ?::numeric as "number", ?::text as "constructor", ?::bigint as "next_class_id" returning |} ^ columns
+      {|insert into |} ^ table ^ {| as this ("class_id", "number", "constructor", "next_class_id") select ?::bigint as "class_id", ?::numeric as "number", ?::text as "constructor", ?::bigint as "next_class_id" returning |} ^ columns
+  
+    type changes = {
+      class_id : int64;
+      number : numeric;
+      constructor : string option option;
+      next_class_id : int64 option option;
+    }
+  
+    let changes ?constructor ?next_class_id ({ class_id; number } : key) : changes =
+      { constructor; next_class_id; (* by *) class_id; number }
   
     let changed =
-      Row.product (fun constructor next_class_id (* by *) class_id number -> Ok ({ class_id; number; constructor; next_class_id } : t))
-        @@ Row.proj (Row.option Row.string) (fun (r : t) -> r.constructor)
-        @@ Row.proj (Row.option Row.int64) (fun (r : t) -> r.next_class_id)
+      Row.product (fun constructor next_class_id (* by *) class_id number -> Ok ({ constructor; next_class_id; (* by *) class_id; number } : changes))
+        @@ Row.proj (or_same (Row.option Row.string)) (fun (r : changes) -> r.constructor)
+        @@ Row.proj (or_same (Row.option Row.int64)) (fun (r : changes) -> r.next_class_id)
         (* by *)
-        @@ Row.proj Row.int64 (fun (r : t) -> r.class_id)
-        @@ Row.proj numeric (fun (r : t) -> r.number)
+        @@ Row.proj Row.int64 (fun (r : changes) -> r.class_id)
+        @@ Row.proj numeric (fun (r : changes) -> r.number)
         @@ Row.proj_end
   
     let change =
       static T.(changed -->? t) @@
-      {|update |} ^ table ^ {| set "constructor" = ?::text, "next_class_id" = ?::bigint where "class_id" = ?::bigint and "number" = ?::numeric returning |} ^ columns
+      {|update |} ^ table ^ {| as this set "constructor" = case when ?::boolean then ?::text else this."constructor" end, "next_class_id" = case when ?::boolean then ?::bigint else this."next_class_id" end where this."class_id" = ?::bigint and this."number" = ?::numeric returning |} ^ columns
   
     let remove =
       static T.(key -->? t) @@
-      {|delete from |} ^ table ^ {| where "class_id" = ?::bigint and "number" = ?::numeric returning |} ^ columns
+      {|delete from |} ^ table ^ {| as this where this."class_id" = ?::bigint and this."number" = ?::numeric returning |} ^ columns
   
     type by_class_id = {
       class_id : int64;
@@ -577,7 +604,7 @@ The same in OCaml.
   
     let by_class_id =
       static T.(by_class_id -->* t) @@
-      {|select |} ^ columns ^ {| from |} ^ table ^ {| where "class_id" = ?::bigint|}
+      {|select |} ^ columns ^ {| from |} ^ table ^ {| as this where this."class_id" = ?::bigint|}
   
     type by_next_class_id = {
       next_class_id : int64;
@@ -590,7 +617,7 @@ The same in OCaml.
   
     let by_next_class_id =
       static T.(by_next_class_id -->* t) @@
-      {|select |} ^ columns ^ {| from |} ^ table ^ {| where "next_class_id" = ?::bigint|}
+      {|select |} ^ columns ^ {| from |} ^ table ^ {| as this where this."next_class_id" = ?::bigint|}
   end
   
   module Country = struct
@@ -616,15 +643,15 @@ The same in OCaml.
   
     let table = {|"country"|}
   
-    let columns = {|"code" as "code", "title" as "title"|}
+    let columns = {|this."code" as "code", this."title" as "title"|}
   
     let all =
       static T.(unit -->* t) @@
-        {|select |} ^ columns ^ {| from |} ^ table
+        {|select |} ^ columns ^ {| from |} ^ table ^ {| as this|}
   
     let get =
       static T.(key -->? t) @@
-        {|select |} ^ columns ^ {| from |} ^ table ^ {| where "code" = ?::text|}
+        {|select |} ^ columns ^ {| from |} ^ table ^ {| as this where this."code" = ?::text|}
   
   end
   $ transform parse shop.ml ocaml > shop-ocaml-back.model
@@ -642,14 +669,94 @@ no longer so: the key of a loan is not among the columns that find it.
   Cannot be printed (1)
     - The property "open" has a name that ocaml keeps for itself. Give it another.
   [1]
-  $ sed '/^module Loan/,/^end/s/where "copy" = /where "cpoy" = /' $E/library.ml > cpoy.ml
+  $ sed '/^module Loan/,/^end/s/where this."copy" = /where this."cpoy" = /' $E/library.ml > cpoy.ml
   $ transform parse cpoy.ml ocaml
   cpoy.ml as ocaml
   
   Problems (3)
-    - The text does not say that {p} is kept in the column "cpoy". [line 240]
-    - The text does not say that {p} is kept in the column "cpoy". [line 266]
-    - The text does not say that {p} is kept in the column "cpoy". [line 270]
+    - The text does not say that {p} is kept in the column "cpoy". [line 258]
+    - The text does not say that {p} is kept in the column "cpoy". [line 292]
+    - The text does not say that {p} is kept in the column "cpoy". [line 296]
+  
+  Not a valid model of client.
+  [1]
+
+Values brought along a foreign key: two of them from one row, and one by another key to the
+same table.
+
+  $ transform apply brought.apply > brought.model
+  $ transform print brought.model typescript > brought.ts
+  $ sed -n '/^export type Seat/,/^};/p; /^export const Seat/,/const all/p' brought.ts
+  export type Seat = {
+    class_id: Bigint;
+    number: Numeric;
+    constructor: string | null;
+    next_class_id: Bigint | null;
+    year: Numeric;
+    begins: Date | null;
+    next_code: string | null;
+  };
+  export const Seat = (sql: ISql) => {
+    const table = sql("seat");
+    const column = {
+      class_id: sql("class_id"),
+      number: sql("number"),
+      constructor: sql("constructor"),
+      next_class_id: sql("next_class_id"),
+    };
+    const all = sql`this.${column.class_id} as "class_id", this.${column.number} as "number", this.${column.constructor} as "constructor", this.${column.next_class_id} as "next_class_id", (select other.${sql("year")} from ${sql("class")} as other where other.${sql("id")} = this.${sql("class_id")}) as "year", (select other.${sql("begins")} from ${sql("class")} as other where other.${sql("id")} = this.${sql("class_id")}) as "begins", (select other.${sql("code")} from ${sql("class")} as other where other.${sql("id")} = this.${sql("next_class_id")}) as "next_code"`;
+  $ transform parse brought.ts typescript > brought-back.model
+  $ transform same brought-back.model brought.model
+  The same, but for what things are called here.
+  $ transform print brought.model ocaml > brought.ml
+  $ sed -n '/^module Seat/,/let t =/p' brought.ml
+  module Seat = struct
+    type t = {
+      class_id : int64;
+      number : numeric;
+      constructor : string option;
+      next_class_id : int64 option;
+      year : numeric;
+      begins : Ptime.t option;
+      next_code : string option;
+    }
+  
+    let t =
+  $ grep other brought.ml
+    let columns = {|this."class_id" as "class_id", this."number" as "number", this."constructor" as "constructor", this."next_class_id" as "next_class_id", (select other."year" from "class" as other where other."id" = this."class_id") as "year", (select other."begins" from "class" as other where other."id" = this."class_id") as "begins", (select other."code" from "class" as other where other."id" = this."next_class_id") as "next_code"|}
+  $ transform parse brought.ml ocaml > brought-back.model
+  $ transform same brought-back.model brought.model
+  The same, but for what things are called here.
+
+What a foreign key cannot bring, and what must hold of what is brought.
+
+  $ transform apply astray.apply
+  client from sql applied to shop
+  
+  Requirements not met (1)
+    - "a foreign key brings what is in the table it leads to" fails where {k} is "foreign key 1", {c} is "country / title" and {t} is "class": this must hold: "country / title" is in "class".
+  
+  Not applied.
+  [1]
+  $ transform check brought-wrong.model
+  brought wrong (a model of client): 8 things, 32 facts
+  
+  Does not hold (6)
+    - "a property is kept in a column, or found in another record" fails where {p} is "both": these must not both hold: "both" is kept in the column some {text}; and "both" is found through the column some {text}.
+    - "a property is kept in a column, or found in another record" fails where {p} is "neither": one of these must hold: "neither" is kept in the column some {text}; or "neither" is found through the column some {text}.
+    - "what is found in another record says where" fails where {p} is "lost": this must hold: "lost" is read from the table some {text}; and "lost" is read from the column some {text}; and "lost" is looked for in the column some {text}.
+    - "what leads to another record is a column of the same one" fails where {p} is "lost", {r} is "Loan" and {c} is "elsewhere": this must hold: some {q: property} is in "Loan"; and {q} is kept in the column "elsewhere".
+    - "what is found in another record is only read" fails where {p} is "title": this must hold: it is not so that "title" is in the key; and it is not so that "title" is given; and it is not so that "title" can be other.
+    - "no lookup goes by what is found in another record" fails where {l} is "byTitle" and {p} is "title": this must hold: "title" is kept in the column some {text}.
+  
+  Not a valid model of client.
+  [1]
+  $ sed 's/this\.\${sql("copy")}) as "title"/this.${sql("copies")}) as "title"/' $E/library.ts > astray.ts
+  $ transform parse astray.ts typescript
+  astray.ts as typescript
+  
+  Does not hold (1)
+    - "what leads to another record is a column of the same one" fails where {p} is "Loan / title", {r} is "Loan" and {c} is "copies": this must hold: some {q: property} is in "Loan"; and {q} is kept in the column "copies".
   
   Not a valid model of client.
   [1]

@@ -1,6 +1,6 @@
 # Transformation metamodel: proposal
 
-> **Status: proposed 2026-12-20; ruled the same day (§8). Steps 1 to 4 of §9 are built ([reference](reference.md)). §7 is built. §10 is ruled and built. §11, SQL, is ruled and built. §12, property graphs, is ruled and built. §13, TypeScript, is ruled and built. §14, OCaml, is ruled and built. §15, types from the data model, is ruled and built. §16, more for clients, is ruled and not built.** The example in §5 was
+> **Status: proposed 2026-12-20; ruled the same day (§8). Steps 1 to 4 of §9 are built ([reference](reference.md)). §7 is built. §10 is ruled and built. §11, SQL, is ruled and built. §12, property graphs, is ruled and built. §13, TypeScript, is ruled and built. §14, OCaml, is ruled and built. §15, types from the data model, is ruled and built. §16, more for clients, is ruled, and its step 20 is built.** The example in §5 was
 > worked by hand. §8 records the rulings.
 
 ## 1. Purpose and scope
@@ -2257,6 +2257,8 @@ SQL, so no value can be taken for SQL. The better known `pg` wants them numbered
 
 ### 13.2 The text to reach
 
+(§16 has since altered it: a table is called `this`, and `change` writes only what is given.)
+
 The file begins with
 
 ```ts
@@ -2819,6 +2821,8 @@ gives rows as they come. In OCaml a program must also say how each column is rea
 written, so a table's columns are gone through many more times.
 
 ### 14.2 The text to reach
+
+(§16 has since altered it: a table is called `this`, and `change` writes only what is given.)
 
 It uses the package `caqti`, 3.1. The file begins with
 
@@ -3823,8 +3827,8 @@ Ruled by the maintainer 2026-12-28. Each was accepted as proposed:
 
 ## 16. More that a client can be asked
 
-> **Status: proposed 2026-12-29, ruled 2026-12-29 (§16.7), and not built.** Everything
-> below was run, on the tool as it stands: the language needs nothing new.
+> **Status: proposed 2026-12-29, ruled 2026-12-29 (§16.7). Step 20 is built.** The language
+> needs nothing new.
 
 ### 16.1 What it is for
 
@@ -3840,7 +3844,7 @@ they are, the clients of §13 and §14
 
 A choice says it, one value at a time:
 
-    loan to copy brings copy / title as "title"
+    loan to copy brings copy.title as "title"
 
 A loan then has a title as well, in whatever the client gives:
 
@@ -3857,7 +3861,7 @@ export const Loan = (sql: ISql) => {
     copy: sql("copy"),
     member: sql("member"),
   };
-  const all = sql`this.${sql("copy")} as "copy", this.${sql("member")} as "member", (select other.${sql("title")} from ${sql("copy")} as other where other.${sql("name")} = this.${sql("copy")}) as "title"`;
+  const all = sql`this.${column.copy} as "copy", this.${column.member} as "member", (select other.${sql("title")} from ${sql("copy")} as other where other.${sql("name")} = this.${sql("copy")}) as "title"`;
   return {
     all: async (): Promise<Loan[]> =>
       await sql<Loan[]>`select ${all} from ${table} as this`,
@@ -4111,13 +4115,18 @@ and what can change is said already.
 `other`. A column is always one of `this`, since after `order by` its bare name could be
 taken for a property of that name. The new parts in TypeScript:
 
-      the source of {p: property}:
-        either: "this.${sql(" {c: text} in double quotes ")}"
-          when: {p} is kept in the column {c}
-        or: "(select other.${sql(" {c: text} in double quotes ")} from ${sql(" {t: text} in double quotes ")} as other where other.${sql(" {k: text} in double quotes ")} = this.${sql(" {q: text} in double quotes ")})"
-          when: {p} is found through the column {q}
-          when: {p} is read from the table {t}
+      all of {r: record type}:
+        each {p: property}, with ", " between: "this.${column." the name of {p} "} as " the name of {p} in double quotes
+          where: {p} is in {r}
+          where: {p} is kept in the column {c: text}
+        each {p: property}: ", (select " what is read for {p} " = this.${sql(" {k: text} in double quotes ")}) as " the name of {p} in double quotes
+          where: {p} is in {r}
+          when: {p} is found through the column {k}
+
+      what is read for {p: property}:
+        "other.${sql(" {c: text} in double quotes ")} from ${sql(" {t: text} in double quotes ")} as other where other.${sql(" {k: text} in double quotes ")}"
           when: {p} is read from the column {c}
+          when: {p} is read from the table {t}
           when: {p} is looked for in the column {k}
 
       a page of {r: record type}:
@@ -4219,8 +4228,11 @@ Ruled by the maintainer 2026-12-29. Each was accepted as proposed:
 
 ### 16.8 Building it
 
-20. Brought values: the metamodel, the transformation, and both grammars. *Done when* the
-    library's loans have their title, in texts that parse back, compile and run, and what
-    must not hold is refused.
-21. Pages and partial changes in both grammars. *Done when* they are in the library's texts,
-    and what §16.5 lists has been done again with the built tool.
+20. Brought values: the metamodel, the transformation, and both grammars. And partial
+    changes, since the whole record that OCaml's `change` took cannot be made up by a program
+    once a value in it is brought. *Done when* the library's loans have their title, in texts
+    that parse back, compile and run, and what must not hold is refused.
+    *Built 2026-12-29.* The draft's TypeScript said each column twice, in `column` and in
+    `all`, so a text that had lost one of them was still taken. It now says it once, as in §13.
+21. Pages in both grammars. *Done when* they are in the library's texts, and what §16.5 lists
+    has been done again with the built tool.

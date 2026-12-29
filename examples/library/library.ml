@@ -6,6 +6,12 @@ type numeric = string
 
 let numeric : numeric Row.t = Row.string
 
+let or_same c =
+  Row.product (fun changed v -> Ok (if changed then v else None))
+  @@ Row.proj Row.bool Option.is_some
+  @@ Row.proj (Row.option c) Fun.id
+  @@ Row.proj_end
+
 module Member = struct
   type t = {
     name : string;
@@ -27,15 +33,15 @@ module Member = struct
 
   let table = {|"member"|}
 
-  let columns = {|"name" as "name"|}
+  let columns = {|this."name" as "name"|}
 
   let all =
     static T.(unit -->* t) @@
-      {|select |} ^ columns ^ {| from |} ^ table
+      {|select |} ^ columns ^ {| from |} ^ table ^ {| as this|}
 
   let get =
     static T.(key -->? t) @@
-      {|select |} ^ columns ^ {| from |} ^ table ^ {| where "name" = ?::text|}
+      {|select |} ^ columns ^ {| from |} ^ table ^ {| as this where this."name" = ?::text|}
 
   type fresh = {
     name : string;
@@ -48,11 +54,11 @@ module Member = struct
 
   let add =
     static T.(fresh -->! t) @@
-    {|insert into |} ^ table ^ {| ("name") select ?::text as "name" returning |} ^ columns
+    {|insert into |} ^ table ^ {| as this ("name") select ?::text as "name" returning |} ^ columns
 
   let remove =
     static T.(key -->? t) @@
-    {|delete from |} ^ table ^ {| where "name" = ?::text returning |} ^ columns
+    {|delete from |} ^ table ^ {| as this where this."name" = ?::text returning |} ^ columns
 
 end
 
@@ -77,15 +83,15 @@ module Title = struct
 
   let table = {|"title"|}
 
-  let columns = {|"name" as "name"|}
+  let columns = {|this."name" as "name"|}
 
   let all =
     static T.(unit -->* t) @@
-      {|select |} ^ columns ^ {| from |} ^ table
+      {|select |} ^ columns ^ {| from |} ^ table ^ {| as this|}
 
   let get =
     static T.(key -->? t) @@
-      {|select |} ^ columns ^ {| from |} ^ table ^ {| where "name" = ?::text|}
+      {|select |} ^ columns ^ {| from |} ^ table ^ {| as this where this."name" = ?::text|}
 
   type fresh = {
     name : string;
@@ -98,11 +104,11 @@ module Title = struct
 
   let add =
     static T.(fresh -->! t) @@
-    {|insert into |} ^ table ^ {| ("name") select ?::text as "name" returning |} ^ columns
+    {|insert into |} ^ table ^ {| as this ("name") select ?::text as "name" returning |} ^ columns
 
   let remove =
     static T.(key -->? t) @@
-    {|delete from |} ^ table ^ {| where "name" = ?::text returning |} ^ columns
+    {|delete from |} ^ table ^ {| as this where this."name" = ?::text returning |} ^ columns
 
 end
 
@@ -133,15 +139,15 @@ module Copy = struct
 
   let table = {|"copy"|}
 
-  let columns = {|"name" as "name", "title" as "title", "on_the_shelf" as "on_the_shelf", "set_aside_for" as "set_aside_for"|}
+  let columns = {|this."name" as "name", this."title" as "title", this."on_the_shelf" as "on_the_shelf", this."set_aside_for" as "set_aside_for"|}
 
   let all =
     static T.(unit -->* t) @@
-      {|select |} ^ columns ^ {| from |} ^ table
+      {|select |} ^ columns ^ {| from |} ^ table ^ {| as this|}
 
   let get =
     static T.(key -->? t) @@
-      {|select |} ^ columns ^ {| from |} ^ table ^ {| where "name" = ?::text|}
+      {|select |} ^ columns ^ {| from |} ^ table ^ {| as this where this."name" = ?::text|}
 
   type fresh = {
     name : string;
@@ -160,24 +166,34 @@ module Copy = struct
 
   let add =
     static T.(fresh -->! t) @@
-    {|insert into |} ^ table ^ {| ("name", "title", "on_the_shelf", "set_aside_for") select ?::text as "name", ?::text as "title", ?::boolean as "on_the_shelf", ?::text as "set_aside_for" returning |} ^ columns
+    {|insert into |} ^ table ^ {| as this ("name", "title", "on_the_shelf", "set_aside_for") select ?::text as "name", ?::text as "title", ?::boolean as "on_the_shelf", ?::text as "set_aside_for" returning |} ^ columns
+
+  type changes = {
+    name : string;
+    title : string option option;
+    on_the_shelf : bool option;
+    set_aside_for : string option option;
+  }
+
+  let changes ?title ?on_the_shelf ?set_aside_for ({ name } : key) : changes =
+    { title; on_the_shelf; set_aside_for; (* by *) name }
 
   let changed =
-    Row.product (fun title on_the_shelf set_aside_for (* by *) name -> Ok ({ name; title; on_the_shelf; set_aside_for } : t))
-      @@ Row.proj (Row.option Row.string) (fun (r : t) -> r.title)
-      @@ Row.proj Row.bool (fun (r : t) -> r.on_the_shelf)
-      @@ Row.proj (Row.option Row.string) (fun (r : t) -> r.set_aside_for)
+    Row.product (fun title on_the_shelf set_aside_for (* by *) name -> Ok ({ title; on_the_shelf; set_aside_for; (* by *) name } : changes))
+      @@ Row.proj (or_same (Row.option Row.string)) (fun (r : changes) -> r.title)
+      @@ Row.proj (or_same Row.bool) (fun (r : changes) -> r.on_the_shelf)
+      @@ Row.proj (or_same (Row.option Row.string)) (fun (r : changes) -> r.set_aside_for)
       (* by *)
-      @@ Row.proj Row.string (fun (r : t) -> r.name)
+      @@ Row.proj Row.string (fun (r : changes) -> r.name)
       @@ Row.proj_end
 
   let change =
     static T.(changed -->? t) @@
-    {|update |} ^ table ^ {| set "title" = ?::text, "on_the_shelf" = ?::boolean, "set_aside_for" = ?::text where "name" = ?::text returning |} ^ columns
+    {|update |} ^ table ^ {| as this set "title" = case when ?::boolean then ?::text else this."title" end, "on_the_shelf" = case when ?::boolean then ?::boolean else this."on_the_shelf" end, "set_aside_for" = case when ?::boolean then ?::text else this."set_aside_for" end where this."name" = ?::text returning |} ^ columns
 
   let remove =
     static T.(key -->? t) @@
-    {|delete from |} ^ table ^ {| where "name" = ?::text returning |} ^ columns
+    {|delete from |} ^ table ^ {| as this where this."name" = ?::text returning |} ^ columns
 
   type by_title = {
     title : string;
@@ -190,7 +206,7 @@ module Copy = struct
 
   let by_title =
     static T.(by_title -->* t) @@
-    {|select |} ^ columns ^ {| from |} ^ table ^ {| where "title" = ?::text|}
+    {|select |} ^ columns ^ {| from |} ^ table ^ {| as this where this."title" = ?::text|}
 
   type by_set_aside_for = {
     set_aside_for : string;
@@ -203,19 +219,21 @@ module Copy = struct
 
   let by_set_aside_for =
     static T.(by_set_aside_for -->* t) @@
-    {|select |} ^ columns ^ {| from |} ^ table ^ {| where "set_aside_for" = ?::text|}
+    {|select |} ^ columns ^ {| from |} ^ table ^ {| as this where this."set_aside_for" = ?::text|}
 end
 
 module Loan = struct
   type t = {
     copy : string;
     member : string;
+    title : string option;
   }
 
   let t =
-    Row.product (fun copy member -> Ok ({ copy; member } : t))
+    Row.product (fun copy member title -> Ok ({ copy; member; title } : t))
       @@ Row.proj Row.string (fun (r : t) -> r.copy)
       @@ Row.proj Row.string (fun (r : t) -> r.member)
+      @@ Row.proj (Row.option Row.string) (fun (r : t) -> r.title)
       @@ Row.proj_end
 
   type key = {
@@ -229,15 +247,15 @@ module Loan = struct
 
   let table = {|"loan"|}
 
-  let columns = {|"copy" as "copy", "member" as "member"|}
+  let columns = {|this."copy" as "copy", this."member" as "member", (select other."title" from "copy" as other where other."name" = this."copy") as "title"|}
 
   let all =
     static T.(unit -->* t) @@
-      {|select |} ^ columns ^ {| from |} ^ table
+      {|select |} ^ columns ^ {| from |} ^ table ^ {| as this|}
 
   let get =
     static T.(key -->? t) @@
-      {|select |} ^ columns ^ {| from |} ^ table ^ {| where "copy" = ?::text|}
+      {|select |} ^ columns ^ {| from |} ^ table ^ {| as this where this."copy" = ?::text|}
 
   type fresh = {
     copy : string;
@@ -252,22 +270,30 @@ module Loan = struct
 
   let add =
     static T.(fresh -->! t) @@
-    {|insert into |} ^ table ^ {| ("copy", "member") select ?::text as "copy", ?::text as "member" returning |} ^ columns
+    {|insert into |} ^ table ^ {| as this ("copy", "member") select ?::text as "copy", ?::text as "member" returning |} ^ columns
+
+  type changes = {
+    copy : string;
+    member : string option;
+  }
+
+  let changes ?member ({ copy } : key) : changes =
+    { member; (* by *) copy }
 
   let changed =
-    Row.product (fun member (* by *) copy -> Ok ({ copy; member } : t))
-      @@ Row.proj Row.string (fun (r : t) -> r.member)
+    Row.product (fun member (* by *) copy -> Ok ({ member; (* by *) copy } : changes))
+      @@ Row.proj (or_same Row.string) (fun (r : changes) -> r.member)
       (* by *)
-      @@ Row.proj Row.string (fun (r : t) -> r.copy)
+      @@ Row.proj Row.string (fun (r : changes) -> r.copy)
       @@ Row.proj_end
 
   let change =
     static T.(changed -->? t) @@
-    {|update |} ^ table ^ {| set "member" = ?::text where "copy" = ?::text returning |} ^ columns
+    {|update |} ^ table ^ {| as this set "member" = case when ?::boolean then ?::text else this."member" end where this."copy" = ?::text returning |} ^ columns
 
   let remove =
     static T.(key -->? t) @@
-    {|delete from |} ^ table ^ {| where "copy" = ?::text returning |} ^ columns
+    {|delete from |} ^ table ^ {| as this where this."copy" = ?::text returning |} ^ columns
 
   type by_member = {
     member : string;
@@ -280,7 +306,7 @@ module Loan = struct
 
   let by_member =
     static T.(by_member -->* t) @@
-    {|select |} ^ columns ^ {| from |} ^ table ^ {| where "member" = ?::text|}
+    {|select |} ^ columns ^ {| from |} ^ table ^ {| as this where this."member" = ?::text|}
 end
 
 module Hold = struct
@@ -308,15 +334,15 @@ module Hold = struct
 
   let table = {|"hold"|}
 
-  let columns = {|"member" as "member", "title" as "title"|}
+  let columns = {|this."member" as "member", this."title" as "title"|}
 
   let all =
     static T.(unit -->* t) @@
-      {|select |} ^ columns ^ {| from |} ^ table
+      {|select |} ^ columns ^ {| from |} ^ table ^ {| as this|}
 
   let get =
     static T.(key -->? t) @@
-      {|select |} ^ columns ^ {| from |} ^ table ^ {| where "member" = ?::text and "title" = ?::text|}
+      {|select |} ^ columns ^ {| from |} ^ table ^ {| as this where this."member" = ?::text and this."title" = ?::text|}
 
   type fresh = {
     member : string;
@@ -331,11 +357,11 @@ module Hold = struct
 
   let add =
     static T.(fresh -->! t) @@
-    {|insert into |} ^ table ^ {| ("member", "title") select ?::text as "member", ?::text as "title" returning |} ^ columns
+    {|insert into |} ^ table ^ {| as this ("member", "title") select ?::text as "member", ?::text as "title" returning |} ^ columns
 
   let remove =
     static T.(key -->? t) @@
-    {|delete from |} ^ table ^ {| where "member" = ?::text and "title" = ?::text returning |} ^ columns
+    {|delete from |} ^ table ^ {| as this where this."member" = ?::text and this."title" = ?::text returning |} ^ columns
 
   type by_member = {
     member : string;
@@ -348,7 +374,7 @@ module Hold = struct
 
   let by_member =
     static T.(by_member -->* t) @@
-    {|select |} ^ columns ^ {| from |} ^ table ^ {| where "member" = ?::text|}
+    {|select |} ^ columns ^ {| from |} ^ table ^ {| as this where this."member" = ?::text|}
 
   type by_title = {
     title : string;
@@ -361,7 +387,7 @@ module Hold = struct
 
   let by_title =
     static T.(by_title -->* t) @@
-    {|select |} ^ columns ^ {| from |} ^ table ^ {| where "title" = ?::text|}
+    {|select |} ^ columns ^ {| from |} ^ table ^ {| as this where this."title" = ?::text|}
 end
 
 module Reminder = struct
@@ -389,15 +415,15 @@ module Reminder = struct
 
   let table = {|"reminder"|}
 
-  let columns = {|"member" as "member", "copy" as "copy"|}
+  let columns = {|this."member" as "member", this."copy" as "copy"|}
 
   let all =
     static T.(unit -->* t) @@
-      {|select |} ^ columns ^ {| from |} ^ table
+      {|select |} ^ columns ^ {| from |} ^ table ^ {| as this|}
 
   let get =
     static T.(key -->? t) @@
-      {|select |} ^ columns ^ {| from |} ^ table ^ {| where "member" = ?::text and "copy" = ?::text|}
+      {|select |} ^ columns ^ {| from |} ^ table ^ {| as this where this."member" = ?::text and this."copy" = ?::text|}
 
   type fresh = {
     member : string;
@@ -412,11 +438,11 @@ module Reminder = struct
 
   let add =
     static T.(fresh -->! t) @@
-    {|insert into |} ^ table ^ {| ("member", "copy") select ?::text as "member", ?::text as "copy" returning |} ^ columns
+    {|insert into |} ^ table ^ {| as this ("member", "copy") select ?::text as "member", ?::text as "copy" returning |} ^ columns
 
   let remove =
     static T.(key -->? t) @@
-    {|delete from |} ^ table ^ {| where "member" = ?::text and "copy" = ?::text returning |} ^ columns
+    {|delete from |} ^ table ^ {| as this where this."member" = ?::text and this."copy" = ?::text returning |} ^ columns
 
   type by_member = {
     member : string;
@@ -429,7 +455,7 @@ module Reminder = struct
 
   let by_member =
     static T.(by_member -->* t) @@
-    {|select |} ^ columns ^ {| from |} ^ table ^ {| where "member" = ?::text|}
+    {|select |} ^ columns ^ {| from |} ^ table ^ {| as this where this."member" = ?::text|}
 
   type by_copy = {
     copy : string;
@@ -442,5 +468,5 @@ module Reminder = struct
 
   let by_copy =
     static T.(by_copy -->* t) @@
-    {|select |} ^ columns ^ {| from |} ^ table ^ {| where "copy" = ?::text|}
+    {|select |} ^ columns ^ {| from |} ^ table ^ {| as this where this."copy" = ?::text|}
 end

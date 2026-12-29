@@ -1,0 +1,10 @@
+apply: client from sql
+to: shop
+
+choices:
+  class is called "course"
+  class / open is called "is open"
+  names are in snake_case
+  foreign key 1 brings class / year as "year"
+  foreign key 1 brings class / begins as "begins"
+  foreign key 2 brings class / code as "next code"

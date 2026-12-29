@@ -14,6 +14,7 @@ properties:
   Copy.setAsideFor named "set_aside_for"
   Loan.copy named "copy"
   Loan.member named "member"
+  Loan.title named "title"
   Hold.member named "member"
   Hold.title named "title"
   Reminder.member named "member"
@@ -94,6 +95,13 @@ facts:
   Loan.member holds text
   Loan.member can be other
   Loan.member is given
+  Loan.title is in Loan
+  Loan.title is found through the column "copy"
+  Loan.title is read from the table "copy"
+  Loan.title is read from the column "title"
+  Loan.title is looked for in the column "name"
+  Loan.title holds text
+  Loan.title may be null
   Loan.byMember is of Loan
   Loan.byMember goes by Loan.member
   Loan.byMember finds many
