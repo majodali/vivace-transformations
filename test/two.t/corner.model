@@ -1,0 +1,8 @@
+model: corner
+metamodel: shop
+crops: bean, pea
+shelves: North
+facts:
+  bean is on North
+  bean is wanted in summer
+  pea is wanted in summer

@@ -1,7 +1,7 @@
 # Transformation metamodel: proposal
 
 > **Status: proposed 2026-12-20; ruled the same day (§8). Steps 1 to 4 of §9 are built ([reference](reference.md)). §7 is built. §10 is ruled and built. §11, SQL, is ruled and built. §12, property graphs, is ruled and built. §13, TypeScript, is ruled and built. §14, OCaml, is ruled and built. §15, types from the data model, is ruled and built. §16, more for clients, is ruled and built. §17, stricter
-> parsing, is ruled and built. §18, lists, two steps and pages of lookups, is ruled and built. §19, indexes, is ruled and built. §20, changing a database that is in use, is ruled and not built.** The example in §5 was
+> parsing, is ruled and built. §18, lists, two steps and pages of lookups, is ruled and built. §19, indexes, is ruled and built. §20, changing a database that is in use, is ruled, and its step 25 is built.** The example in §5 was
 > worked by hand. §8 records the rulings.
 
 ## 1. Purpose and scope
@@ -4652,7 +4652,7 @@ over the indexes. SQL without indexes is still read, and printed as before.
 
 ## 20. Changing a database that is in use
 
-> **Proposed and ruled as proposed, 2026-12-29 (§20.8). Not built.** The metamodel, the transformation and the
+> **Proposed and ruled as proposed, 2026-12-29 (§20.8). Step 25 is built.** The metamodel, the transformation and the
 > grammar below are drafted in full, and ran on the tool as it stands. The language needs
 > three things for it, E26 to E28. A script stood in for those.
 
@@ -4912,5 +4912,6 @@ Not tried: E26 to E28 themselves.
 25. E26, E27 and E28. *Done when* a small transformation with two inputs of different
     metamodels is checked, applied and refused as it should be, and texts are printed and
     parsed as names and in single quotes.
+    *Built 2026-12-29.*
 26. `sql-change`: the metamodel, the transformation and the grammar. *Done when* the change of
     §20.2 comes of its choices, and what §20.6 lists has been done again with the built tool.

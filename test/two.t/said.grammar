@@ -1,0 +1,18 @@
+grammar: said
+of: said
+words:
+  name: a small letter or "_", then small letters, digits or "_"
+  in any case
+  but not: "dish", "menu"
+skip: spaces, line ends, "--" to the end of its line
+text:
+  the menu:
+    each {d: dish}, with a line end between: the dish {d}
+  the dish {d: dish}:
+    "dish " the name of {d} " as " {t: text} in single quotes " in box_" {k: text} as a name " for " {n: number}
+      when: {d} is told as {t}
+      when: {d} is kept under {k}
+      when: {d} costs {n}
+    maybe: ", once " {o: text} as a name
+      when: {d} was {o}
+    ";"

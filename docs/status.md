@@ -51,6 +51,7 @@ starting from it. There is no `main` branch yet.
 | 22. A name that goes on from a text (E25), pages of lookups in clients (§18) | Built, tested; the texts of the library and the hard case compiled, and ran against PostgreSQL 16 |
 | 23. Lists, and values two steps off, in clients (§18) | Built, tested; compiled, and ran in the same way, with lists of every sort |
 | 24. Indexes for foreign keys, in the SQL (§19) | Built, tested; loaded in PostgreSQL 16, which uses them |
+| 25. Transformations with two inputs, and texts as names and in single quotes (§20.4) | Built, tested |
 
 The CLI (`bin/main.ml`) has six commands:
 
@@ -102,7 +103,7 @@ describe, read the output back, check it.
 | Path | What |
 |---|---|
 | `lib/source.ml`, `lib/phrase.ml` | Copied from Vivace at 2bd2a46 (header says so): outline reader, sentences with slots. One change: `Phrase.normalise` keeps the spaces inside double quotes |
-| `lib/quote.ml` | Text in double quotes as JSON writes it |
+| `lib/quote.ml` | Text in double quotes as JSON writes it and in single quotes as SQL does |
 | `lib/value.ml` | Value scanners and comparisons copied from Vivace's `lib/model.ml` |
 | `lib/words.ml` | Small text helpers |
 | `lib/metamodel.ml` | Types: kind, slot, limit (`At_most`/`Exactly`), fact form, metamodel |
@@ -110,6 +111,7 @@ describe, read the output back, check it.
 | `lib/rule.ml` | Constraints (`then:` / `either:`) and their failures |
 | `lib/document.ml` | The `.domain` reader |
 | `lib/model.ml` | The `.model` reader, printer, limit and constraint checks |
+| `lib/pair.ml` | Two inputs made into one: a word before the kinds of each, so that nothing after it has to know |
 | `lib/transformation.ml` | The `.transform` reader and its checks. Conditions are read against the input metamodel with the choices added as facts (`matching`) |
 | `lib/application.ml` | The `.apply` reader, defaults, the checks before a run, the run, and explanations |
 | `lib/style.ml` | Names in camelCase, PascalCase and snake_case |
@@ -199,8 +201,7 @@ The OCaml client is for the package `caqti` 3. CI compares the texts in TypeScri
 and does not compile them. The OCaml ones in `examples/library` are kept from `dune fmt` by
 `.ocamlformat-ignore`, since they must stay as they are printed.
 
-**Next is step 25 of §20.9**: transformations with two inputs, and texts written as names and in
-single quotes. Step 26 is changing a database that is in use. Both are ruled.
+**Next is step 26 of §20.9**: changing a database that is in use. It is ruled.
 
 Left open so far:
 

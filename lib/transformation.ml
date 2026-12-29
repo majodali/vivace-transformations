@@ -76,8 +76,9 @@ let sprintf = Printf.sprintf
 let quoted = Words.quoted
 let braced v = "{" ^ v ^ "}"
 
-(** The names of the two metamodels, before anything else is read. *)
-let metamodels_named text : (string * string, int * string) result =
+(** The names of the metamodels, before anything else is read, and the line that
+    names those of the input. *)
+let metamodels_named text : (int * Pair.input * string, int * string) result =
   match Source.parse text with
   | exception Source.Error (line, s) -> Error (line, s)
   | nodes -> (
@@ -89,8 +90,9 @@ let metamodels_named text : (string * string, int * string) result =
             | _ -> None)
           nodes
       in
-      match (find "from", find "to") with
-      | Some f, Some t -> Ok (f, t)
+      match (Pair.read "from" nodes, find "to") with
+      | Some (Error e), _ -> Error e
+      | Some (Ok (line, f)), Some t -> Ok (line, f, t)
       | None, _ ->
           Error (1, "A transformation names its input metamodel: `from: NAME`.")
       | _, None ->
@@ -479,6 +481,8 @@ let read ~(from : Metamodel.t) ~(to_ : Metamodel.t) text :
           | Some ("from", v) when v <> "" ->
               leaf n;
               once n.line "from" from_ v
+          | Some ("from", "") when n.children <> [] ->
+              once n.line "from" from_ "two"
           | Some ("to", v) when v <> "" ->
               leaf n;
               once n.line "to" to_name v

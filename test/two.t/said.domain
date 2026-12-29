@@ -1,0 +1,15 @@
+domain: said
+kinds: dish (dishes)
+facts:
+  {dish} is told as {text}
+    about: What the waiter says of it.
+    exactly one {text}
+  {dish} is kept under {text}
+    about: The word for it in the kitchen.
+    exactly one {text}
+  {dish} costs {number}
+    about: Its price.
+    exactly one {number}
+  {dish} was {text}
+    about: What it was called before.
+    at most one {text}

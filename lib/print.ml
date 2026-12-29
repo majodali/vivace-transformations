@@ -67,6 +67,10 @@ let model (g : Grammar.t) (m : Model.t) :
       Hashtbl.replace things (t.kind, t.label) t;
       Hashtbl.add names (t.kind, t.name) t)
     m.things;
+  let text v env =
+    let w = List.assoc v env in
+    String.sub w 1 (String.length w - 2)
+  in
   let who = function
     | Some (v, k), env -> sprintf "the %s %s" k (quoted (List.assoc v env))
     | None, _ -> "the model"
@@ -98,9 +102,23 @@ let model (g : Grammar.t) (m : Model.t) :
     let item = function
       | Grammar.Fixed s -> [ Text s ]
       | Value v -> [ Text (List.assoc v env) ]
-      | Quoted v ->
-          let w = List.assoc v env in
-          [ Text (Quote.write (String.sub w 1 (String.length w - 2))) ]
+      | Quoted v -> [ Text (Quote.write (text v env)) ]
+      | Single v -> [ Text (Quote.write_single (text v env)) ]
+      | As_name v ->
+          let w = text v env in
+          if not (Grammar.fits g w) then
+            problem
+              (sprintf
+                 "The text %s is written as a name, and is not one. A name in \
+                  %s is %s."
+                 (quoted w) g.name g.word_written)
+          else if Grammar.reserved g w then
+            problem
+              (sprintf
+                 "The text %s is written as a name, and is a word that %s \
+                  keeps for itself."
+                 (quoted w) g.name);
+          [ Text w ]
       | Name_of v ->
           let kind = List.assoc v scope in
           let t = Hashtbl.find things (kind, List.assoc v env) in

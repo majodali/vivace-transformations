@@ -139,6 +139,17 @@ the first one is in
 | `requires:` | Constraints on the input, the choices and the definitions together |
 | `rules:` | What it makes. Required |
 
+**Two inputs.** In place of `from: NAME` there can be two, each with a word of letters:
+
+    from:
+      old: garden
+      new: garden
+
+The word goes before the kinds of its input: `{b: old bed}`, `{new bed}`. Facts keep their
+words, and the kinds in their slots say which input is meant: `{c: old crop} is sown in
+{b: old bed}`. The two metamodels can be the same or not. They share their kinds of value, so
+one that is in both has the same words in each. Each input must be valid by itself.
+
 **Conditions** are those of constraints. They speak of the input, the
 choices and the definitions, never of the output. The requirements and rules are read once the lines above them
 have no problems.
@@ -220,7 +231,7 @@ so a denial is refused.
 | Line | Meaning |
 |---|---|
 | `apply: NAME` | The transformation: `NAME.transform` beside this file, with hyphens for the spaces if need be. Required |
-| `to: NAME` | The input, beside this file: `NAME.model`. For a transformation from `domain-model`, `NAME.domain` if there is one, described. Required |
+| `to: NAME` | The input, beside this file: `NAME.model`. For a transformation from `domain-model`, `NAME.domain` if there is one, described. Required. With two inputs, both go beneath `to:`, as `old: NAME` and `new: NAME` |
 | `about: ...` | What it is for |
 | `choices:` | The choices, as facts, one to a line. Beneath a thing of the input, `it` stands for that thing |
 
@@ -294,8 +305,10 @@ further in by two spaces, and what follows on a new line), `, with a line end be
 `, with a blank line between`, `, with ", " between`, or `, on a line of its own, with "," between`.
 
 The pieces of a line are texts in double quotes, `the name of {t}`, values as `{s}`, a text
-as JSON writes one, with its escapes, `{t} in double quotes`, `the name of {f} in double
-quotes`, and other parts, as `the field {f}`. They follow each other with nothing between. A name with
+as JSON writes one, with its escapes, `{t} in double quotes`, a text as SQL writes one, with
+each `'` in it doubled, `{t} in single quotes`, a text written as a name, `{t} as a name`,
+`the name of {f} in double quotes`, and other parts, as `the field {f}`. A text written as a
+name must be what `words:` says of names, and is no name of a thing: parsing looks for none. They follow each other with nothing between. A name with
 its kind, `{t: object type}`, is first given there, and a `when:` beneath finds it.
 
 A `when:` is a plain fact of the metamodel, for parsing to state: no denial, comparison,
@@ -348,7 +361,8 @@ fits states the facts beneath it.
 - What is skipped may stand between two pieces, and wherever a quoted text has a space.
   `"!" "]"` allows a space between the two, and `"!]"` does not. A word ends where a name
   would: `"type"` does not fit `typed`.
-- A name can go on from a text: `"first_" the name of {l}` is one word, `first_by_member`.
+- A name, or a text as a name, can go on from a text: `"first_" the name of {l}` is one
+  word, `first_by_member`.
   It is so whenever the text ends in what a name can have in it, and the name comes right
   after. Nothing can stand between the two. `"type " the name of {t}` is two words.
 - A name first given on a line, `{t: object type}`, speaks of a thing written anywhere in
