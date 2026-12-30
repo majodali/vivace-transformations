@@ -276,7 +276,7 @@ a database.
 | `grammar: NAME` | Its name. Required |
 | `of: NAME` | Its metamodel. Required |
 | `about: ...` | What it covers |
-| `words:` | Required. `name:` says what a name can be: `a letter or "_", then letters, digits or "_"`. There are letters (of ASCII), `small letters`, digits, and characters in double quotes. Without `then`, a name is one or more of what is listed. `in any case`, on a line of its own, reads capitals as small letters, in names and in the grammar's words. `but not:` lists words that no name can be, in double quotes, after it or on lines beneath |
+| `words:` | Required. `name:` says what a name can be: `a letter or "_", then letters, digits or "_"`. There are letters (of ASCII), `small letters`, digits, and characters in double quotes. Without `then`, a name is one or more of what is listed. `in any case`, on a line of its own, reads capitals as small letters, in names and in the grammar's words. `or in double quotes`, on a line of its own, lets a text have any name in them as well. What is in them must be a name as it stands: a capital there is not read as a small letter. Printing writes none. `but not:` lists words that no name can be, in double quotes, after it or on lines beneath |
 | `skip:` | What parsing passes over between words. Required: `spaces` (tabs too) and `line ends`. There are also `commas`, `"#" to the end of its line` |
 | `text:` | The parts. The first writes the whole model. Required |
 
@@ -301,10 +301,22 @@ A part writes one thing, named at the end of its first line. Its lines are:
 | `maybe:` | If its `when:` lines hold |
 | `a blank line` | A blank line, if there is something before and after it |
 | `each {f: field}: ...` | Once for each such thing for which its `when:` lines hold, in the order the model lists them |
+| `in any order:` | What the `each` lines beneath it write, one after the other |
 
 After `each {f: field}`, and before the colon, there can be `, on a line of its own` (each
 further in by two spaces, and what follows on a new line), `, with a line end between`,
 `, with a blank line between`, `, with ", " between`, or `, on a line of its own, with "," between`.
+
+**Things of several kinds can stand mixed**, as statements do in many texts:
+
+    in any order, with a blank line between:
+      each {p: primary key}: the primary key {p}
+      each {u: unique key}: the unique key {u}
+
+Printing writes all of the first, then all of the second. Parsing takes at each place the first
+that fits, for as long as one does, and the model does not keep how they were mixed. The layout is
+said once, after `in any order`, as it is after an `each`. Beneath it are two or more `each` with no
+layout and no `where:`.
 
 The pieces of a line are texts in double quotes, `the name of {t}`, values as `{s}`, a text
 as JSON writes one, with its escapes, `{t} in double quotes`, a text as SQL writes one, with

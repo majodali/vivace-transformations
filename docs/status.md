@@ -54,6 +54,7 @@ starting from it. There is no `main` branch yet.
 | 25. Transformations with two inputs, and texts as names and in single quotes (§20.4) | Built, tested |
 | 26. Changing a database that is in use (§20) | Built, tested; 660 random changes ran in PostgreSQL 16, with rows |
 | 27. Names of keys and indexes in SQL schemas (§21.3) | Built, tested; 420 random databases changed in PostgreSQL 16 |
+| 28. Names in double quotes, and things of several kinds mixed (§21.5) | Built, tested |
 
 The CLI (`bin/main.ml`) has six commands:
 
@@ -208,8 +209,7 @@ The OCaml client is for the package `caqti` 3. CI compares the texts in TypeScri
 and does not compile them. The OCaml ones in `examples/library` are kept from `dune fmt` by
 `.ocamlformat-ignore`, since they must stay as they are printed.
 
-**Next is step 28 of §21.9**: names in double quotes, and statements of several kinds mixed, for
-reading the schema that a database has.
+**Next is step 29 of §21.9**: `pg-dump`, to read the schema that a database has.
 
 Left open so far:
 

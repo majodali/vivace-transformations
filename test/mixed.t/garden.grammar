@@ -1,0 +1,28 @@
+grammar: garden
+of: garden
+
+words:
+  name: a small letter, then small letters, digits or "_"
+  in any case
+  or in double quotes
+  but not: "bed", "path", "plant"
+
+skip: spaces, line ends
+
+text:
+  the garden:
+    in any order, with a line end between:
+      each {b: bed}: "bed " the name of {b} ";"
+      each {w: path}: the path {w}
+      each {p: plant}: the plant {p}
+
+  the path {w: path}:
+    "path to " the name of {b: bed} ";"
+      when: {w} leads to {b}
+
+  the plant {p: plant}:
+    "plant " the name of {p} " in " the name of {b: bed}
+      when: {p} is in {b}
+    maybe: " tall"
+      when: {p} is tall
+    ";"

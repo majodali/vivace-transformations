@@ -65,7 +65,20 @@ let line_of text pos =
 (** What stands at a place, for a message. *)
 let found (g : Grammar.t) text pos =
   let n = String.length text in
+  let in_quotes =
+    if g.in_quotes && pos < n && text.[pos] = '"' then
+      Option.map
+        (fun stop -> String.sub text (pos + 1) (stop - pos - 1))
+        (String.index_from_opt text (pos + 1) '"')
+    else None
+  in
   if pos >= n then "the text ends"
+  else if in_quotes <> None then
+    let there = Option.get in_quotes in
+    sprintf "there is %s in double quotes%s" (quoted there)
+      (if Grammar.reserved g there then ", a word that no name can be"
+       else if Grammar.fits g there then ""
+       else ", which is no name here")
   else
     let rec stop i =
       if i < n && Grammar.in_name g text.[i] then stop (i + 1) else i
@@ -168,6 +181,15 @@ let read (g : Grammar.t) text : (state, int * string) result =
           done;
           let name = Grammar.as_read g (String.sub text pos (!i - pos)) in
           if Grammar.reserved g name then None else Some (name, pos, !i))
+        else if g.in_quotes && pos < n && text.[pos] = '"' then
+          (* Within quotes a capital is not a small letter. *)
+          Option.bind
+            (String.index_from_opt text (pos + 1) '"')
+            (fun stop ->
+              let name = String.sub text (pos + 1) (stop - pos - 1) in
+              if Grammar.fits g name && not (Grammar.reserved g name) then
+                Some (name, pos, stop + 1)
+              else None)
         else None)
   in
   let value kind =
@@ -322,6 +344,31 @@ let read (g : Grammar.t) text : (state, int * string) result =
       (Some st) p.body
   and passed env spot st l =
     { st with taken = { spot; about = env; took = Passed l } :: st.taken }
+  (* One thing that an `each` writes. *)
+  and once (p : Grammar.part) env ~var ~kind (l : Grammar.line) st =
+    if l.wheres <> [] then
+      (* What is named again is found by the search of its line. *)
+      let* st = line env st { l with binds = (var, kind) :: l.binds } in
+      Some (st, Sought (List.length st.searches - 1, var))
+    else
+      let within =
+        match p.slot with
+        | Some (v, _) -> (
+            match List.assoc v env with Thing i -> Some i | _ -> None)
+        | None -> None
+      in
+      let id = st.next in
+      let things = Ints.add id { kind; within; name = None } st.things in
+      let* st =
+        line (env @ [ (var, Thing id) ]) { st with next = id + 1; things } l
+      in
+      Some (st, Thing id)
+  and between (layout : Grammar.layout) st =
+    match layout with
+    | (Between b | Own_line b) when b <> "" ->
+        let* pos = fixed b st.pos in
+        Some { st with pos }
+    | _ -> Some st
   and read_piece p env st = function
     | Write l -> line env st l
     | Maybe l -> (
@@ -339,36 +386,43 @@ let read (g : Grammar.t) text : (state, int * string) result =
         in
         first [] ls
     | Blank -> Some st
-    | Each { var; kind; any_order; layout; line = l } ->
-        let within =
-          match p.slot with
-          | Some (v, _) -> (
-              match List.assoc v env with Thing i -> Some i | _ -> None)
-          | None -> None
-        in
-        (* What is named again is found by the search of its line. *)
-        let again st =
-          let* st = line env st { l with binds = (var, kind) :: l.binds } in
-          Some (st, Sought (List.length st.searches - 1, var))
-        in
+    | Mixed (layout, eaches) ->
+        (* Whatever fits next, for as long as something does. *)
+        let spot = st.pos in
+        let alls = List.map (fun e -> (e, ref [])) eaches in
         let one st =
-          let id = st.next in
-          let things = Ints.add id { kind; within; name = None } st.things in
-          let* st =
-            line (env @ [ (var, Thing id) ]) { st with next = id + 1; things } l
-          in
-          Some (st, Thing id)
+          List.find_map
+            (fun (e, all) ->
+              match e with
+              | Grammar.Each { var; kind; line = l; _ } -> (
+                  match once p env ~var ~kind l st with
+                  | Some (st', x) when st'.pos > st.pos ->
+                      all := x :: !all;
+                      Some st'
+                  | _ -> None)
+              | _ -> None)
+            alls
         in
-        let once = if l.wheres = [] then one else again in
-        let between st =
-          match layout with
-          | (Between b | Own_line b) when b <> "" ->
-              let* pos = fixed b st.pos in
-              Some { st with pos }
-          | _ -> Some st
+        let rec more st =
+          match Option.bind (between layout st) one with
+          | Some st -> more st
+          | None -> st
         in
+        let st = match one st with Some st -> more st | None -> st in
+        Some
+          (List.fold_left
+             (fun st (e, all) ->
+               match e with
+               | Grammar.Each { var; kind; any_order; line; _ } ->
+                   let all = List.rev !all in
+                   let took = Listed { var; kind; any_order; line; all } in
+                   { st with taken = { spot; about = env; took } :: st.taken }
+               | _ -> st)
+             st alls)
+    | Each { var; kind; any_order; layout; line = l } ->
+        let once = once p env ~var ~kind l in
         let rec more st all =
-          match Option.bind (between st) once with
+          match Option.bind (between layout st) once with
           | Some (st', x) when st'.pos > st.pos -> more st' (x :: all)
           | _ -> (st, List.rev all)
         in

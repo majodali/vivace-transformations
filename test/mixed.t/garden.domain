@@ -1,0 +1,9 @@
+domain: garden
+kinds: bed, plant
+nameless kinds: path
+facts:
+  {plant} is in {bed}
+    exactly one {bed}
+  {path} leads to {bed}
+    exactly one {bed}
+  {plant} is tall

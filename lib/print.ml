@@ -175,65 +175,73 @@ let model (g : Grammar.t) (m : Model.t) :
         && Condition.solve_facts ~accept:named s [ known ] l.wheres
            |> List.map (List.assoc_opt v)
            |> List.sort_uniq compare |> List.length < 2
+  (* What an `each` writes, thing by thing. *)
+  and texts (p : Grammar.part) env ~var ~kind (line : Grammar.line) =
+    let scope = Option.to_list p.slot @ [ (var, kind) ] in
+    (* What the facts give, by thing; then the things as they are listed. *)
+    let found = Hashtbl.create 16 in
+    let free = line.whens = [] && line.wheres = [] in
+    (* What is named again is found as any name on the line. *)
+    let again = line.wheres <> [] in
+    let said_by =
+      if again then { line with binds = (var, kind) :: line.binds } else line
+    in
+    let all = if free then [] else solve s env line in
+    List.iter
+      (fun e -> Hashtbl.replace found (List.assoc_opt var e) e)
+      (List.rev all);
+    List.filter_map
+      (fun label ->
+        let env' =
+          match Hashtbl.find_opt found (Some label) with
+          | Some e -> Some e
+          | None when free || Hashtbl.mem found None ->
+              Some (env @ [ (var, label) ])
+          | None -> None
+        in
+        Option.iter
+          (fun e ->
+            let given e =
+              List.map (fun (v, _) -> List.assoc_opt v e) line.binds
+            in
+            List.filter (fun e -> List.assoc_opt var e = Some label) all
+            |> List.map given |> List.sort_uniq compare |> List.length
+            |> one_only (Some (var, kind)) line e)
+          env';
+        match env' with
+        | None -> None
+        | Some env ->
+            let key = (kind, label) in
+            if again then Some (write scope env said_by)
+            else if Hashtbl.mem written key then (
+              problem
+                (sprintf
+                   "The %s %s would be written twice, and be two things when \
+                    parsed."
+                   kind (quoted label));
+              None)
+            else (
+              Hashtbl.replace written key ();
+              order := key :: !order;
+              Some (write scope env line)))
+      (s.things kind)
+  and arrange (layout : Grammar.layout) texts =
+    match layout with
+    | Joined -> List.concat texts
+    | Between b -> between [ Text b ] texts
+    | Lines n -> between [ Break n ] texts
+    | Own_line _ when texts = [] -> []
+    | Own_line b -> own_line (between [ Text b; Break 1 ] texts)
   and piece p env = function
-    | Each { var; kind; layout; line; _ } -> (
-        let scope = Option.to_list p.slot @ [ (var, kind) ] in
-        (* What the facts give, by thing; then the things as they are listed. *)
-        let found = Hashtbl.create 16 in
-        let free = line.whens = [] && line.wheres = [] in
-        (* What is named again is found as any name on the line. *)
-        let again = line.wheres <> [] in
-        let said_by =
-          if again then { line with binds = (var, kind) :: line.binds }
-          else line
-        in
-        let all = if free then [] else solve s env line in
-        List.iter
-          (fun e -> Hashtbl.replace found (List.assoc_opt var e) e)
-          (List.rev all);
-        let texts =
-          List.filter_map
-            (fun label ->
-              let env' =
-                match Hashtbl.find_opt found (Some label) with
-                | Some e -> Some e
-                | None when free || Hashtbl.mem found None ->
-                    Some (env @ [ (var, label) ])
-                | None -> None
-              in
-              Option.iter
-                (fun e ->
-                  let given e =
-                    List.map (fun (v, _) -> List.assoc_opt v e) line.binds
-                  in
-                  List.filter (fun e -> List.assoc_opt var e = Some label) all
-                  |> List.map given |> List.sort_uniq compare |> List.length
-                  |> one_only (Some (var, kind)) line e)
-                env';
-              match env' with
-              | None -> None
-              | Some env ->
-                  let key = (kind, label) in
-                  if again then Some (write scope env said_by)
-                  else if Hashtbl.mem written key then (
-                    problem
-                      (sprintf
-                         "The %s %s would be written twice, and be two things \
-                          when parsed."
-                         kind (quoted label));
-                    None)
-                  else (
-                    Hashtbl.replace written key ();
-                    order := key :: !order;
-                    Some (write scope env line)))
-            (s.things kind)
-        in
-        match layout with
-        | Joined -> List.concat texts
-        | Between b -> between [ Text b ] texts
-        | Lines n -> between [ Break n ] texts
-        | Own_line _ when texts = [] -> []
-        | Own_line b -> own_line (between [ Text b; Break 1 ] texts))
+    | Each { var; kind; layout; line; _ } ->
+        arrange layout (texts p env ~var ~kind line)
+    | Mixed (layout, eaches) ->
+        List.concat_map
+          (function
+            | Grammar.Each { var; kind; line; _ } -> texts p env ~var ~kind line
+            | _ -> [])
+          eaches
+        |> arrange layout
     | Blank -> [ Break 2 ]
     | Write l -> one p env [ l ] ~must:true
     | Maybe l -> one p env [ l ] ~must:false
