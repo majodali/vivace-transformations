@@ -1,7 +1,7 @@
 # Transformation metamodel: proposal
 
 > **Status: proposed 2026-12-20; ruled the same day (§8). Steps 1 to 4 of §9 are built ([reference](reference.md)). §7 is built. §10 is ruled and built. §11, SQL, is ruled and built. §12, property graphs, is ruled and built. §13, TypeScript, is ruled and built. §14, OCaml, is ruled and built. §15, types from the data model, is ruled and built. §16, more for clients, is ruled and built. §17, stricter
-> parsing, is ruled and built. §18, lists, two steps and pages of lookups, is ruled and built. §19, indexes, is ruled and built. §20, changing a database that is in use, is ruled and built. §21, reading the schema that a database has, is ruled and built. §22, more types and defaults, is ruled, and its steps 30 and 31 are built.** The example in §5 was
+> parsing, is ruled and built. §18, lists, two steps and pages of lookups, is ruled and built. §19, indexes, is ruled and built. §20, changing a database that is in use, is ruled and built. §21, reading the schema that a database has, is ruled and built. §22, more types and defaults, is ruled and built.** The example in §5 was
 > worked by hand. §8 records the rulings.
 
 ## 1. Purpose and scope
@@ -5131,9 +5131,9 @@ order, the others a name in capitals.
 
 ## 22. More types, and defaults
 
-> **Proposed 2026-12-30, ruled as proposed 2026-12-30 (§22.10). Steps 30 and 31 are built.** The metamodels, the grammars and the transformations for
+> **Proposed 2026-12-30, ruled as proposed 2026-12-30 (§22.10). Steps 30 to 32 are built.** The metamodels, the grammars and the transformations for
 > schemas, dumps and changes are drafted in full, and ran on the tool as it stands: the language needs nothing new. For
-> the clients only the forms of §22.6 were tried, by hand.
+> the clients only the forms of §22.6 were tried by hand before step 32.
 
 ### 22.1 What databases have in them
 
@@ -5246,7 +5246,8 @@ A choice can still give them something else.
 | `character varying` | `string` | `string` |
 | `uuid` | `Uuid`, a `string` | `uuid`, a `string` |
 | `timestamp with time zone` | `Timestamptz`, a `string` | `Ptime.t` |
-| `jsonb`, `json` | `Json`, a `string` | `json`, a `string` |
+| `jsonb` | `Jsonb`, a `string` | `jsonb`, a `string` |
+| `json` | `Json`, a `string` | `json`, a `string` |
 
 **A time is text in TypeScript.** `postgres.js` gives a `Date`, and that has no microseconds. A row is then not
 found by its own time, and is changed when it is written back. And `page` never ends: it asks for what comes after the
@@ -5333,3 +5334,5 @@ partial indexes, functions and triggers, views, columns named with a word such a
     *Built 2026-12-30.*
 32. The clients. *Done when* a table with every type is added to, changed, read and paged by its time in both
     languages, against PostgreSQL.
+    *Built 2026-12-30.* `jsonb` and `json` have a name each, as the text must say which it is to be read back.
+    A list of JSON is refused, because `json` has no order.

@@ -1,0 +1,6 @@
+apply: client from sql
+to: every
+choices:
+  event / id is left to the database
+  event / code is left to the database
+  foreign key 1 gathers visit / id as "ids"

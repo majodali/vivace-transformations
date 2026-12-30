@@ -4,6 +4,16 @@ export type Numeric = string;
 
 export type Bigint = string;
 
+export type Double = number;
+
+export type Timestamptz = string;
+
+export type Uuid = string;
+
+export type Jsonb = string;
+
+export type Json = string;
+
 type Key<T, K extends keyof T> = { [P in K]: NonNullable<T[P]> };
 
 export type Member = {

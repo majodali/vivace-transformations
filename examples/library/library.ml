@@ -6,6 +6,18 @@ type numeric = string
 
 let numeric : numeric Row.t = Row.string
 
+type uuid = string
+
+let uuid : uuid Row.t = Row.string
+
+type jsonb = string
+
+let jsonb : jsonb Row.t = Row.string
+
+type json = string
+
+let json : json Row.t = Row.string
+
 let or_same c =
   Row.product (fun changed v -> Ok (if changed then v else None))
   @@ Row.proj Row.bool Option.is_some
@@ -21,6 +33,10 @@ let list of_text =
   @@ Row.proj_end
 
 let day s = Scanf.sscanf s {|%d-%d-%d|} (fun y m d -> Option.get (Ptime.of_date (y, m, d)))
+
+type time = Ptime.t
+
+let time s = match Ptime.of_rfc3339 s with Ok (t, _, _) -> t | Error _ -> invalid_arg s
 
 module Member = struct
   type t = {
