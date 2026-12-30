@@ -1,7 +1,7 @@
 # Transformation metamodel: proposal
 
 > **Status: proposed 2026-12-20; ruled the same day (§8). Steps 1 to 4 of §9 are built ([reference](reference.md)). §7 is built. §10 is ruled and built. §11, SQL, is ruled and built. §12, property graphs, is ruled and built. §13, TypeScript, is ruled and built. §14, OCaml, is ruled and built. §15, types from the data model, is ruled and built. §16, more for clients, is ruled and built. §17, stricter
-> parsing, is ruled and built. §18, lists, two steps and pages of lookups, is ruled and built. §19, indexes, is ruled and built. §20, changing a database that is in use, is ruled and built. §21, reading the schema that a database has, is ruled.** The example in §5 was
+> parsing, is ruled and built. §18, lists, two steps and pages of lookups, is ruled and built. §19, indexes, is ruled and built. §20, changing a database that is in use, is ruled and built. §21, reading the schema that a database has, is ruled, and its step 27 is built.** The example in §5 was
 > worked by hand. §8 records the rulings.
 
 ## 1. Purpose and scope
@@ -4802,6 +4802,8 @@ A new table is written whole, as in `sql-schema`.
         about: Its name in the database, if it is not the one that PostgreSQL gives.
         at most one {text}
 
+(§21.3 has since taken out the last four: the old schema says these names.)
+
 A default cannot be a thing, so that one name means one table is said by definitions.
 `goes on from` has two ways to hold, a choice or the name, and a definition has one. So it is
 the denial of a denial:
@@ -4892,8 +4894,8 @@ may (Q56).
 - **The old schema must be the one that the database has.** If a step does not fit, it fails
   and nothing is changed. But a table that only the database has goes unnoticed.
 - **The names of keys and indexes are those that PostgreSQL gives.** One that has another name,
-  as after its table was renamed, must have it said: `index 3 is called "loan_by"`. Without
-  that the step fails.
+  as after its table was renamed, must have it said in the old schema (§21.3):
+  `create index loan_by on loan (member);`. Without that the step fails.
 - **It can drop the wrong index** in one case. An index on `a (b_c)` and one on `a_b (c)` both
   want the name `a_b_c_idx`, and the later one gets `a_b_c_idx1`. That costs speed, not rows.
 - A new column is filled with one value for all rows. One worked out from others needs a step
@@ -4931,7 +4933,7 @@ may (Q56).
 
 ## 21. Reading the schema that a database has
 
-> **Proposed 2026-12-29, ruled as proposed 2026-12-30 (§21.8). Not built yet.** The metamodel, the grammar and the
+> **Proposed 2026-12-29, ruled as proposed 2026-12-30 (§21.8). Step 27 is built.** The metamodel, the grammar and the
 > transformations are drafted in full, and ran on the tool as it stands. The language needs two
 > things for it, E29 and E30. A script stood in for those.
 
@@ -5113,6 +5115,7 @@ On PostgreSQL 16, with a script that takes names out of quotes and sorts the sta
 27. Names in `sql-schema`, `sql.grammar`, `sql-change` and `sql change`. *Done when* the second
     change of §21.2 comes of a schema with names, what stays with another name is refused, and
     every text without names is as before.
+    *Built 2026-12-30.*
 28. E29 and E30. *Done when* names in quotes and mixed statements are parsed, and refused as they
     should be, and a grammar that uses either is checked.
 29. `pg-dump`: the metamodel, the grammar and `sql from dump`. *Done when* the dump of the library

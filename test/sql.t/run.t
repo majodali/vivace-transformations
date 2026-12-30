@@ -4,7 +4,7 @@ docs/proposal.md, 11.2.
   $ E=../../examples/library
   $ cp $E/*.transform $E/library-records.model .
   $ transform check ../../metamodels/sql-schema.domain
-  sql-schema (a metamodel): 5 kinds of thing, 10 facts, 10 constraints
+  sql-schema (a metamodel): 5 kinds of thing, 14 facts, 10 constraints
   
   Sound.
   $ transform check sql-from-records.transform

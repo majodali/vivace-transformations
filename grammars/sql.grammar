@@ -39,7 +39,7 @@ text:
       when: {c} is in {t}
     each {u: unique key}, on a line of its own: the unique key {u} ","
       when: {u} is on {t}
-    on a line of its own: "primary key (" the primary key of {t} ")"
+    on a line of its own: the key name of {t} "primary key (" the primary key of {t} ")"
     ")" ";"
 
   the column {c: column}:
@@ -51,7 +51,7 @@ text:
       when: {c} is numbered
 
   the unique key {u: unique key}:
-    "unique ("
+    the constraint name of {u} "unique ("
     each {c: column}, in any order, with ", " between: the name of {c}
       where: {u} is on {t: table}
       where: {c} is in {t}
@@ -64,12 +64,28 @@ text:
       when: {c} is in the primary key
 
   the foreign key {k: foreign key}:
-    "alter table " the name of {t: table} " add foreign key (" the name of {c: column} ") references " the name of {o: table} ";"
+    "alter table " the name of {t: table} " add " the constraint of {k} "foreign key (" the name of {c: column} ") references " the name of {o: table} ";"
       where: {c} is in {t}
       when: {k} is from {c}
       when: {k} leads to {o}
 
   the index {i: index}:
-    "create index on " the name of {t: table} " (" the name of {c: column} ");"
+    "create index " the index name of {i} "on " the name of {t: table} " (" the name of {c: column} ");"
       where: {c} is in {t}
       when: {i} is of {c}
+
+  the key name of {t: table}:
+    maybe: "constraint " {n: text} as a name " "
+      when: {t} has a key called {n}
+
+  the constraint name of {u: unique key}:
+    maybe: "constraint " {n: text} as a name " "
+      when: {u} is called {n}
+
+  the constraint of {k: foreign key}:
+    maybe: "constraint " {n: text} as a name " "
+      when: {k} is called {n}
+
+  the index name of {i: index}:
+    maybe: {n: text} as a name " "
+      when: {i} is called {n}

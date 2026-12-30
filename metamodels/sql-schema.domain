@@ -25,12 +25,20 @@ facts:
   {column} is in the primary key
     about: With the other such columns of its table, it tells one row from another.
 
+  {table} has a key called {text}
+    about: The name of its primary key in the database. Without one, PostgreSQL gives it one.
+    at most one {text}
+
   {unique key} is on {table}
     about: No two rows of the table have the same values in its columns.
     exactly one {table}
 
   {column} counts in {unique key}
     about: It is one of the columns that differ.
+
+  {unique key} is called {text}
+    about: Its name in the database. Without one, PostgreSQL gives it one.
+    at most one {text}
 
   {foreign key} is from {column}
     about: Each value of the column is the primary key of a row elsewhere.
@@ -40,9 +48,17 @@ facts:
     about: That is where the row is.
     exactly one {table}
 
+  {foreign key} is called {text}
+    about: Its name in the database. Without one, PostgreSQL gives it one.
+    at most one {text}
+
   {index} is of {column}
     about: The database finds rows by the column without reading them all.
     exactly one {column}
+
+  {index} is called {text}
+    about: Its name in the database. Without one, PostgreSQL gives it one.
+    at most one {text}
 
 must hold:
   table names differ

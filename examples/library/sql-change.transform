@@ -21,18 +21,6 @@ choices:
   {n: new column} is filled with {text}
     about: What it holds in the rows that are there and have nothing in it.
     at most one {text}
-  {k: old foreign key} is called {text}
-    about: Its name in the database, if it is not the one that PostgreSQL gives.
-    at most one {text}
-  {u: old unique key} is called {text}
-    about: Its name in the database, if it is not the one that PostgreSQL gives.
-    at most one {text}
-  {i: old index} is called {text}
-    about: Its name in the database, if it is not the one that PostgreSQL gives.
-    at most one {text}
-  {t: old table} has a key called {text}
-    about: Its name in the database, if it is not the one that PostgreSQL gives.
-    at most one {text}
 
 defines:
   {n: new table} is renamed
@@ -275,6 +263,27 @@ requires:
     when: {l} leads to {s}
     when: {t} goes on from {s}
     then: {t} keeps its key
+  a primary key that stays keeps its name
+    for each: {t: new table}, {o: old table}
+    when: {t} goes on from {o}
+    when: {t} keeps its key
+    when: {t} has a key called {n: text}
+    then: {o} has a key called {n}
+  a unique key that stays keeps its name
+    for each: {u: new unique key}, {v: old unique key}
+    when: {u} is as {v}
+    when: {u} is called {n: text}
+    then: {v} is called {n}
+  a foreign key that stays keeps its name
+    for each: {k: new foreign key}, {l: old foreign key}
+    when: {k} is as {l}
+    when: {k} is called {n: text}
+    then: {l} is called {n}
+  an index that stays keeps its name
+    for each: {i: new index}, {j: old index}
+    when: {i} is as {j}
+    when: {i} is called {n: text}
+    then: {j} is called {n}
   a unique key of several columns that is dropped has its name said
     for each: {u: old unique key}, {a: old column}, {b: old column}
     when: {a} counts in {u}
@@ -351,6 +360,9 @@ rules:
   the table {t: new table}: a table
     when: it is not so that {t} was there
     named: the name of {t}
+    so that:
+      it has a key called {n}
+        when: {t} has a key called {n: text}
 
   the column {c: new column}: a column
     when: {c} is in {t: new table}
@@ -374,6 +386,8 @@ rules:
     when: it is not so that {t} was there
     so that:
       it is on the table {t}
+      it is called {n}
+        when: {u} is called {n: text}
 
   the adding of {c: new column}: an added column
     when: {c} is in {t: new table}
@@ -443,6 +457,8 @@ rules:
     so that:
       it is on the table the name of {t}
       it is primary
+      it is called {n}
+        when: {t} has a key called {n: text}
 
   the part for {c: new column} in the new key: a key part
     when: {c} is in {t: new table}
@@ -459,6 +475,8 @@ rules:
     when: it is not so that {u} was there
     so that:
       it is on the table the name of {t}
+      it is called {n}
+        when: {u} is called {n: text}
 
   the part of {c: new column} in {u: new unique key}: a key part
     when: {c} counts in {u}
@@ -478,6 +496,8 @@ rules:
       it is on the table the name of {t}
       it is from the column the name of {c}
       it leads to the table the name of {o}
+      it is called {n}
+        when: {k} is called {n: text}
 
   the adding of the index {i: new index}: an added index
     when: it is not so that {i} was there
@@ -486,6 +506,8 @@ rules:
     so that:
       it is on the table the name of {t}
       it is of the column the name of {c}
+      it is called {n}
+        when: {i} is called {n: text}
 
   the loss of {c: old column}: a dropped column
     when: {c} is in {o: old table}

@@ -2,13 +2,13 @@ The change of docs/proposal.md, 20.2: the text comes of the choices, and is pars
 
   $ E=../../examples/library
   $ for f in ../../metamodels/sql-change.domain $E/sql-change.transform ../../grammars/sql-change.grammar; do transform check $f; done
-  sql-change (a metamodel): 19 kinds of thing, 45 facts, 2 constraints
+  sql-change (a metamodel): 19 kinds of thing, 50 facts, 2 constraints
   
   Sound.
-  sql change (a transformation from old sql-schema and new sql-schema to sql-change): 9 choices, 35 definitions, 16 requirements, 23 rules
+  sql change (a transformation from old sql-schema and new sql-schema to sql-change): 5 choices, 35 definitions, 20 requirements, 23 rules
   
   Sound.
-  sql-change (a grammar of sql-change): 21 parts
+  sql-change (a grammar of sql-change): 26 parts
   
   Sound.
   $ transform parse $E/library-next.sql sql > library-next.model
@@ -44,8 +44,8 @@ A step of every sort.
     clerk text not null,
     day date not null,
     shelf_shop bigint,
-    unique (day, shelf_shop),
-    primary key (clerk, day)
+    constraint shift_day unique (day, shelf_shop),
+    constraint shift_clerk primary key (clerk, day)
   );
   
   alter table store add column open boolean not null default 'true';
@@ -64,14 +64,14 @@ A step of every sort.
   
   alter table store alter column opened drop not null;
   
-  alter table shelf add primary key (shop, code, row);
+  alter table shelf add constraint shelf_row primary key (shop, code, row);
   alter table store add unique (town);
-  alter table clerk add unique (name, store);
+  alter table clerk add constraint clerk_place unique (name, store);
   
-  alter table shift add foreign key (clerk) references clerk;
+  alter table shift add constraint shift_of foreign key (clerk) references clerk;
   alter table shift add foreign key (shelf_shop) references store;
   
-  create index on shelf (row);
+  create index shelf_by_row on shelf (row);
   
   alter table shelf drop column note;
   alter table clerk drop column badge;
@@ -135,11 +135,12 @@ A name that another has. A name that is free again can be taken.
   $ change 's/  street text/  STREET text/; s/  phone text/  street text/; s/STREET/phone/' 'shop / phone was shop / street' 'shop / street was shop / phone'
     - "a column does not take a name that another has" fails where {n} is "shop / phone", {o} is "shop / street", {p} is "shop / phone" and {t} is "shop": this must hold: "shop / phone" is "shop / street".
     - "a column does not take a name that another has" fails where {n} is "shop / street", {o} is "shop / phone", {p} is "shop / street" and {t} is "shop": this must hold: "shop / street" is "shop / phone".
-    - "a unique key of several columns that is dropped has its name said" fails where {u} is "shop / unique key 1", {a} is "shop / street" and {b} is "shop / town" (and the other way round): this must hold: "shop / unique key 1" is called some {text}.
   $ change 's/poster/P/g; s/clerk/poster/g; s/create table P /create table clerk /; s/table P /table clerk /; s/on P /on clerk /' 'poster was clerk' 'clerk was poster'
     - "a column that is no longer there was renamed, or is dropped" fails where {o} is "poster / clerk" and {t} is "poster": one of these must hold: "poster / clerk" stays; or "poster / clerk" is dropped.
     - "a table does not take a name that another has" fails where {n} is "clerk", {o} is "poster" and {p} is "clerk": this must hold: "clerk" is "poster".
     - "a table does not take a name that another has" fails where {n} is "poster", {o} is "clerk" and {p} is "poster": this must hold: "poster" is "clerk".
+    - "a foreign key that stays keeps its name" fails where {k} is "foreign key 3", {l} is "foreign key 3" and {n} is "poster_boss": this must hold: "foreign key 3" is called "poster_boss".
+    - "an index that stays keeps its name" fails where {i} is "index 2", {j} is "index 2" and {n} is "poster_by_boss": this must hold: "index 2" is called "poster_by_boss".
   $ change 's/  note text/  remark text,\n  note date/' 'shelf / remark was shelf / note'
   begin;
   alter table shelf rename column note to remark;
@@ -176,7 +177,20 @@ What is new and required has to be filled, but not in a new table.
 A unique key of several columns has a name that has to be said.
 
   $ change '/unique (town, street)/d'
+  begin;
+  alter table shop drop constraint shop_place;
+  commit;
+  $ sed 's/constraint shop_place //' was.sql > bare.sql
+  $ transform parse bare.sql sql > bare.model
+  $ sed 's/old: was/old: bare/' next.apply > bare.apply
+  $ transform apply bare.apply
+  sql change applied to bare and next
+  
+  Requirements not met (1)
     - "a unique key of several columns that is dropped has its name said" fails where {u} is "shop / unique key 1", {a} is "shop / street" and {b} is "shop / town" (and the other way round): this must hold: "shop / unique key 1" is called some {text}.
+  
+  Not applied.
+  [1]
 
 A table can have another key, unless something points to it. What points there would mean
 other rows from then on.
@@ -190,6 +204,35 @@ other rows from then on.
   $ change 's/  badge text,/  badge text not null,/; s/  unique (badge),/  unique (name),/; s/  primary key (name)/  primary key (badge)/'
     - "what is still pointed to keeps its key" fails where {k} is "foreign key 3", {l} is "foreign key 3", {c} is "clerk / boss", {d} is "clerk / boss", {t} is "clerk" and {s} is "clerk": this must hold: "clerk" keeps its key.
     - "what is still pointed to keeps its key" fails where {k} is "foreign key 4", {l} is "foreign key 4", {c} is "poster / clerk", {d} is "poster / clerk", {t} is "clerk" and {s} is "clerk": this must hold: "clerk" keeps its key.
+
+What stays keeps its name, and a new schema need not say it.
+
+  $ change 's/shop_place/place/; s/shelf_place/place_two/; s/constraint clerk_boss/constraint boss/; s/clerk_by_boss/by_boss/; s/  unique (phone)/  constraint one_phone unique (phone)/'
+    - "a primary key that stays keeps its name" fails where {t} is "shelf", {o} is "shelf" and {n} is "place_two": this must hold: "shelf" has a key called "place_two".
+    - "a unique key that stays keeps its name" fails where {u} is "shop / unique key 1", {v} is "shop / unique key 1" and {n} is "place": this must hold: "shop / unique key 1" is called "place".
+    - "a unique key that stays keeps its name" fails where {u} is "shop / unique key 2", {v} is "shop / unique key 2" and {n} is "one_phone": this must hold: "shop / unique key 2" is called "one_phone".
+    - "a foreign key that stays keeps its name" fails where {k} is "foreign key 3", {l} is "foreign key 3" and {n} is "boss": this must hold: "foreign key 3" is called "boss".
+    - "an index that stays keeps its name" fails where {i} is "index 2", {j} is "index 2" and {n} is "by_boss": this must hold: "index 2" is called "by_boss".
+  $ change 's/constraint [a-z_]* //; s/clerk_by_boss //'
+  begin;
+  commit;
+
+After a table and a column were renamed, the names in the database are still the old ones
+(docs/proposal.md, 21.1). The old schema can say them.
+
+  $ sed '/kept_for) references/d; /on copy (kept_for)/d' $E/library-next.sql > plain.sql
+  $ sed 's/add foreign key (kept_for)/add constraint copy_set_aside_for_fkey foreign key (kept_for)/; s/index on copy (kept_for)/index copy_set_aside_for_idx on copy (kept_for)/' $E/library-next.sql > said.sql
+  $ for f in plain said; do transform parse $f.sql sql > $f.model; transform print $f.model sql | diff - $f.sql; done
+  $ printf 'apply: sql change\nto:\n  old: said\n  new: plain\n' > said.apply
+  $ transform apply said.apply > steps.model
+  $ transform print steps.model sql-change
+  begin;
+  
+  alter table copy drop constraint copy_set_aside_for_fkey;
+  
+  drop index copy_set_aside_for_idx;
+  
+  commit;
 
 What does not fit when a change is parsed.
 

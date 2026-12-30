@@ -53,6 +53,7 @@ starting from it. There is no `main` branch yet.
 | 24. Indexes for foreign keys, in the SQL (§19) | Built, tested; loaded in PostgreSQL 16, which uses them |
 | 25. Transformations with two inputs, and texts as names and in single quotes (§20.4) | Built, tested |
 | 26. Changing a database that is in use (§20) | Built, tested; 660 random changes ran in PostgreSQL 16, with rows |
+| 27. Names of keys and indexes in SQL schemas (§21.3) | Built, tested; 420 random databases changed in PostgreSQL 16 |
 
 The CLI (`bin/main.ml`) has six commands:
 
@@ -83,7 +84,8 @@ opam exec --switch=5.3.0 -- dune promote   # accept new expected output, after r
 ```
 
 A test gets its files read-only, and so are copies of them. Root can write over those and
-CI cannot. So a test writes `sed ... a > b`, and does not `cp a b` to change `b` later.
+CI cannot. So a test writes `sed ... a > b`, and does not `cp a b` to change `b` later. Root also writes
+through to dune's own copy of a file that the test already has; `dune clean` mends that.
 
 On a fresh machine with no OCaml, one way:
 
@@ -206,8 +208,8 @@ The OCaml client is for the package `caqti` 3. CI compares the texts in TypeScri
 and does not compile them. The OCaml ones in `examples/library` are kept from `dune fmt` by
 `.ocamlformat-ignore`, since they must stay as they are printed.
 
-**Next is step 27 of §21.9**: names of keys and indexes in SQL schemas, for reading the schema
-that a database has.
+**Next is step 28 of §21.9**: names in double quotes, and statements of several kinds mixed, for
+reading the schema that a database has.
 
 Left open so far:
 
