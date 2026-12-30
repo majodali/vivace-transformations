@@ -206,6 +206,9 @@ The OCaml client is for the package `caqti` 3. CI compares the texts in TypeScri
 and does not compile them. The OCaml ones in `examples/library` are kept from `dune fmt` by
 `.ocamlformat-ignore`, since they must stay as they are printed.
 
+**Next is step 27 of §21.9**: names of keys and indexes in SQL schemas, for reading the schema
+that a database has.
+
 Left open so far:
 
 - A vertex for a fact of three things (§12.8, Q29).
