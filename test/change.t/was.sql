@@ -5,7 +5,7 @@ create table shop (
   phone text,
   opened date not null,
   size numeric,
-  unique (town, street),
+  constraint shop_place unique (town, street),
   unique (phone),
   primary key (id)
 );
@@ -15,7 +15,7 @@ create table shelf (
   code text not null,
   height bigint,
   note text,
-  primary key (shop, code)
+  constraint shelf_place primary key (shop, code)
 );
 
 create table clerk (
@@ -35,9 +35,9 @@ create table poster (
 
 alter table shelf add foreign key (shop) references shop;
 alter table clerk add foreign key (shop) references shop;
-alter table clerk add foreign key (boss) references clerk;
+alter table clerk add constraint clerk_boss foreign key (boss) references clerk;
 alter table poster add foreign key (clerk) references clerk;
 
 create index on clerk (shop);
-create index on clerk (boss);
+create index clerk_by_boss on clerk (boss);
 create index on poster (clerk);

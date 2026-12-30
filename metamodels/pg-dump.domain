@@ -1,0 +1,72 @@
+domain: pg-dump
+about: what pg_dump writes of the tables of one PostgreSQL schema
+
+kinds: table, column
+nameless kinds: numbering, primary key, unique key, foreign key, index (indexes)
+
+values:
+  sort: text, numeric, boolean, date, bigint
+
+facts:
+  {column} is in {table}
+    about: The column is one of the table's own.
+    exactly one {table}
+  {column} holds {sort}
+    about: Its values are of this type.
+    exactly one {sort}
+  {column} is required
+    about: It is never null.
+
+  {numbering} is of {column}
+    about: The database gives each new row the next number.
+    exactly one {column}
+  {numbering} counts by {text}
+    about: The name of what keeps the count.
+    exactly one {text}
+
+  {primary key} is on {table}
+    about: One row is told from another by its columns.
+    exactly one {table}
+  {primary key} is called {text}
+    about: Its name in the database.
+    exactly one {text}
+  {column} is part of {primary key}
+    about: It is one of the columns that tell a row.
+
+  {unique key} is on {table}
+    about: No two rows of the table have the same values in its columns.
+    exactly one {table}
+  {unique key} is called {text}
+    about: Its name in the database.
+    exactly one {text}
+  {column} counts in {unique key}
+    about: It is one of the columns that differ.
+
+  {foreign key} is from {column}
+    about: Each value of the column is in a row elsewhere.
+    exactly one {column}
+  {foreign key} leads to {column}
+    about: That is where the value is.
+    exactly one {column}
+  {foreign key} is called {text}
+    about: Its name in the database.
+    exactly one {text}
+
+  {index} is of {column}
+    about: The database finds rows by the column without reading them all.
+    exactly one {column}
+  {index} is called {text}
+    about: Its name in the database.
+    exactly one {text}
+
+must hold:
+  table names differ
+    for each: {a: table}, {b: table}
+    when: {a} is not {b}
+    then: the name of {a} is not the name of {b}
+  column names differ within a table
+    for each: {a: column}, {b: column}, {t: table}
+    when: {a} is in {t}
+    when: {b} is in {t}
+    when: {a} is not {b}
+    then: the name of {a} is not the name of {b}

@@ -1,7 +1,7 @@
 # Transformation metamodel: proposal
 
 > **Status: proposed 2026-12-20; ruled the same day (§8). Steps 1 to 4 of §9 are built ([reference](reference.md)). §7 is built. §10 is ruled and built. §11, SQL, is ruled and built. §12, property graphs, is ruled and built. §13, TypeScript, is ruled and built. §14, OCaml, is ruled and built. §15, types from the data model, is ruled and built. §16, more for clients, is ruled and built. §17, stricter
-> parsing, is ruled and built. §18, lists, two steps and pages of lookups, is ruled and built. §19, indexes, is ruled and built. §20, changing a database that is in use, is ruled and built.** The example in §5 was
+> parsing, is ruled and built. §18, lists, two steps and pages of lookups, is ruled and built. §19, indexes, is ruled and built. §20, changing a database that is in use, is ruled and built. §21, reading the schema that a database has, is ruled and built.** The example in §5 was
 > worked by hand. §8 records the rulings.
 
 ## 1. Purpose and scope
@@ -4802,6 +4802,8 @@ A new table is written whole, as in `sql-schema`.
         about: Its name in the database, if it is not the one that PostgreSQL gives.
         at most one {text}
 
+(§21.3 has since taken out the last four: the old schema says these names.)
+
 A default cannot be a thing, so that one name means one table is said by definitions.
 `goes on from` has two ways to hold, a choice or the name, and a definition has one. So it is
 the denial of a denial:
@@ -4892,8 +4894,8 @@ may (Q56).
 - **The old schema must be the one that the database has.** If a step does not fit, it fails
   and nothing is changed. But a table that only the database has goes unnoticed.
 - **The names of keys and indexes are those that PostgreSQL gives.** One that has another name,
-  as after its table was renamed, must have it said: `index 3 is called "loan_by"`. Without
-  that the step fails.
+  as after its table was renamed, must have it said in the old schema (§21.3):
+  `create index loan_by on loan (member);`. Without that the step fails.
 - **It can drop the wrong index** in one case. An index on `a (b_c)` and one on `a_b (c)` both
   want the name `a_b_c_idx`, and the later one gets `a_b_c_idx1`. That costs speed, not rows.
 - A new column is filled with one value for all rows. One worked out from others needs a step
@@ -4928,3 +4930,201 @@ may (Q56).
 26. `sql-change`: the metamodel, the transformation and the grammar. *Done when* the change of
     §20.2 comes of its choices, and what §20.6 lists has been done again with the built tool.
     *Built 2026-12-29.*
+
+## 21. Reading the schema that a database has
+
+> **Proposed 2026-12-29, ruled as proposed 2026-12-30 (§21.8), and built.** The metamodel, the grammar
+> and the transformations were drafted in full first, and ran on the tool as it stood. The
+> language needed two things for it, E29 and E30. A script stood in for those until they were built.
+
+### 21.1 What it is for
+
+A change (§20) is as good as the old schema that it is given, and that is a file. The file does
+not say what keys and indexes are called. `sql change` works out the names that PostgreSQL gives.
+That holds for a new database, and no longer once something in it was renamed.
+
+The change of §20.2 shows it. It renames `set_aside_for` to `kept_for`, and PostgreSQL leaves
+the names of the foreign key and the index as they were. Say that `kept_for` is next to be a plain
+text. From the file comes this, and it fails:
+
+```sql
+alter table copy drop constraint copy_kept_for_fkey;
+```
+
+So the schema should come from the database. `pg_dump` comes with PostgreSQL and writes it as
+text:
+
+```bash
+pg_dump --schema-only --no-owner --no-privileges library > library-dump.sql
+```
+
+The tool reads that text. It still does not look into a database itself.
+
+    library-dump.sql  ->  pg-dump  ->  sql-schema  ->  library-now.sql
+         pg-dump.grammar      sql from dump      sql.grammar
+
+### 21.2 The text to reach
+
+From the database of §20.2, after its change, in part:
+
+```sql
+create table copy (
+  name text not null,
+  title text,
+  on_the_shelf boolean not null,
+  kept_for text,
+  constraint copy_pkey primary key (name)
+);
+
+alter table copy add constraint copy_set_aside_for_fkey foreign key (kept_for) references member;
+
+create index copy_set_aside_for_idx on copy (kept_for);
+```
+
+This is the text that the tool writes already, with names. With it as the old schema, the next
+change is right, with no choice made:
+
+```sql
+begin;
+
+alter table copy drop constraint copy_set_aside_for_fkey;
+
+drop index copy_set_aside_for_idx;
+
+commit;
+```
+
+**It also tells whether a database is what its file says.** Ask for the change from the one to
+the other. If there is nothing between `begin` and `commit`, they are the same.
+
+### 21.3 Names in a schema
+
+`sql-schema` gets four facts, each at most once and none required:
+
+    {table} has a key called {text}
+    {unique key} is called {text}
+    {foreign key} is called {text}
+    {index} is called {text}
+
+The first is the name of the primary key. `sql.grammar` writes each where SQL has it. A schema
+without names is written and read as before.
+
+`sql change` then takes the names of the old schema from there. Its four choices `is called` and
+`has a key called` go, since the old schema can say it. A name that is not said is still taken to
+be PostgreSQL's own.
+
+A name in the **new** schema is given to what is added. So `sql-change` gets such facts too. What
+stays keeps its name: if the new schema says another, the change is refused.
+
+### 21.4 The dump
+
+A dump says a schema in other pieces than ours. A table has its columns only. Its keys, and what
+numbers a column, each come later in a statement of their own:
+
+```sql
+ALTER TABLE ONLY public.copy
+    ADD CONSTRAINT copy_pkey PRIMARY KEY (name);
+```
+
+So it gets a metamodel of its own, `pg-dump`, with a thing for each statement: table, column,
+numbering, primary key, unique key, foreign key and index. `sql from dump` makes a `sql-schema` of
+it, with five rules. It refuses three things that a dump can say and `sql-schema` cannot hold: a
+table without a primary key, a foreign key to something else than a primary key of one column, and
+two indexes of one column.
+
+**What is not known is refused, not passed over.** The tool names the first such line:
+
+    Here there is "VIEW", where the grammar has "TABLE" or "INDEX". [line 30]
+
+Otherwise a change could be worked out from half a schema. What is passed over is listed in
+the grammar: comments that begin with `--`, and the settings at the top, such as
+`SET client_encoding`.
+
+### 21.5 What the language needs
+
+**E29. A name can stand in double quotes.** `pg_dump` puts some names in quotes that need none
+in our texts, such as `"position"` and `"row"`. One line more under `words:` lets a grammar read
+them:
+
+    words:
+      name: a small letter or "_", then small letters, digits or "_"
+      in any case
+      or in double quotes
+
+What is in the quotes must be a name as `words:` says, and capitals are not read as small letters
+there. So `"Order"` and `"order"` are refused. Printing writes no quotes.
+
+**E30. Things of several kinds can stand mixed.** `pg_dump` sorts statements by table and
+name, so primary and unique keys come mixed, and so do tables and numberings:
+
+    in any order, with a blank line between:
+      each {p: primary key}: the primary key {p}
+      each {u: unique key}: the unique key {u}
+
+Printing writes one `each` after the other. Parsing takes any of them, again and again, as long as
+one fits. The model does not keep how they were mixed.
+
+### 21.6 What was tried
+
+On PostgreSQL 16, with a script that takes names out of quotes and sorts the statements:
+
+- **80 random databases, each changed three times in a row**, with the old schema read from a dump
+  every time. All 240 changes were made, and each gave exactly the new schema. No choice named a
+  key. Of the first 40, with the old schema from the file instead, 9 came through, in 16 a step
+  failed on a wrong name, and in 15 the tool asked for one.
+- **Read and loaded again.** The 80 schemas read last were loaded into empty databases, and those
+  dumped. 50 dumps were the same, and 24 but for the names of what numbers a column. In 6
+  a key had its columns in another order (Q56).
+- **60 things that our schemas do not have**, one at a time: other types, defaults, checks, views,
+  triggers, partitions, `on delete cascade` and more. All were refused.
+- 1,700 damaged texts, of a dump and of a schema with names. Four were let by, and none says
+  another schema: two had a key's columns in another order, and two a name in capitals.
+- Names in the new schema are given to a key, a foreign key and an index that are added, and
+  other names for what stays are refused.
+- `library.sql` comes out as before.
+
+**With the built tool** all of this was done again, on dumps as `pg_dump` wrote them. Another 80
+random databases came through three changes each. Loaded again, 58 gave the same dump, 16 the same
+but for the names of what numbers a column, and 6 a key with its columns in another order. The 60
+things were refused. Of 1,800 damaged dumps ten were let by: some had a key's columns in another
+order, the others a name in capitals.
+
+### 21.7 Limits to know of
+
+- **Few databases that were not made by this tool will be read.** `integer`, `varchar`,
+  `timestamptz` and defaults are in nearly every one, and `sql-schema` has none of them. This
+  section gets the names right. More types and defaults would be the next, and can be added to
+  `pg-dump` and `sql-schema` one at a time.
+- Only the first line that is not known is named. To see the next, that one has to go.
+- `pg_dump --table` leaves other things out of the dump, such as views. Then the change does not
+  know of them. If a view needs a column that is dropped, PostgreSQL refuses the change.
+- Only the dump of PostgreSQL 16 was tried. Another version can write a line that is not known,
+  and is then refused.
+- Only the schema `public` is read.
+- It takes four commands to get from a dump to the model that a change starts from: parse, apply,
+  print and parse. The text between is worth reading, and to keep.
+
+### 21.8 Rulings
+
+| | Question | Ruling |
+|---|---|---|
+| Q75 | Is the schema read from the text of `pg_dump`? A query of our own could write our text at once, but would leave out without a word whatever it was not told to look for | Yes |
+| Q76 | Does `sql-schema` hold the names of keys and indexes, none required? | Yes |
+| Q77 | Do the four choices of `sql change` that say names go? | Yes. The old schema says them |
+| Q78 | Is a new schema refused that names what stays otherwise than it is? | Yes. A step that renames it can come later |
+| Q79 | Does a dump get a metamodel and a transformation of its own? | Yes. The grammar stays simple, and what cannot be held gets a reason |
+| Q80 | Is all of a dump refused for one line that is not known? | Yes |
+| Q81 | Are E29 and E30 added to grammars? | Yes |
+
+### 21.9 Building it
+
+27. Names in `sql-schema`, `sql.grammar`, `sql-change` and `sql change`. *Done when* the second
+    change of §21.2 comes of a schema with names, what stays with another name is refused, and
+    every text without names is as before.
+    *Built 2026-12-30.*
+28. E29 and E30. *Done when* names in quotes and mixed statements are parsed, and refused as they
+    should be, and a grammar that uses either is checked.
+    *Built 2026-12-30.*
+29. `pg-dump`: the metamodel, the grammar and `sql from dump`. *Done when* the dump of the library
+    gives the text of §21.2, and what §21.6 lists has been done again with the built tool.
+    *Built 2026-12-30.*

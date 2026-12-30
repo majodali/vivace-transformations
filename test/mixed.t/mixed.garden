@@ -1,0 +1,7 @@
+path to herbs;
+bed roses;
+PLANT Mint in "herbs";
+bed "herbs";
+path to ROSES;
+plant "row" in roses tall;
+plant rue in herbs;

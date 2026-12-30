@@ -53,6 +53,9 @@ starting from it. There is no `main` branch yet.
 | 24. Indexes for foreign keys, in the SQL (§19) | Built, tested; loaded in PostgreSQL 16, which uses them |
 | 25. Transformations with two inputs, and texts as names and in single quotes (§20.4) | Built, tested |
 | 26. Changing a database that is in use (§20) | Built, tested; 660 random changes ran in PostgreSQL 16, with rows |
+| 27. Names of keys and indexes in SQL schemas (§21.3) | Built, tested; 420 random databases changed in PostgreSQL 16 |
+| 28. Names in double quotes, and things of several kinds mixed (§21.5) | Built, tested |
+| 29. Reading the schema that a database has, from `pg_dump` (§21) | Built, tested; 80 random databases read and changed three times each in PostgreSQL 16 |
 
 The CLI (`bin/main.ml`) has six commands:
 
@@ -83,7 +86,8 @@ opam exec --switch=5.3.0 -- dune promote   # accept new expected output, after r
 ```
 
 A test gets its files read-only, and so are copies of them. Root can write over those and
-CI cannot. So a test writes `sed ... a > b`, and does not `cp a b` to change `b` later.
+CI cannot. So a test writes `sed ... a > b`, and does not `cp a b` to change `b` later. Root also writes
+through to dune's own copy of a file that the test already has; `dune clean` mends that.
 
 On a fresh machine with no OCaml, one way:
 
@@ -139,6 +143,7 @@ describe, read the output back, check it.
 | `examples/library/library.sql` | The text of §11.2, written by hand: the acceptance test for step 12 |
 | `examples/library/sql-from-records.transform`, `library-sql.apply`, `library-sql.model` | Data model → SQL schema, §11.5, with the expected output by hand from the SQL of §11.2 |
 | `examples/library/sql-change.transform`, `library-change.apply`, `library-next.sql`, `library-next.model`, `library-change.sql` | Two SQL schemas → the steps from one to the other, §20, with the expected text |
+| `examples/library/sql-from-dump.transform`, `library-dump.sql`, `library-dump.model`, `library-dump.apply`, `library-now.sql` | What `pg_dump` writes → an SQL schema with the names that keys and indexes have, §21, with the expected text |
 | `examples/library/library.groovy` | The text of §12.2, written by hand: the acceptance test for step 13 |
 | `examples/library/graph-from-facts.transform`, `library-graph.apply`, `library-graph.model` | Domain model → graph schema, §12.5, with the expected output by hand from the text of §12.2 |
 | `examples/library/library.ts` | The text of §13.2, the whole of it, as §16 has altered it |
@@ -200,7 +205,8 @@ Opinion on guarantees, which Q1 asks the project to form: stated in
 
 **The build orders of proposal §9, §10.10 (JSON Schema), §11.9 (SQL), §12.9 (property
 graphs), §13.9 (TypeScript), §14.8 (OCaml), §15.9 (types), §16.8 and §18.9 (more for
-clients), §19.7 (indexes) and §20.9 (changing a database) are done.**
+clients), §19.7 (indexes), §20.9 (changing a database) and §21.9
+(reading a database's schema) are done.**
 
 The OCaml client is for the package `caqti` 3. CI compares the texts in TypeScript and OCaml,
 and does not compile them. The OCaml ones in `examples/library` are kept from `dune fmt` by
@@ -209,6 +215,8 @@ and does not compile them. The OCaml ones in `examples/library` are kept from `d
 Left open so far:
 
 - A vertex for a fact of three things (§12.8, Q29).
+- More types and defaults in `sql-schema`. Without them few databases that this tool did not make
+  can be read (§21.7).
 
 **The direction** (the maintainer, 2026-12-23): several schema metamodels, not only SQL;
 later, types and database clients in various languages; and one grammar model for both

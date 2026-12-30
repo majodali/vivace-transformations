@@ -3,7 +3,7 @@ of docs/proposal.md, 11.2. Parsed, that text is the model again.
 
   $ E=../../examples/library
   $ transform check ../../grammars/sql.grammar
-  sql (a grammar of sql-schema): 7 parts
+  sql (a grammar of sql-schema): 11 parts
   
   Sound.
   $ transform print $E/library-sql.model sql | diff - $E/library.sql
@@ -121,7 +121,7 @@ What is not SQL, or not of the form that the grammar has.
   $ for f in word inline quoted sort; do echo "-- $f"; transform parse $f.sql sql; done
   -- word
   word.sql cannot be read.
-    Here there is "order", a word that no name can be, where the grammar has the name of a column, "unique" or "primary". [line 3]
+    Here there is "order", a word that no name can be, where the grammar has the name of a column, "constraint", "unique" or "primary". [line 3]
   -- inline
   inline.sql cannot be read.
     Here there is "primary", a word that no name can be, where the grammar has "not", "generated" or ",". [line 2]
@@ -197,14 +197,13 @@ The columns of a key can be in any order, and none can be there twice.
     - One column is here more than once. [line 6]
   [1]
 
-Indexes: one to a column, with no name, and of a column that is there. A field that is the
+Indexes: one to a column, and of a column that is there. A field that is the
 whole key of its record has none.
 
   $ sed 's/^create index on loan (member);/&\n&/' $E/library.sql > two.sql
-  $ sed 's/index on loan/index loan_by on loan/' $E/library.sql > named.sql
   $ sed 's/on hold (title)/on hold (title, member)/' $E/library.sql > wide.sql
   $ sed 's/on loan (member)/on loan (title)/' $E/library.sql > astray.sql
-  $ for f in two named wide astray; do echo "-- $f"; transform parse $f.sql sql; done
+  $ for f in two wide astray; do echo "-- $f"; transform parse $f.sql sql; done
   -- two
   two.sql as sql
   
@@ -212,9 +211,6 @@ whole key of its record has none.
     - "a column has one index" fails where {a} is "index 3", {b} is "index 4" and {c} is "loan / member" (and the other way round): this must hold: "index 3" is "index 4".
   
   Not a valid model of sql-schema.
-  -- named
-  named.sql cannot be read.
-    Here there is "loan_by", where the grammar has "on". [line 48]
   -- wide
   wide.sql cannot be read.
     Here there is ",", where the grammar has ");". [line 49]
@@ -240,3 +236,42 @@ whole key of its record has none.
   create index on hold (title);
   create index on reminder (member);
   create index on reminder (copy);
+
+Keys and indexes can have names (docs/proposal.md, 21.3).
+
+  $ cat > given.sql <<'E'
+  > create table shelf (
+  >   room text not null,
+  >   number bigint not null,
+  >   place text,
+  >   above bigint,
+  >   constraint one_place unique (room, place),
+  >   constraint shelf_key primary key (number)
+  > );
+  > 
+  > alter table shelf add constraint stands_under foreign key (above) references shelf;
+  > 
+  > create index shelf_by_above on shelf (above);
+  > E
+  $ transform parse given.sql sql > given.model
+  $ grep called given.model
+    shelf / unique key 1 is called "one_place"
+    shelf has a key called "shelf_key"
+    foreign key 1 is called "stands_under"
+    index 1 is called "shelf_by_above"
+  $ transform print given.model sql | diff - given.sql
+
+What cannot be a name in our texts is refused.
+
+  $ sed 's/one_place/table/' given.sql > no.sql
+  $ transform parse no.sql sql
+  no.sql cannot be read.
+    Here there is "table", a word that no name can be, where the grammar has a name. [line 6]
+  [2]
+  $ sed 's/called "one_place"/called "One place"/' given.model > no.model
+  $ transform print no.model sql
+  given as sql
+  
+  Cannot be printed (1)
+    - The text "One place" is written as a name, and is not one. A name in sql is a small letter or "_", then small letters, digits or "_".
+  [1]

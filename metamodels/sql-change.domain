@@ -24,9 +24,15 @@ facts:
     about: The database gives each new row the next number.
   {column} is in the primary key
     about: With the other such columns of its table, it tells one row from another.
+  {table} has a key called {text}
+    about: The name of its primary key, if it is given one.
+    at most one {text}
   {unique key} is on {table}
     about: No two rows of the new table have the same values in its columns.
     exactly one {table}
+  {unique key} is called {text}
+    about: Its name, if it is given one.
+    at most one {text}
   {column} counts in {unique key}
     about: It is one of the columns that differ.
 
@@ -119,6 +125,9 @@ facts:
   {added key} is on the table {text}
     about: No two rows of the table have the same values in its columns.
     exactly one {text}
+  {added key} is called {text}
+    about: Its name, if it is given one.
+    at most one {text}
   {added key} is primary
     about: It is the primary key. Otherwise it is a unique key.
   {key part} is of {added key}
@@ -131,6 +140,9 @@ facts:
   {added foreign key} is on the table {text}
     about: A column of this table points to a row elsewhere.
     exactly one {text}
+  {added foreign key} is called {text}
+    about: Its name, if it is given one.
+    at most one {text}
   {added foreign key} is from the column {text}
     about: The column.
     exactly one {text}
@@ -141,6 +153,9 @@ facts:
   {added index} is on the table {text}
     about: The database finds rows of this table by a column.
     exactly one {text}
+  {added index} is called {text}
+    about: Its name, if it is given one.
+    at most one {text}
   {added index} is of the column {text}
     about: The column.
     exactly one {text}

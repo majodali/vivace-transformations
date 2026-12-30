@@ -16,14 +16,14 @@ create table shelf (
   code text not null,
   height numeric,
   row bigint not null,
-  primary key (shop, code, row)
+  constraint shelf_row primary key (shop, code, row)
 );
 
 create table clerk (
   name text not null,
   store bigint not null,
   boss text,
-  unique (store, name),
+  constraint clerk_place unique (store, name),
   primary key (name)
 );
 
@@ -31,14 +31,14 @@ create table shift (
   clerk text not null,
   day date not null,
   shelf_shop bigint,
-  unique (day, shelf_shop),
-  primary key (clerk, day)
+  constraint shift_day unique (day, shelf_shop),
+  constraint shift_clerk primary key (clerk, day)
 );
 
 alter table shelf add foreign key (shop) references store;
 alter table clerk add foreign key (store) references store;
-alter table shift add foreign key (clerk) references clerk;
+alter table shift add constraint shift_of foreign key (clerk) references clerk;
 alter table shift add foreign key (shelf_shop) references store;
 
 create index on clerk (store);
-create index on shelf (row);
+create index shelf_by_row on shelf (row);

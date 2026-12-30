@@ -44,6 +44,9 @@ type piece =
       layout : layout;
       line : line;
     }  (** with [wheres], it names again what is written elsewhere *)
+  | Mixed of layout * piece list
+      (** [Each]s that can stand among each other in a text, each laid out by
+          this alone. Printing writes one after the other. *)
   | Either of line list
   | Maybe of line
   | Blank  (** a blank line, if there is something on both sides *)
@@ -71,6 +74,7 @@ type t = {
   word : word;  (** what a name can be *)
   word_written : string;
   any_case : bool;  (** capitals are read as small letters *)
+  in_quotes : bool;  (** a name can also be read in double quotes *)
   reserved : string list;  (** words that no name can be *)
   skip : skip list;
   parts : part list;
@@ -99,6 +103,9 @@ let goes_on g s = s <> "" && in_name g s.[String.length s - 1]
 
 (** What is compared when a text is parsed. *)
 let as_read (g : t) s = if g.any_case then Words.lower s else s
+
+(** Pieces, with what is mixed as if it were not. *)
+let flat = List.concat_map (function Mixed (_, eaches) -> eaches | p -> [ p ])
 
 let mentions v (w : Condition.t) =
   match w.body with
@@ -376,12 +383,15 @@ let read ~(of_ : Metamodel.t) text : (checked, int * string) result =
       let name = ref None and about = ref None and of_name = ref None in
       let word = ref None and skip = ref None and text = ref [] in
       let any_case = ref None and reserved = ref None in
+      let in_quotes = ref None in
       let read_words (c : Source.node) =
         let key = Words.key c.text in
         (match key with Some ("but not", "") -> () | _ -> leaf c);
         match key with
         | None when Words.same c.text "in any case" ->
             once c.line "in any case" any_case ()
+        | None when Words.same c.text "or in double quotes" ->
+            once c.line "or in double quotes" in_quotes c.line
         | Some ("but not", v) ->
             List.concat_map
               (fun (line, v) ->
@@ -419,7 +429,8 @@ let read ~(of_ : Metamodel.t) text : (checked, int * string) result =
         | _ ->
             problem c.line
               "Under `words:` there is `name:`, which says what a name can be. \
-               There can also be `in any case` and `but not:`."
+               There can also be `in any case`, `or in double quotes` and `but \
+               not:`."
       in
       List.iter
         (fun (n : Source.node) ->
@@ -629,6 +640,30 @@ let read ~(of_ : Metamodel.t) text : (checked, int * string) result =
                 binds;
             Some { at; own; items; binds; whens; wheres }
       in
+      (* How things are laid out, one after the other. *)
+      let layout how =
+        let own = ", on a line of its own" in
+        let between how =
+          let before = ", with " and after = " between" in
+          if
+            String.starts_with ~prefix:before how
+            && String.ends_with ~suffix:after how
+          then
+            let k = String.length before in
+            unquote
+              (String.sub how k (String.length how - k - String.length after))
+          else None
+        in
+        if how = "" then Some Joined
+        else if how = own then Some (Own_line "")
+        else if how = ", with a line end between" then Some (Lines 1)
+        else if how = ", with a blank line between" then Some (Lines 2)
+        else if String.starts_with ~prefix:own how then
+          let k = String.length own in
+          between (String.sub how k (String.length how - k))
+          |> Option.map (fun s -> Own_line s)
+        else Option.map (fun s -> Between s) (between how)
+      in
       let each scope (n : Source.node) =
         let shape =
           "`each {f: field}`, then nothing, `, on a line of its own`, `, with \
@@ -660,34 +695,9 @@ let read ~(of_ : Metamodel.t) text : (checked, int * string) result =
                     String.sub how k (String.length how - k)
                   else how
                 in
-                let own = ", on a line of its own" in
-                let between how =
-                  let before = ", with " and after = " between" in
-                  if
-                    String.starts_with ~prefix:before how
-                    && String.ends_with ~suffix:after how
-                  then
-                    let k = String.length before in
-                    unquote
-                      (String.sub how k
-                         (String.length how - k - String.length after))
-                  else None
-                in
-                let layout =
-                  if how = "" then Some Joined
-                  else if how = own then Some (Own_line "")
-                  else if how = ", with a line end between" then Some (Lines 1)
-                  else if how = ", with a blank line between" then
-                    Some (Lines 2)
-                  else if String.starts_with ~prefix:own how then
-                    let k = String.length own in
-                    between (String.sub how k (String.length how - k))
-                    |> Option.map (fun s -> Own_line s)
-                  else Option.map (fun s -> Between s) (between how)
-                in
                 let var, k = Metamodel.cut_slot inside in
                 let var = Option.value var ~default:k in
-                match (layout, Metamodel.kind_of of_ k) with
+                match (layout how, Metamodel.kind_of of_ k) with
                 | None, _ -> bad ()
                 | _, None ->
                     problem n.line
@@ -741,6 +751,44 @@ let read ~(of_ : Metamodel.t) text : (checked, int * string) result =
                       (line (scope @ [ (var, kind) ]) n.line rest n.children))
             | _ -> bad ())
       in
+      (* Several `each`, whose things can stand among each other. *)
+      let mixed scope (n : Source.node) =
+        let one (c : Source.node) =
+          if not (Words.starts "each " c.text) then (
+            problem c.line
+              "Under `in any order:` there are lines that begin with `each`.";
+            None)
+          else
+            let e = each scope c in
+            (match e with
+            | Some (Each { layout = l; line; _ }) ->
+                if l <> Joined then
+                  problem c.line
+                    "How these are laid out is said once, for all of them: `in \
+                     any order, with a blank line between:`.";
+                if line.wheres <> [] then
+                  problem c.line
+                    "What is written under `in any order:` is written here \
+                     first. What a `where:` finds, and so is named again, does \
+                     not belong here."
+            | _ -> ());
+            e
+        in
+        if List.length n.children < 2 then
+          problem n.line
+            "`in any order:` has two or more lines under it that begin with \
+             `each`.";
+        let head = String.sub n.text 0 (String.length n.text - 1) in
+        let eaches = List.filter_map one n.children in
+        match layout (Words.after "in any order" head) with
+        | Some l -> Some (Mixed (l, eaches))
+        | None ->
+            problem n.line
+              "I can't read this line. It is `in any order`, laid out as an \
+               `each` is, and a colon: `in any order, with a blank line \
+               between:`.";
+            None
+      in
       let body h =
         let scope = Option.to_list h.gives in
         let rec go = function
@@ -785,6 +833,10 @@ let read ~(of_ : Metamodel.t) text : (checked, int * string) result =
               | None when Words.same n.text "a blank line" ->
                   leaf n;
                   Blank :: go rest
+              | _
+                when Words.starts "in any order" n.text
+                     && n.text.[String.length n.text - 1] = ':' ->
+                  Option.to_list (mixed scope n) @ go rest
               | _ when Words.starts "each " n.text ->
                   Option.to_list (each scope n) @ go rest
               | _ ->
@@ -809,8 +861,8 @@ let read ~(of_ : Metamodel.t) text : (checked, int * string) result =
             | Write l | Maybe l -> [ l ]
             | Each e -> [ e.line ]
             | Either ls -> ls
-            | Blank -> [])
-          p.body
+            | Blank | Mixed _ -> [])
+          (flat p.body)
       in
       let mentions p =
         List.concat_map
@@ -823,6 +875,18 @@ let read ~(of_ : Metamodel.t) text : (checked, int * string) result =
       let writes_name v =
         List.exists (fun (l : line) -> List.mem (Name_of v) l.items)
       in
+      (match !in_quotes with
+      | Some at
+        when List.exists
+               (fun p ->
+                 List.exists
+                   (fun (l : line) -> List.mem (Fixed "\"") l.items)
+                   (lines_of p))
+               parts ->
+          problem at
+            "With `or in double quotes`, a name can be in them wherever it \
+             stands. Take this out, or `in double quotes` after `the name of`."
+      | _ -> ());
       if !problems = [] then (
         let nth = List.nth parts in
         (* A part that comes round to itself must end. In printing it does if
@@ -843,7 +907,7 @@ let read ~(of_ : Metamodel.t) text : (checked, int * string) result =
                      | Write l | Maybe l -> of_line (fun _ -> `Same) l
                      | Either ls ->
                          List.concat_map (of_line (fun _ -> `Same)) ls
-                     | Blank -> []
+                     | Blank | Mixed _ -> []
                      | Each { var; line = l; _ } ->
                          let down v =
                            if v <> var then `Same
@@ -863,7 +927,7 @@ let read ~(of_ : Metamodel.t) text : (checked, int * string) result =
                              |> Option.value ~default:`Other
                          in
                          of_line down l)
-                   p.body)
+                   (flat p.body))
                parts)
         in
         let rec reaches seen steps i j =
@@ -893,7 +957,7 @@ let read ~(of_ : Metamodel.t) text : (checked, int * string) result =
             (function
               | Write l -> takes_line seen l
               | Either ls -> List.for_all (takes_line seen) ls
-              | Maybe _ | Each _ | Blank -> false)
+              | Maybe _ | Each _ | Blank | Mixed _ -> false)
             (nth i).body
         in
         let first =
@@ -911,7 +975,7 @@ let read ~(of_ : Metamodel.t) text : (checked, int * string) result =
                   | Write l | Maybe l -> [ l ]
                   | Each e -> [ e.line ]
                   | Either ls -> ls
-                  | Blank -> []
+                  | Blank | Mixed _ -> []
                 in
                 List.concat_map (fun (l : line) -> items i l.items) ls
                 @
@@ -919,11 +983,11 @@ let read ~(of_ : Metamodel.t) text : (checked, int * string) result =
                   match p with
                   | Write l -> takes_line [] l
                   | Either ls -> List.for_all (takes_line []) ls
-                  | Maybe _ | Each _ | Blank -> false
+                  | Maybe _ | Each _ | Blank | Mixed _ -> false
                 in
                 if stops then [] else pieces i rest
           in
-          List.concat (List.mapi (fun i p -> pieces i p.body) parts)
+          List.concat (List.mapi (fun i p -> pieces i (flat p.body)) parts)
         in
         List.iteri
           (fun i p ->
@@ -981,7 +1045,7 @@ let read ~(of_ : Metamodel.t) text : (checked, int * string) result =
                             would lose it."
                            kind)
                 | _ -> ())
-              p.body)
+              (flat p.body))
           parts;
         List.iter
           (fun (k : Metamodel.kind) ->
@@ -993,7 +1057,7 @@ let read ~(of_ : Metamodel.t) text : (checked, int * string) result =
                        (function
                          | Each e -> e.kind = k.singular && e.line.wheres = []
                          | _ -> false)
-                       p.body)
+                       (flat p.body))
                    parts)
             then
               problem (List.hd !text).line
@@ -1046,7 +1110,7 @@ let read ~(of_ : Metamodel.t) text : (checked, int * string) result =
                   | Each { var; line; _ } when line.wheres <> [] ->
                       Some (line, besides line var)
                   | _ -> None)
-                p.body)
+                (flat p.body))
             parts
         in
         List.concat_map snd again |> List.sort_uniq compare
@@ -1062,7 +1126,7 @@ let read ~(of_ : Metamodel.t) text : (checked, int * string) result =
                       l.items)
             in
             if
-              List.exists (function Each _ -> true | _ -> false) p.body
+              List.exists (function Each _ -> true | _ -> false) (flat p.body)
               || not (List.for_all plain (lines_of p))
             then
               problem p.at
@@ -1130,6 +1194,7 @@ let read ~(of_ : Metamodel.t) text : (checked, int * string) result =
                   ~some:fst;
               word_written = Option.fold !word ~none:"" ~some:snd;
               any_case = !any_case <> None;
+              in_quotes = !in_quotes <> None;
               reserved =
                 List.map
                   (if !any_case <> None then Words.lower else Fun.id)
