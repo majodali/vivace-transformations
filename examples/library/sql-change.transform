@@ -231,6 +231,23 @@ requires:
     when: it is not so that {n} holds text
     either: {n} holds numeric
     or: {n} holds bigint
+  # What a type is limited to and what a column starts as get steps in step 31 of the proposal's 22.11.
+  no steps are known yet for limits and defaults of the new schema
+    for each: {c: new column}
+    then: {c} has at most no {number} characters
+    then: {c} has at most no {number} digits
+    then: {c} starts as the text no {text}
+    then: {c} starts as the number no {number}
+    then: {c} starts as no {start}
+    then: it is not so that {c} can be given its number
+  no steps are known yet for limits and defaults of the old schema
+    for each: {c: old column}
+    then: {c} has at most no {number} characters
+    then: {c} has at most no {number} digits
+    then: {c} starts as the text no {text}
+    then: {c} starts as the number no {number}
+    then: {c} starts as no {start}
+    then: it is not so that {c} can be given its number
   what was not numbered is not numbered now
     for each: {n: new column}, {o: old column}
     when: {n} goes on from {o}

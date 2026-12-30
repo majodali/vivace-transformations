@@ -5,7 +5,7 @@ The change of docs/proposal.md, 20.2: the text comes of the choices, and is pars
   sql-change (a metamodel): 19 kinds of thing, 50 facts, 2 constraints
   
   Sound.
-  sql change (a transformation from old sql-schema and new sql-schema to sql-change): 5 choices, 35 definitions, 20 requirements, 23 rules
+  sql change (a transformation from old sql-schema and new sql-schema to sql-change): 5 choices, 35 definitions, 22 requirements, 23 rules
   
   Sound.
   sql-change (a grammar of sql-change): 26 parts
@@ -253,3 +253,17 @@ What does not fit when a change is parsed.
   x.sql cannot be read.
     Here there is "type", where the grammar has "drop" or "set". [line 1]
   [2]
+
+Limits and defaults have no steps yet (docs/proposal.md, 22.11, step 31). They are refused, and not
+left out.
+
+  $ typed() { printf 'create table t (\n  id bigint not null,\n  x %s,\n  primary key (id)\n);\n' "$1" > typed.sql; transform parse typed.sql sql > $2.model; }
+  $ typing() { typed "$1" typed-old; typed "$2" typed-new; printf 'apply: sql change\nto:\n  old: typed-old\n  new: typed-new\n' > typed.apply; transform apply typed.apply | grep -o '"no steps[^"]*"'; }
+  $ typing "text" "text default 'a'"
+  "no steps are known yet for limits and defaults of the new schema"
+  $ typing "text default 'a'" "text"
+  "no steps are known yet for limits and defaults of the old schema"
+  $ typing "numeric" "numeric(8, 2)"
+  "no steps are known yet for limits and defaults of the new schema"
+  $ typing "numeric(8, 2)" "numeric"
+  "no steps are known yet for limits and defaults of the old schema"

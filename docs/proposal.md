@@ -1,7 +1,7 @@
 # Transformation metamodel: proposal
 
 > **Status: proposed 2026-12-20; ruled the same day (§8). Steps 1 to 4 of §9 are built ([reference](reference.md)). §7 is built. §10 is ruled and built. §11, SQL, is ruled and built. §12, property graphs, is ruled and built. §13, TypeScript, is ruled and built. §14, OCaml, is ruled and built. §15, types from the data model, is ruled and built. §16, more for clients, is ruled and built. §17, stricter
-> parsing, is ruled and built. §18, lists, two steps and pages of lookups, is ruled and built. §19, indexes, is ruled and built. §20, changing a database that is in use, is ruled and built. §21, reading the schema that a database has, is ruled and built. §22, more types and defaults, is ruled; its steps are not built yet.** The example in §5 was
+> parsing, is ruled and built. §18, lists, two steps and pages of lookups, is ruled and built. §19, indexes, is ruled and built. §20, changing a database that is in use, is ruled and built. §21, reading the schema that a database has, is ruled and built. §22, more types and defaults, is ruled, and its step 30 is built.** The example in §5 was
 > worked by hand. §8 records the rulings.
 
 ## 1. Purpose and scope
@@ -5131,7 +5131,7 @@ order, the others a name in capitals.
 
 ## 22. More types, and defaults
 
-> **Proposed 2026-12-30, ruled as proposed 2026-12-30 (§22.10). Not built yet.** The metamodels, the grammars and the transformations for
+> **Proposed 2026-12-30, ruled as proposed 2026-12-30 (§22.10). Step 30 is built.** The metamodels, the grammars and the transformations for
 > schemas, dumps and changes are drafted in full, and ran on the tool as it stands: the language needs nothing new. For
 > the clients only the forms of §22.6 were tried, by hand.
 
@@ -5325,6 +5325,8 @@ partial indexes, functions and triggers, views, columns named with a word such a
 30. The types, limits and defaults in `sql-schema`, `sql.grammar`, `pg-dump` and `sql from dump`. *Done when*
     the table of §22.2 comes back from a dump as it was written, and what does not go
     together is refused.
+    *Built 2026-12-30.* Until step 31 `sql change` refuses limits and defaults, so that none is left out
+    without a word.
 31. The same in `sql-change` and `sql change`. *Done when* the table of §22.5 holds for every
     pair, and the 80 databases of §22.7 have been changed again with the built tool.
 32. The clients. *Done when* a table with every type is added to, changed, read and paged by its time in both

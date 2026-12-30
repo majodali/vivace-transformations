@@ -5,7 +5,8 @@ kinds: table, column
 nameless kinds: unique key, foreign key, index (indexes)
 
 values:
-  sort: text, numeric, boolean, date, bigint
+  sort: text, character varying, numeric, integer, smallint, bigint, double precision, boolean, date, timestamp with time zone, uuid, jsonb, json
+  start: true, false, now(), gen_random_uuid()
 
 facts:
   {column} is in {table}
@@ -16,11 +17,38 @@ facts:
     about: Its values are of this type.
     exactly one {sort}
 
+  {column} has at most {number} characters
+    about: A longer one is refused.
+    at most one {number}
+
+  {column} has at most {number} digits
+    about: A number with more before the point is refused.
+    at most one {number}
+
+  {column} has {number} digits after the point
+    about: Of those. A number with more is rounded.
+    at most one {number}
+
+  {column} starts as the text {text}
+    about: What a new row has there, if it is given nothing.
+    at most one {text}
+
+  {column} starts as the number {number}
+    about: What a new row has there, if it is given nothing.
+    at most one {number}
+
+  {column} starts as {start}
+    about: What a new row has there, if it is given nothing.
+    at most one {start}
+
   {column} is required
     about: It is never null.
 
   {column} is numbered
     about: The database gives each new row the next number.
+
+  {column} can be given its number
+    about: Then the database does not give it one, and does not count it.
 
   {column} is in the primary key
     about: With the other such columns of its table, it tells one row from another.
@@ -83,11 +111,45 @@ must hold:
     when: {c} is in the primary key
     then: {c} is required
 
-  only a required bigint is numbered
+  only a whole number is numbered
     for each: {c: column}
     when: {c} is numbered
-    then: {c} holds bigint
+    either: {c} holds bigint
+    or: {c} holds integer
+    or: {c} holds smallint
+
+  what is numbered is required
+    for each: {c: column}
+    when: {c} is numbered
     then: {c} is required
+
+  what is numbered starts as nothing else
+    for each: {c: column}
+    when: {c} is numbered
+    then: {c} starts as the text no {text}
+    then: {c} starts as the number no {number}
+    then: {c} starts as no {start}
+
+  only what is numbered can be given its number
+    for each: {c: column}
+    when: {c} can be given its number
+    then: {c} is numbered
+
+  only a character varying has so many characters
+    for each: {c: column}
+    when: {c} has at most some {number} characters
+    then: {c} holds character varying
+
+  only a numeric has so many digits
+    for each: {c: column}
+    when: {c} has at most some {number} digits
+    then: {c} holds numeric
+    then: {c} has some {number} digits after the point
+
+  digits after the point are some of the digits
+    for each: {c: column}
+    when: {c} has some {number} digits after the point
+    then: {c} has at most some {number} digits
 
   a unique key has a column
     for each: {u: unique key}

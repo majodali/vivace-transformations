@@ -2,10 +2,10 @@ The library's database after a change, as pg_dump writes it (docs/proposal.md, 2
 
   $ E=../../examples/library
   $ for f in ../../metamodels/pg-dump.domain ../../grammars/pg-dump.grammar $E/sql-from-dump.transform; do transform check $f; done
-  pg-dump (a metamodel): 7 kinds of thing, 16 facts, 2 constraints
+  pg-dump (a metamodel): 7 kinds of thing, 23 facts, 2 constraints
   
   Sound.
-  pg-dump (a grammar of pg-dump): 8 parts
+  pg-dump (a grammar of pg-dump): 10 parts
   
   Sound.
   sql from dump (a transformation from pg-dump to sql-schema): 0 choices, 1 definition, 3 requirements, 5 rules
@@ -78,15 +78,43 @@ Every sort of statement, names in quotes, and keys of both kinds mixed.
   $ transform same shop.model again.model
   The same, but for what things are called here.
 
+Every type, limit and default (22.2). typed.sql is what PostgreSQL 16 made of typed-schema.sql,
+and that comes back as it was written.
+
+  $ transform parse typed.sql pg-dump > typed.model
+  $ sed 's/to: shop/to: typed/' shop.apply > typed.apply
+  $ transform apply typed.apply > typed-made.model
+  $ transform print typed-made.model sql | diff - typed-schema.sql
+  $ transform print typed.model pg-dump > typed-again.sql
+  $ transform parse typed-again.sql pg-dump > typed-again.model
+  $ transform same typed.model typed-again.model
+  The same, but for what things are called here.
+
 What our schemas do not have is refused, and not passed over.
 
   $ try() { sed "$1" shop.sql > x.sql; transform parse x.sql pg-dump | tail -n +2; }
-  $ try 's/size numeric/size integer/'
-    Here there is "integer", where the grammar has a sort (numeric, boolean, bigint, text, date). [line 33]
-  $ try 's/size numeric/size numeric(9,2)/'
-    Here there is "(", where the grammar has "NOT", "," or ")". [line 33]
-  $ try "s/opened date/opened date DEFAULT now()/"
-    Here there is "DEFAULT", a word that no name can be, where the grammar has "NOT", "," or ")". [line 34]
+  $ try 's/size numeric/size bytea/'
+    Here there is "bytea", where the grammar has "character", "numeric(" or a sort (timestamp with time zone, character varying, double precision, smallint, numeric, integer, boolean, bigint, jsonb, text, date, uuid, json). [line 33]
+  $ try 's/size numeric/size integer[]/'
+    Here there is "[", where the grammar has "DEFAULT", "NOT", "," or ")". [line 33]
+  $ try 's/size numeric/size character varying(9) COLLATE pg_catalog."C"/'
+    Here there is "COLLATE", a word that no name can be, where the grammar has "DEFAULT", "NOT", "," or ")". [line 33]
+  $ try 's/opened date/opened timestamp without time zone/'
+    Here there is "timestamp", where the grammar has "character", "numeric(" or a sort (timestamp with time zone, character varying, double precision, smallint, numeric, integer, boolean, bigint, jsonb, text, date, uuid, json). [line 34]
+  $ try 's/opened date/opened timestamp(3) with time zone/'
+    Here there is "timestamp", where the grammar has "character", "numeric(" or a sort (timestamp with time zone, character varying, double precision, smallint, numeric, integer, boolean, bigint, jsonb, text, date, uuid, json). [line 34]
+  $ try "s/opened date/opened date DEFAULT CURRENT_DATE/"
+    Here there is "CURRENT_DATE", a word that no name can be, where the grammar has a text in single quotes, a number or a start (gen_random_uuid(), false, now(), true). [line 34]
+  $ try "s/opened date/opened timestamp with time zone DEFAULT (now() + '1 day'::interval)/"
+    Here there is "(", where the grammar has a text in single quotes, a number or a start (gen_random_uuid(), false, now(), true). [line 34]
+  $ try "s/opened date/opened date DEFAULT '2027-01-02'::text/"
+  
+  Does not hold (1)
+    - For the column "shop / opened": `{column} holds {sort}` has exactly one {sort}, and here it has 2: "date" and "text".
+  
+  Not a valid model of pg-dump.
+  $ try 's/opened date/total numeric GENERATED ALWAYS AS (size) STORED/'
+    Here there is "GENERATED", where the grammar has "DEFAULT", "NOT", "," or ")". [line 34]
   $ try 's/^    open boolean/&,\n    CONSTRAINT big CHECK ((size > 1))/'
     Here there is "CONSTRAINT", a word that no name can be, where the grammar has the name of a column. [line 36]
   $ try 's/^CREATE INDEX/CREATE VIEW public.v AS\n SELECT 1;\n\n&/'

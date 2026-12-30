@@ -56,6 +56,7 @@ starting from it. There is no `main` branch yet.
 | 27. Names of keys and indexes in SQL schemas (§21.3) | Built, tested; 420 random databases changed in PostgreSQL 16 |
 | 28. Names in double quotes, and things of several kinds mixed (§21.5) | Built, tested |
 | 29. Reading the schema that a database has, from `pg_dump` (§21) | Built, tested; 80 random databases read and changed three times each in PostgreSQL 16 |
+| 30. More types, their limits and defaults in SQL schemas and dumps (§22) | Built, tested; every type taken through PostgreSQL 16 and `pg_dump`. `sql change` and the clients do not know them yet, and refuse them |
 
 The CLI (`bin/main.ml`) has six commands:
 
@@ -208,7 +209,8 @@ graphs), §13.9 (TypeScript), §14.8 (OCaml), §15.9 (types), §16.8 and §18.9 
 clients), §19.7 (indexes), §20.9 (changing a database) and §21.9
 (reading a database's schema) are done.**
 
-**Next is step 30 of §22.11**: more types, their limits and defaults in SQL schemas and dumps.
+**Next is step 31 of §22.11**: the same types, limits and defaults in `sql change`. It takes out the two
+requirements `no steps are known yet for limits and defaults of ...`.
 
 The OCaml client is for the package `caqti` 3. CI compares the texts in TypeScript and OCaml,
 and does not compile them. The OCaml ones in `examples/library` are kept from `dune fmt` by
