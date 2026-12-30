@@ -11,7 +11,7 @@ create table visit (
   primary key (member, day)
 );
 
-alter table member add column joined date not null default '2026-01-01';
+alter table member add column joined date default '2026-01-01' not null;
 alter table title add column pages bigint;
 
 alter table member alter column joined drop default;

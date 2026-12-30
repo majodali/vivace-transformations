@@ -2,13 +2,13 @@ The change of docs/proposal.md, 20.2: the text comes of the choices, and is pars
 
   $ E=../../examples/library
   $ for f in ../../metamodels/sql-change.domain $E/sql-change.transform ../../grammars/sql-change.grammar; do transform check $f; done
-  sql-change (a metamodel): 19 kinds of thing, 50 facts, 2 constraints
+  sql-change (a metamodel): 20 kinds of thing, 72 facts, 3 constraints
   
   Sound.
-  sql change (a transformation from old sql-schema and new sql-schema to sql-change): 5 choices, 35 definitions, 22 requirements, 23 rules
+  sql change (a transformation from old sql-schema and new sql-schema to sql-change): 5 choices, 64 definitions, 24 requirements, 26 rules
   
   Sound.
-  sql-change (a grammar of sql-change): 26 parts
+  sql-change (a grammar of sql-change): 35 parts
   
   Sound.
   $ transform parse $E/library-next.sql sql > library-next.model
@@ -48,15 +48,15 @@ A step of every sort.
     constraint shift_clerk primary key (clerk, day)
   );
   
-  alter table store add column open boolean not null default 'true';
+  alter table store add column open boolean default 'true' not null;
   alter table store add column number bigint not null generated always as identity;
-  alter table shelf add column row bigint not null default '1';
+  alter table shelf add column row bigint default '1' not null;
   
   alter table store alter column open drop default;
   alter table shelf alter column row drop default;
   
-  alter table store alter column size type text using size::text;
-  alter table shelf alter column height type numeric using height::numeric;
+  alter table store alter column size type text;
+  alter table shelf alter column height type numeric;
   
   update store set street = 'it''s not known' where street is null;
   
@@ -150,13 +150,13 @@ A name that another has. A name that is free again can be taken.
 Types that would lose something.
 
   $ change 's/opened date/opened bigint/; s/size numeric/size bigint/; s/height bigint/height date/; s/note text/note date/'
-    - "what is neither text nor a whole number stays as it is, or becomes text" fails where {n} is "shop / opened" and {o} is "shop / opened": this must hold: "shop / opened" holds text.
-    - "what is neither text nor a whole number stays as it is, or becomes text" fails where {n} is "shop / size" and {o} is "shop / size": this must hold: "shop / size" holds text.
-    - "a whole number becomes a number or text" fails where {n} is "shelf / height" and {o} is "shelf / height": one of these must hold: "shelf / height" holds numeric; or "shelf / height" holds text.
-    - "text becomes a number" fails where {n} is "shelf / note" and {o} is "shelf / note": one of these must hold: "shelf / note" holds numeric; or "shelf / note" holds bigint.
+    - "what is neither text nor a whole number keeps its type, or becomes text" fails where {n} is "shop / opened" and {o} is "shop / opened": this must hold: "shop / opened" is text.
+    - "what is neither text nor a whole number keeps its type, or becomes text" fails where {n} is "shop / size" and {o} is "shop / size": this must hold: "shop / size" is text.
+    - "a whole number becomes a number or text" fails where {n} is "shelf / height" and {o} is "shelf / height": one of these must hold: "shelf / height" holds numeric; or "shelf / height" holds double precision; or "shelf / height" is text.
+    - "text becomes a number, a truth or a uuid" fails where {n} is "shelf / note" and {o} is "shelf / note": one of these must hold: "shelf / note" holds numeric; or "shelf / note" holds boolean; or "shelf / note" holds uuid.
   $ change 's/note text/note bigint/; s/opened date/opened text/'
   begin;
-  alter table shop alter column opened type text using opened::text;
+  alter table shop alter column opened type text;
   alter table shelf alter column note type bigint using note::bigint;
   commit;
 
@@ -250,20 +250,154 @@ What does not fit when a change is parsed.
     Here there is "index", where the grammar has "table". [line 1]
   [2]
   $ parse 'begin; alter table a alter column b type text using c::text; commit;'
-  x.sql cannot be read.
-    Here there is "type", where the grammar has "drop" or "set". [line 1]
-  [2]
+  x.sql as sql-change
+  
+  Does not hold (1)
+    - For the changed sort "changed sort 1": `{changed sort} is of the column {text}` has exactly one {text}, and here it has 2: "b" and "c".
+  
+  Not a valid model of sql-change.
+  [1]
 
-Limits and defaults have no steps yet (docs/proposal.md, 22.11, step 31). They are refused, and not
-left out.
+Every type to every other (docs/proposal.md, 22.5): one table for each, with a column for every
+type that it is to become. These are the ones that are taken.
 
-  $ typed() { printf 'create table t (\n  id bigint not null,\n  x %s,\n  primary key (id)\n);\n' "$1" > typed.sql; transform parse typed.sql sql > $2.model; }
-  $ typing() { typed "$1" typed-old; typed "$2" typed-new; printf 'apply: sql change\nto:\n  old: typed-old\n  new: typed-new\n' > typed.apply; transform apply typed.apply | grep -o '"no steps[^"]*"'; }
-  $ typing "text" "text default 'a'"
-  "no steps are known yet for limits and defaults of the new schema"
-  $ typing "text default 'a'" "text"
-  "no steps are known yet for limits and defaults of the old schema"
-  $ typing "numeric" "numeric(8, 2)"
-  "no steps are known yet for limits and defaults of the new schema"
-  $ typing "numeric(8, 2)" "numeric"
-  "no steps are known yet for limits and defaults of the old schema"
+  $ cat > sorts <<'END'
+  > smallint
+  > integer
+  > bigint
+  > numeric
+  > numeric(8, 2)
+  > numeric(8, 1)
+  > double precision
+  > text
+  > character varying
+  > character varying(9)
+  > boolean
+  > date
+  > timestamp with time zone
+  > uuid
+  > jsonb
+  > json
+  > END
+  $ pairs() { awk -v old=$1 '{ t[NR] = $0 } END { for (i = 1; i <= NR; i++) { printf "create table f%d (\n  id bigint not null,\n", i; for (j = 1; j <= NR; j++) if (i != j) printf "  c%d %s,\n", j, (old ? t[i] : t[j]); print "  primary key (id)\n);\n" } }' sorts > $2.sql; transform parse $2.sql sql > $2.model; }
+  $ pairs 1 from; pairs 0 into
+  $ printf 'apply: sql change\nto:\n  old: from\n  new: into\n' > pairs.apply
+  $ transform apply pairs.apply | sed -n 's/.*{n} is "f\([0-9]*\) \/ c\([0-9]*\)".*/\1 \2/p' | sort -u > refused
+  $ awk 'FNR == 1 { file++ } file == 1 { t[++n] = $0 } file == 2 { no[$1, $2] = 1 } END { for (i = 1; i <= n; i++) { printf "%s ->", t[i]; for (j = 1; j <= n; j++) if (i != j && !((i, j) in no)) printf " %s;", t[j]; print "" } }' sorts refused
+  smallint -> integer; bigint; numeric; numeric(8, 2); numeric(8, 1); double precision; text; character varying; character varying(9);
+  integer -> smallint; bigint; numeric; numeric(8, 2); numeric(8, 1); double precision; text; character varying; character varying(9);
+  bigint -> smallint; integer; numeric; numeric(8, 2); numeric(8, 1); text; character varying; character varying(9);
+  numeric -> text; character varying; character varying(9);
+  numeric(8, 2) -> numeric; text; character varying; character varying(9);
+  numeric(8, 1) -> numeric; numeric(8, 2); text; character varying; character varying(9);
+  double precision -> text; character varying; character varying(9);
+  text -> smallint; integer; bigint; numeric; character varying; character varying(9); boolean; uuid;
+  character varying -> smallint; integer; bigint; numeric; text; character varying(9); boolean; uuid;
+  character varying(9) -> smallint; integer; bigint; numeric; text; character varying; boolean; uuid;
+  boolean -> text; character varying; character varying(9);
+  date -> text; character varying; character varying(9);
+  timestamp with time zone -> text; character varying; character varying(9);
+  uuid -> text; character varying; character varying(9);
+  jsonb -> text; character varying; character varying(9);
+  json -> text; character varying; character varying(9);
+
+Only text that is read as something else has `using`. Elsewhere it would cut a value short, or
+round it, without a word.
+
+  $ retype() { for s in old new; do printf 'create table t (\n  id bigint not null,\n  x %s,\n  primary key (id)\n);\n' "$1" > $s.sql; transform parse $s.sql sql > $s.model; shift; done; printf 'apply: sql change\nto:\n  old: old\n  new: new\n' > retype.apply; transform apply retype.apply > retype.model; grep '^  - ' retype.model || transform print retype.model sql-change | grep alter; }
+  $ retype 'text' 'integer'
+  alter table t alter column x type integer using x::integer;
+  $ retype 'text' 'character varying(4)'
+  alter table t alter column x type character varying(4);
+  $ retype 'character varying(9)' 'character varying(4)'
+  alter table t alter column x type character varying(4);
+  $ retype 'numeric(8, 2)' 'numeric(9, 3)'
+  alter table t alter column x type numeric(9, 3);
+  $ retype 'numeric(8, 2)' 'numeric(9, 1)'
+    - "no digits after the point are lost" fails where {n} is "t / x" and {o} is "t / x": this must hold: "t / x" has the digits after the point of "t / x".
+  $ retype 'numeric(8, 2)' 'numeric'
+  alter table t alter column x type numeric;
+  $ retype 'timestamp with time zone' 'date'
+    - "what is neither text nor a whole number keeps its type, or becomes text" fails where {n} is "t / x" and {o} is "t / x": this must hold: "t / x" is text.
+  $ retype 'bigint' 'double precision'
+    - "a bigint does not become a double precision" fails where {n} is "t / x" and {o} is "t / x": this must hold: it is not so that "t / x" holds double precision.
+
+A default is set, changed and dropped. With another type it goes before, and comes after.
+
+  $ retype 'text' "text default 'a'"
+  alter table t alter column x set default 'a';
+  $ retype "text default 'a'" "text default 'b'"
+  alter table t alter column x drop default;
+  alter table t alter column x set default 'b';
+  $ retype "text default 'a'" 'text'
+  alter table t alter column x drop default;
+  $ retype "text default '5'" 'text default 5'
+  alter table t alter column x drop default;
+  alter table t alter column x set default 5;
+  $ retype 'integer default 5' 'bigint default 5'
+  alter table t alter column x drop default;
+  alter table t alter column x type bigint;
+  alter table t alter column x set default 5;
+  $ retype 'timestamp with time zone' 'timestamp with time zone default now() not null'
+  alter table t alter column x set default now();
+  alter table t alter column x set not null;
+  $ retype 'integer not null generated always as identity' 'bigint not null generated always as identity'
+  alter table t alter column x type bigint;
+  $ retype 'integer not null generated always as identity' 'integer not null generated by default as identity'
+    - "how a number can be given was so" fails where {n} is "t / x" and {o} is "t / x": this must hold: "t / x" can be given its number.
+  $ retype 'integer not null generated by default as identity' 'integer not null generated always as identity'
+    - "how a number can be given stays" fails where {n} is "t / x" and {o} is "t / x": this must hold: "t / x" can be given its number.
+
+A new column that has a default needs nothing to fill it. If it is given something, that is for
+the rows that are there.
+
+  $ cat > new.sql <<'END'
+  > create table t (
+  >   id bigint not null,
+  >   at timestamp with time zone default now() not null,
+  >   fee numeric(8, 2) default 1.5 not null,
+  >   number integer not null generated by default as identity,
+  >   primary key (id)
+  > );
+  > 
+  > create table u (
+  >   id smallint not null generated by default as identity,
+  >   name character varying(9) default 'none' not null,
+  >   open boolean default true,
+  >   primary key (id)
+  > );
+  > END
+  $ printf 'create table t (\n  id bigint not null,\n  primary key (id)\n);\n' > old.sql
+  $ for f in old new; do transform parse $f.sql sql > $f.model; done
+  $ printf '\nchoices:\n  t / fee is filled with "0"\n' >> retype.apply
+  $ transform apply retype.apply > retype.model
+  $ transform print retype.model sql-change | tee retype.sql
+  begin;
+  
+  create table u (
+    id smallint not null generated by default as identity,
+    name character varying(9) default 'none' not null,
+    open boolean default true,
+    primary key (id)
+  );
+  
+  alter table t add column at timestamp with time zone default now() not null;
+  alter table t add column fee numeric(8, 2) default '0' not null;
+  alter table t add column number integer not null generated by default as identity;
+  
+  alter table t alter column fee drop default;
+  
+  alter table t alter column fee set default 1.5;
+  
+  commit;
+  $ transform parse retype.sql sql-change > back.model
+  $ transform same retype.model back.model
+  The same, but for what things are called here.
+  $ parse 'begin; alter table t alter column x set; commit;'
+  x.sql as sql-change
+  
+  Does not hold (1)
+    - "a new default is one thing" fails where {d} is "new default 1": one of these must hold: "new default 1" starts as the text some {text}; or "new default 1" starts as the number some {number}; or "new default 1" starts as some {start}.
+  
+  Not a valid model of sql-change.
+  [1]

@@ -5,11 +5,12 @@ kinds: table, column
 nameless kinds:
   unique key, dropped constraint, dropped index (dropped indexes), renamed table
   renamed column, added column, dropped default, changed sort, filled gap, required column
-  optional column, added key, key part, added foreign key, added index (added indexes)
+  new default, optional column, added key, key part, added foreign key, added index (added indexes)
   dropped column, dropped table
 
 values:
-  sort: text, numeric, boolean, date, bigint
+  sort: text, character varying, numeric, integer, smallint, bigint, double precision, boolean, date, timestamp with time zone, uuid, jsonb, json
+  start: true, false, now(), gen_random_uuid()
 
 facts:
   {column} is in {table}
@@ -18,10 +19,30 @@ facts:
   {column} holds {sort}
     about: Its values are of this type.
     exactly one {sort}
+  {column} has at most {number} characters
+    about: A longer one is refused.
+    at most one {number}
+  {column} has at most {number} digits
+    about: A number with more before the point is refused.
+    at most one {number}
+  {column} has {number} digits after the point
+    about: Of those. A number with more is rounded.
+    at most one {number}
+  {column} starts as the text {text}
+    about: What a new row has there, if it is given nothing.
+    at most one {text}
+  {column} starts as the number {number}
+    about: What a new row has there, if it is given nothing.
+    at most one {number}
+  {column} starts as {start}
+    about: What a new row has there, if it is given nothing.
+    at most one {start}
   {column} is required
     about: It is never null.
   {column} is numbered
     about: The database gives each new row the next number.
+  {column} can be given its number
+    about: Then the database does not give it one.
   {column} is in the primary key
     about: With the other such columns of its table, it tells one row from another.
   {table} has a key called {text}
@@ -73,19 +94,36 @@ facts:
   {added column} holds {sort}
     about: Its values are of this type.
     exactly one {sort}
+  {added column} has at most {number} characters
+    about: A longer one is refused.
+    at most one {number}
+  {added column} has at most {number} digits
+    about: A number with more before the point is refused.
+    at most one {number}
+  {added column} has {number} digits after the point
+    about: Of those. A number with more is rounded.
+    at most one {number}
+  {added column} starts as the text {text}
+    about: What a new row has there, if it is given nothing.
+    at most one {text}
+  {added column} starts as the number {number}
+    about: What a new row has there, if it is given nothing.
+    at most one {number}
+  {added column} starts as {start}
+    about: What a new row has there, if it is given nothing.
+    at most one {start}
   {added column} is required
     about: It is never null.
   {added column} is numbered
     about: The rows that are there get numbers too.
-  {added column} is filled with {text}
-    about: What the rows that are there have in it.
-    at most one {text}
+  {added column} can be given its number
+    about: Then the database does not give it one.
 
   {dropped default} is in the table {text}
-    about: What filled the rows that were there is no default for new ones.
+    about: What a new row had there, or what filled the rows that were there, is no default from here on.
     exactly one {text}
   {dropped default} is of the column {text}
-    about: The column that was filled.
+    about: The column.
     exactly one {text}
 
   {changed sort} is in the table {text}
@@ -97,6 +135,34 @@ facts:
   {changed sort} becomes {sort}
     about: Its values are turned into this type.
     exactly one {sort}
+
+  {changed sort} has at most {number} characters
+    about: A longer one is refused.
+    at most one {number}
+  {changed sort} has at most {number} digits
+    about: A number with more before the point is refused.
+    at most one {number}
+  {changed sort} has {number} digits after the point
+    about: Of those. A number with more is rounded.
+    at most one {number}
+  {changed sort} is read from text
+    about: The database is told to read each value. Elsewhere it is not, and refuses what does not fit.
+
+  {new default} is in the table {text}
+    about: A column of this table has another value from here on where a row is given none.
+    exactly one {text}
+  {new default} is of the column {text}
+    about: The column.
+    exactly one {text}
+  {new default} starts as the text {text}
+    about: What a new row has there, if it is given nothing.
+    at most one {text}
+  {new default} starts as the number {number}
+    about: What a new row has there, if it is given nothing.
+    at most one {number}
+  {new default} starts as {start}
+    about: What a new row has there, if it is given nothing.
+    at most one {start}
 
   {filled gap} is in the table {text}
     about: Some rows of this table can have nothing in the column.
@@ -180,3 +246,9 @@ must hold:
   a key that is added has a column
     for each: {k: added key}
     then: some {key part} is of {k}
+  a new default is one thing
+    for each: {d: new default}
+    either: {d} starts as the text some {text}
+    or: {d} starts as the number some {number}
+    or: {d} starts as some {start}
+    only one

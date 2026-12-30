@@ -1,7 +1,7 @@
 # Transformation metamodel: proposal
 
 > **Status: proposed 2026-12-20; ruled the same day (§8). Steps 1 to 4 of §9 are built ([reference](reference.md)). §7 is built. §10 is ruled and built. §11, SQL, is ruled and built. §12, property graphs, is ruled and built. §13, TypeScript, is ruled and built. §14, OCaml, is ruled and built. §15, types from the data model, is ruled and built. §16, more for clients, is ruled and built. §17, stricter
-> parsing, is ruled and built. §18, lists, two steps and pages of lookups, is ruled and built. §19, indexes, is ruled and built. §20, changing a database that is in use, is ruled and built. §21, reading the schema that a database has, is ruled and built. §22, more types and defaults, is ruled, and its step 30 is built.** The example in §5 was
+> parsing, is ruled and built. §18, lists, two steps and pages of lookups, is ruled and built. §19, indexes, is ruled and built. §20, changing a database that is in use, is ruled and built. §21, reading the schema that a database has, is ruled and built. §22, more types and defaults, is ruled, and its steps 30 and 31 are built.** The example in §5 was
 > worked by hand. §8 records the rulings.
 
 ## 1. Purpose and scope
@@ -4689,7 +4689,7 @@ create table visit (
   primary key (member, day)
 );
 
-alter table member add column joined date not null default '2026-01-01';
+alter table member add column joined date default '2026-01-01' not null;
 alter table title add column pages bigint;
 
 alter table member alter column joined drop default;
@@ -5131,7 +5131,7 @@ order, the others a name in capitals.
 
 ## 22. More types, and defaults
 
-> **Proposed 2026-12-30, ruled as proposed 2026-12-30 (§22.10). Step 30 is built.** The metamodels, the grammars and the transformations for
+> **Proposed 2026-12-30, ruled as proposed 2026-12-30 (§22.10). Steps 30 and 31 are built.** The metamodels, the grammars and the transformations for
 > schemas, dumps and changes are drafted in full, and ran on the tool as it stands: the language needs nothing new. For
 > the clients only the forms of §22.6 were tried, by hand.
 
@@ -5273,12 +5273,14 @@ statements are fixed, and `default` cannot stand in for a value there.
 - 80 random databases, each changed three times, with the old schema from a dump every time:
   types, limits, defaults, new columns and tables. All 240 changes gave the new schema, and every value
   in a column that stayed was kept.
+- With the finished documents: all 306 pairs of 18 types and limits. 119 are taken. Their steps were run in PostgreSQL
+  with 567 values at the edges, and every value was kept or refused. The 80 databases came through again.
 - 22 changes of type one by one: the eight that §22.5 allows were taken, the 14 others refused.
 - Five of the seven databases use the schema `public`. With the statements of §22.8 taken out, 1,596 of their
   1,604 columns have a type and default that we have. Three of the five were then read and made a
   schema. In Wagtail an index was of a column that had been taken out, and Oscar has a column called `order`.
-- `library-now.sql` comes out as before. In the change of §20.2 one line has its words in another
-  order: `default '2026-01-01' not null`, as PostgreSQL writes it.
+- `library-now.sql` comes out as before. In the change of §20.2 one line now has its words in
+  another order: `default '2026-01-01' not null`, as PostgreSQL writes it.
 - `Timestamptz` and `Json` as text: `tsc` takes them, and values came back digit for digit.
 
 ### 22.8 What is still in the way
@@ -5325,9 +5327,9 @@ partial indexes, functions and triggers, views, columns named with a word such a
 30. The types, limits and defaults in `sql-schema`, `sql.grammar`, `pg-dump` and `sql from dump`. *Done when*
     the table of §22.2 comes back from a dump as it was written, and what does not go
     together is refused.
-    *Built 2026-12-30.* Until step 31 `sql change` refuses limits and defaults, so that none is left out
-    without a word.
+    *Built 2026-12-30.*
 31. The same in `sql-change` and `sql change`. *Done when* the table of §22.5 holds for every
     pair, and the 80 databases of §22.7 have been changed again with the built tool.
+    *Built 2026-12-30.*
 32. The clients. *Done when* a table with every type is added to, changed, read and paged by its time in both
     languages, against PostgreSQL.
