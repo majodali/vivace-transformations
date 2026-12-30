@@ -4,7 +4,7 @@ A metamodel says what its models are made of and what must hold of them. It is
 written as `NAME.domain`. A model is written as `NAME.model` and names its
 metamodel: the file `NAME.domain` beside it, or else one that the tool carries
 (`domain-model`, `data-model`, `graphql-schema`, `json-schema`, `json`,
-`sql-schema`, `sql-change`, `graph-schema`, `client` and `types`, from `metamodels/`). A transformation is written as
+`sql-schema`, `sql-change`, `pg-dump`, `graph-schema`, `client` and `types`, from `metamodels/`). A transformation is written as
 `NAME.transform` and names two metamodels, found in the same way. A grammar is written
 as `NAME.grammar` and names one.
 
@@ -13,7 +13,7 @@ as `NAME.grammar` and names one.
 | `transform check FILE` | Says what is wrong with a metamodel, a model, a transformation or a grammar |
 | `transform describe NAME.domain` | Writes a metamodel as a model of `domain-model` |
 | `transform apply NAME.apply` | Applies a transformation, and writes the model it makes |
-| `transform print NAME.model GRAMMAR` | Writes a model as text, by `GRAMMAR.grammar` beside it or one that the tool carries (`graphql`, `json`, `sql`, `sql-change`, `janusgraph`, `typescript`, `ocaml`, `typescript-types` and `ocaml-types`) |
+| `transform print NAME.model GRAMMAR` | Writes a model as text, by `GRAMMAR.grammar` beside it or one that the tool carries (`graphql`, `json`, `sql`, `sql-change`, `pg-dump`, `janusgraph`, `typescript`, `ocaml`, `typescript-types` and `ocaml-types`) |
 | `transform parse FILE GRAMMAR` | Reads a text as a model, by the same grammar |
 | `transform same A.model B.model` | Says whether two models are the same but for the labels of their things |
 
@@ -258,12 +258,13 @@ with the things of the input in its slots, as `the part for copy of {copy} is le
 ## A grammar
 
 A grammar says how the models of one metamodel are written as text. It is
-read both ways, to print and to parse. The nine that the tool carries are
+read both ways, to print and to parse. The ten that the tool carries are
 [`graphql.grammar`](../grammars/graphql.grammar),
 [`json.grammar`](../grammars/json.grammar), which serves every JSON file,
 [`sql.grammar`](../grammars/sql.grammar),
 [`sql-change.grammar`](../grammars/sql-change.grammar), for the steps from one SQL schema to
-another,
+another, [`pg-dump.grammar`](../grammars/pg-dump.grammar), for what PostgreSQL's `pg_dump`
+writes,
 [`janusgraph.grammar`](../grammars/janusgraph.grammar), for the schema of a property graph
 in JanusGraph, [`typescript.grammar`](../grammars/typescript.grammar), for types and a
 PostgreSQL client in TypeScript, [`ocaml.grammar`](../grammars/ocaml.grammar), for the

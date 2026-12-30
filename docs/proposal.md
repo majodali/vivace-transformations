@@ -1,7 +1,7 @@
 # Transformation metamodel: proposal
 
 > **Status: proposed 2026-12-20; ruled the same day (§8). Steps 1 to 4 of §9 are built ([reference](reference.md)). §7 is built. §10 is ruled and built. §11, SQL, is ruled and built. §12, property graphs, is ruled and built. §13, TypeScript, is ruled and built. §14, OCaml, is ruled and built. §15, types from the data model, is ruled and built. §16, more for clients, is ruled and built. §17, stricter
-> parsing, is ruled and built. §18, lists, two steps and pages of lookups, is ruled and built. §19, indexes, is ruled and built. §20, changing a database that is in use, is ruled and built. §21, reading the schema that a database has, is ruled, and its steps 27 and 28 are built.** The example in §5 was
+> parsing, is ruled and built. §18, lists, two steps and pages of lookups, is ruled and built. §19, indexes, is ruled and built. §20, changing a database that is in use, is ruled and built. §21, reading the schema that a database has, is ruled and built.** The example in §5 was
 > worked by hand. §8 records the rulings.
 
 ## 1. Purpose and scope
@@ -4933,9 +4933,9 @@ may (Q56).
 
 ## 21. Reading the schema that a database has
 
-> **Proposed 2026-12-29, ruled as proposed 2026-12-30 (§21.8). Steps 27 and 28 are built.** The metamodel, the grammar and the
-> transformations are drafted in full, and ran on the tool as it stands. The language needs two
-> things for it, E29 and E30. A script stood in for those.
+> **Proposed 2026-12-29, ruled as proposed 2026-12-30 (§21.8), and built.** The metamodel, the grammar
+> and the transformations were drafted in full first, and ran on the tool as it stood. The
+> language needed two things for it, E29 and E30. A script stood in for those until they were built.
 
 ### 21.1 What it is for
 
@@ -5083,6 +5083,12 @@ On PostgreSQL 16, with a script that takes names out of quotes and sorts the sta
   other names for what stays are refused.
 - `library.sql` comes out as before.
 
+**With the built tool** all of this was done again, on dumps as `pg_dump` wrote them. Another 80
+random databases came through three changes each. Loaded again, 58 gave the same dump, 16 the same
+but for the names of what numbers a column, and 6 a key with its columns in another order. The 60
+things were refused. Of 1,800 damaged dumps ten were let by: some had a key's columns in another
+order, the others a name in capitals.
+
 ### 21.7 Limits to know of
 
 - **Few databases that were not made by this tool will be read.** `integer`, `varchar`,
@@ -5121,3 +5127,4 @@ On PostgreSQL 16, with a script that takes names out of quotes and sorts the sta
     *Built 2026-12-30.*
 29. `pg-dump`: the metamodel, the grammar and `sql from dump`. *Done when* the dump of the library
     gives the text of §21.2, and what §21.6 lists has been done again with the built tool.
+    *Built 2026-12-30.*

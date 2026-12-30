@@ -1,0 +1,5 @@
+# The schema that the library's database has, after the change of library-change.sql
+# (docs/proposal.md, 21.2). library-dump.sql is what pg_dump wrote of it.
+
+apply: sql from dump
+to: library-dump

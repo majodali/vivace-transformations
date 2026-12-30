@@ -10,6 +10,7 @@
   ../grammars/json.grammar
   ../grammars/sql.grammar
   ../grammars/sql-change.grammar
+  ../grammars/pg-dump.grammar
   ../grammars/janusgraph.grammar
   ../grammars/typescript.grammar
   ../grammars/ocaml.grammar
@@ -22,6 +23,7 @@
   ../metamodels/json.domain
   ../metamodels/sql-schema.domain
   ../metamodels/sql-change.domain
+  ../metamodels/pg-dump.domain
   ../metamodels/graph-schema.domain
   ../metamodels/client.domain
   ../metamodels/types.domain)
@@ -43,6 +45,8 @@
     (cat ../metamodels/sql-schema.domain)
     (echo "|domain}); (\"sql-change\", {domain|")
     (cat ../metamodels/sql-change.domain)
+    (echo "|domain}); (\"pg-dump\", {domain|")
+    (cat ../metamodels/pg-dump.domain)
     (echo "|domain}); (\"graph-schema\", {domain|")
     (cat ../metamodels/graph-schema.domain)
     (echo "|domain}); (\"client\", {domain|")
@@ -57,6 +61,8 @@
     (cat ../grammars/sql.grammar)
     (echo "|grammar}); (\"sql-change\", {grammar|")
     (cat ../grammars/sql-change.grammar)
+    (echo "|grammar}); (\"pg-dump\", {grammar|")
+    (cat ../grammars/pg-dump.grammar)
     (echo "|grammar}); (\"janusgraph\", {grammar|")
     (cat ../grammars/janusgraph.grammar)
     (echo "|grammar}); (\"typescript\", {grammar|")

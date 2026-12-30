@@ -10,9 +10,10 @@ let usage =
   \  transform apply FILE   apply a transformation as NAME.apply says, and write\n\
   \                         the model it makes\n\
   \  transform print FILE GRAMMAR\n\
-  \                         write a model as text, by a grammar: graphql, \
-   json, sql, sql-change, janusgraph, typescript, ocaml, typescript-types, \
-   ocaml-types, or the\n\
+  \                         write a model as text, by a grammar: graphql,\n\
+  \                         json, sql, sql-change, pg-dump, janusgraph,\n\
+  \                         typescript, ocaml, typescript-types,\n\
+  \                         ocaml-types, or the\n\
   \                         file GRAMMAR.grammar beside it\n\
   \  transform parse FILE GRAMMAR\n\
   \                         read a text as a model, by the same grammar\n\
@@ -22,7 +23,7 @@ let usage =
    A metamodel named in a document (`metamodel:`, `from:`, `to:`) is the file\n\
    NAME.domain beside it, or one the tool carries: domain-model, data-model,\n\
    graphql-schema, json-schema, json, sql-schema, sql-change,\n\
-   graph-schema, client, types.\n\n\
+   pg-dump, graph-schema, client, types.\n\n\
    Exit codes: 0 when sound, 1 when there are problems, 2 when something could\n\
    not be read.\n"
 

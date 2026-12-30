@@ -1,0 +1,74 @@
+# The schema that a database has, from what pg_dump writes of it (docs/proposal.md, 21.4).
+
+transformation: sql from dump
+about: the tables, keys and indexes of a database, by the names that they have in it
+from: pg-dump
+to: sql-schema
+
+defines:
+  {c: column} is a key by itself
+    about: Its table has a primary key of this column alone.
+    when: {c} is part of {p: primary key}
+    when: only {c} is part of {p}
+
+requires:
+  every table has a primary key
+    for each: {t: table}
+    then: some {p: primary key} is on {t}
+  a foreign key leads to a primary key of one column
+    for each: {k: foreign key}, {d: column}
+    when: {k} leads to {d}
+    then: {d} is a key by itself
+  a column has one index
+    for each: {i: index}, {j: index}, {c: column}
+    when: {i} is of {c}
+    when: {j} is of {c}
+    then: {i} is {j}
+
+rules:
+  the table of {t: table}: a table
+    named: the name of {t}
+    so that:
+      it has a key called {n}
+        when: {p: primary key} is on {t}
+        when: {p} is called {n: text}
+
+  the column of {c: column}: a column
+    named: the name of {c}
+    so that:
+      it is in the table of {t}
+        when: {c} is in {t: table}
+      it holds {s}
+        when: {c} holds {s: sort}
+      it is required
+        when: {c} is required
+      it is numbered
+        when: {n: numbering} is of {c}
+      it is in the primary key
+        when: {c} is part of {p: primary key}
+
+  the unique key of {u: unique key}: a unique key
+    so that:
+      it is on the table of {t}
+        when: {u} is on {t: table}
+      it is called {n}
+        when: {u} is called {n: text}
+      the column of {c} counts in it
+        when: {c: column} counts in {u}
+
+  the foreign key of {k: foreign key}: a foreign key
+    so that:
+      it is from the column of {c}
+        when: {k} is from {c: column}
+      it leads to the table of {t}
+        when: {k} leads to {c: column}
+        when: {c} is in {t: table}
+      it is called {n}
+        when: {k} is called {n: text}
+
+  the index of {i: index}: an index
+    so that:
+      it is of the column of {c}
+        when: {i} is of {c: column}
+      it is called {n}
+        when: {i} is called {n: text}
