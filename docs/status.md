@@ -211,7 +211,9 @@ graphs), §13.9 (TypeScript), §14.8 (OCaml), §15.9 (types), §16.8 and §18.9 
 clients), §19.7 (indexes), §20.9 (changing a database), §21.9
 (reading a database's schema) and §22.11 (more types) are done.**
 
-**Next is a section on the keys, indexes and checks of real databases** (§22.8, ruled in Q90): to be drafted.
+**Next is step 33 of §23.10**: order in facts, lists by place and quoted names, for keys, indexes and checks. After §23 the work moves on from databases
+(the maintainer, 2026-12-31): from a database schema to a data model, and more general transformations
+from graph to graph (§23.8).
 
 The OCaml client is for the package `caqti` 3. CI compares the texts in TypeScript and OCaml,
 and does not compile them. The OCaml ones in `examples/library` are kept from `dune fmt` by
@@ -220,8 +222,8 @@ and does not compile them. The OCaml ones in `examples/library` are kept from `d
 Left open so far:
 
 - A vertex for a fact of three things (§12.8, Q29).
-- Keys, indexes and checks that real databases have and `sql-schema` does not (§22.8). They come
-  after §22.
+- Partial, covering and `gin` indexes, views, functions and triggers of real databases (Q96). Only if a use
+  needs them.
 
 **The direction** (the maintainer, 2026-12-23): several schema metamodels, not only SQL;
 later, types and database clients in various languages; and one grammar model for both
