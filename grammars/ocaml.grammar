@@ -28,6 +28,18 @@ text:
     a blank line
     "let numeric : numeric Row.t = Row.string"
     a blank line
+    "type uuid = string"
+    a blank line
+    "let uuid : uuid Row.t = Row.string"
+    a blank line
+    "type jsonb = string"
+    a blank line
+    "let jsonb : jsonb Row.t = Row.string"
+    a blank line
+    "type json = string"
+    a blank line
+    "let json : json Row.t = Row.string"
+    a blank line
     "let or_same c ="
     on a line of its own: "Row.product (fun changed v -> Ok (if changed then v else None))"
     on a line of its own: "@@ Row.proj Row.bool Option.is_some"
@@ -43,6 +55,10 @@ text:
     on a line of its own: "@@ Row.proj_end"
     a blank line
     "let day s = Scanf.sscanf s {|%d-%d-%d|} (fun y m d -> Option.get (Ptime.of_date (y, m, d)))"
+    a blank line
+    "type time = Ptime.t"
+    a blank line
+    "let time s = match Ptime.of_rfc3339 s with Ok (t, _, _) -> t | Error _ -> invalid_arg s"
     a blank line
     each {r: record type}, with a blank line between: the record type {r}
 
@@ -122,6 +138,18 @@ text:
       when: {p} holds date
     or: "int64"
       when: {p} holds bigint
+    or: "int"
+      when: {p} holds integer
+    or: "float"
+      when: {p} holds double precision
+    or: "time"
+      when: {p} holds timestamp with time zone
+    or: "uuid"
+      when: {p} holds uuid
+    or: "jsonb"
+      when: {p} holds jsonb
+    or: "json"
+      when: {p} holds json
 
   the codec of {p: property}:
     either: "(Row.option " the plain codec of {p} ")"
@@ -141,6 +169,14 @@ text:
       when: {p} holds date
     or: "Int64.of_string"
       when: {p} holds bigint
+    or: "int_of_string"
+      when: {p} holds integer
+    or: "float_of_string"
+      when: {p} holds double precision
+    or: "time"
+      when: {p} holds timestamp with time zone
+    or: "(Fun.id : string -> uuid)"
+      when: {p} holds uuid
 
   the plain codec of {p: property}:
     either: "Row.string"
@@ -153,6 +189,18 @@ text:
       when: {p} holds date
     or: "Row.int64"
       when: {p} holds bigint
+    or: "Row.int"
+      when: {p} holds integer
+    or: "Row.float"
+      when: {p} holds double precision
+    or: "Row.ptime"
+      when: {p} holds timestamp with time zone
+    or: "uuid"
+      when: {p} holds uuid
+    or: "jsonb"
+      when: {p} holds jsonb
+    or: "json"
+      when: {p} holds json
 
   the names in {r: record type}:
     each {p: property}, with " " between: the name of {p}

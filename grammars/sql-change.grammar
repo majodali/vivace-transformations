@@ -46,6 +46,8 @@ text:
     a blank line
     each {s: changed sort}, with a line end between: the changed sort {s}
     a blank line
+    each {d: new default}, with a line end between: the new default {d}
+    a blank line
     each {g: filled gap}, with a line end between: the filled gap {g}
     a blank line
     each {r: required column}, with a line end between: the required column {r}
@@ -129,11 +131,10 @@ text:
     ")" ";"
 
   the column {c: column}:
-    the name of {c} " " {s: sort}
-      when: {c} holds {s}
+    the name of {c} " " the type of {c} the start of {c}
     maybe: " not null"
       when: {c} is required
-    maybe: " generated always as identity"
+    maybe: the numbering of {c}
       when: {c} is numbered
 
   the unique key {u: unique key}:
@@ -150,23 +151,29 @@ text:
       when: {c} is in the primary key
 
   the added column {a: added column}:
-    "alter table " {t: text} as a name " add column " {c: text} as a name " " {s: sort}
+    "alter table " {t: text} as a name " add column " {c: text} as a name " " the type to add of {a} the start to add of {a}
       when: {a} is in the table {t}
       when: {a} is the column {c}
-      when: {a} holds {s}
     maybe: " not null"
       when: {a} is required
-    maybe: " generated always as identity"
+    maybe: the numbering to add of {a}
       when: {a} is numbered
-    maybe: " default " {x: text} in single quotes
-      when: {a} is filled with {x}
     ";"
 
   the changed sort {s: changed sort}:
-    "alter table " {t: text} as a name " alter column " {c: text} as a name " type " {k: sort} " using " {c} as a name "::" {k} ";"
+    "alter table " {t: text} as a name " alter column " {c: text} as a name " type " the type to change to of {s}
       when: {s} is in the table {t}
       when: {s} is of the column {c}
+    maybe: " using " {c: text} as a name "::" {k: sort}
+      when: {s} is read from text
+      when: {s} is of the column {c}
       when: {s} becomes {k}
+    ";"
+
+  the new default {d: new default}:
+    "alter table " {t: text} as a name " alter column " {c: text} as a name " set" the start to set of {d} ";"
+      when: {d} is in the table {t}
+      when: {d} is of the column {c}
 
   the filled gap {g: filled gap}:
     "update " {t: text} as a name " set " {c: text} as a name " = " {x: text} in single quotes " where " {c} as a name " is null;"
@@ -207,3 +214,74 @@ text:
   the index name of {i: added index}:
     maybe: {n: text} as a name " "
       when: {i} is called {n}
+
+  the numbering of {c: column}:
+    " generated "
+    either: "by default"
+      when: {c} can be given its number
+    or: "always"
+    " as identity"
+
+  the numbering to add of {a: added column}:
+    " generated "
+    either: "by default"
+      when: {a} can be given its number
+    or: "always"
+    " as identity"
+
+  the type of {c: column}:
+    either: "character varying(" {n: number} ")"
+      when: {c} holds character varying
+      when: {c} has at most {n} characters
+    or: "numeric(" {n: number} ", " {m: number} ")"
+      when: {c} holds numeric
+      when: {c} has at most {n} digits
+      when: {c} has {m} digits after the point
+    or: {s: sort}
+      when: {c} holds {s}
+
+  the start of {c: column}:
+    maybe: " default " {t: text} in single quotes
+      when: {c} starts as the text {t}
+    maybe: " default " {n: number}
+      when: {c} starts as the number {n}
+    maybe: " default " {b: start}
+      when: {c} starts as {b}
+
+  the type to add of {a: added column}:
+    either: "character varying(" {n: number} ")"
+      when: {a} holds character varying
+      when: {a} has at most {n} characters
+    or: "numeric(" {n: number} ", " {m: number} ")"
+      when: {a} holds numeric
+      when: {a} has at most {n} digits
+      when: {a} has {m} digits after the point
+    or: {s: sort}
+      when: {a} holds {s}
+
+  the start to add of {a: added column}:
+    maybe: " default " {t: text} in single quotes
+      when: {a} starts as the text {t}
+    maybe: " default " {n: number}
+      when: {a} starts as the number {n}
+    maybe: " default " {b: start}
+      when: {a} starts as {b}
+
+  the type to change to of {s: changed sort}:
+    either: "character varying(" {n: number} ")"
+      when: {s} becomes character varying
+      when: {s} has at most {n} characters
+    or: "numeric(" {n: number} ", " {m: number} ")"
+      when: {s} becomes numeric
+      when: {s} has at most {n} digits
+      when: {s} has {m} digits after the point
+    or: {k: sort}
+      when: {s} becomes {k}
+
+  the start to set of {d: new default}:
+    maybe: " default " {t: text} in single quotes
+      when: {d} starts as the text {t}
+    maybe: " default " {n: number}
+      when: {d} starts as the number {n}
+    maybe: " default " {b: start}
+      when: {d} starts as {b}

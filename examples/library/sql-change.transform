@@ -81,6 +81,150 @@ defines:
     when: {n} holds {s: sort}
     when: {o} holds {s}
 
+  {c: new column} holds no text
+    about: Neither of the two types for it.
+    when: it is not so that {c} holds text
+    when: it is not so that {c} holds character varying
+  {c: new column} is text
+    about: It holds one of the two.
+    when: it is not so that {c} holds no text
+  {c: new column} holds no whole number
+    about: None of the three types for it.
+    when: it is not so that {c} holds bigint
+    when: it is not so that {c} holds integer
+    when: it is not so that {c} holds smallint
+  {c: new column} starts as nothing
+    about: A new row that is given nothing has nothing there.
+    when: {c} starts as the text no {text}
+    when: {c} starts as the number no {number}
+    when: {c} starts as no {start}
+  {c: old column} holds no text
+    about: Neither of the two types for it.
+    when: it is not so that {c} holds text
+    when: it is not so that {c} holds character varying
+  {c: old column} holds no whole number
+    about: None of the three types for it.
+    when: it is not so that {c} holds bigint
+    when: it is not so that {c} holds integer
+    when: it is not so that {c} holds smallint
+  {c: old column} starts as nothing
+    about: A new row that is given nothing has nothing there.
+    when: {c} starts as the text no {text}
+    when: {c} starts as the number no {number}
+    when: {c} starts as no {start}
+  {n: new column} has the limit of characters it had
+    about: It is the same one.
+    when: {n} goes on from {o: old column}
+    when: {n} has at most {x: number} characters
+    when: {o} has at most {x} characters
+  {n: new column} has no limit of characters as before
+    about: There was none, and there is none.
+    when: {n} goes on from {o: old column}
+    when: {n} has at most no {number} characters
+    when: {o} has at most no {number} characters
+  {n: new column} has another limit of characters
+    about: There is another one, or only one before or after.
+    when: {n} goes on from {o: old column}
+    when: it is not so that {n} has the limit of characters it had
+    when: it is not so that {n} has no limit of characters as before
+  {n: new column} has the limit of digits it had
+    about: It is the same one.
+    when: {n} goes on from {o: old column}
+    when: {n} has at most {x: number} digits
+    when: {o} has at most {x} digits
+  {n: new column} has no limit of digits as before
+    about: There was none, and there is none.
+    when: {n} goes on from {o: old column}
+    when: {n} has at most no {number} digits
+    when: {o} has at most no {number} digits
+  {n: new column} has another limit of digits
+    about: The same of its digits.
+    when: {n} goes on from {o: old column}
+    when: it is not so that {n} has the limit of digits it had
+    when: it is not so that {n} has no limit of digits as before
+  {n: new column} has the limit after the point it had
+    about: It is the same one.
+    when: {n} goes on from {o: old column}
+    when: {n} has {x: number} digits after the point
+    when: {o} has {x} digits after the point
+  {n: new column} has no limit after the point as before
+    about: There was none, and there is none.
+    when: {n} goes on from {o: old column}
+    when: {n} has no {number} digits after the point
+    when: {o} has no {number} digits after the point
+  {n: new column} has another limit after the point
+    about: The same of those after the point.
+    when: {n} goes on from {o: old column}
+    when: it is not so that {n} has the limit after the point it had
+    when: it is not so that {n} has no limit after the point as before
+  {n: new column} keeps its type
+    about: The type and what limits it are what they were.
+    when: {n} holds what it held
+    when: it is not so that {n} has another limit of characters
+    when: it is not so that {n} has another limit of digits
+    when: it is not so that {n} has another limit after the point
+  {n: new column} has the digits after the point of {o: old column}
+    about: As many as that one, or more.
+    when: {n} has {x: number} digits after the point
+    when: {o} has {y: number} digits after the point
+    when: {y} is at most {x}
+  {n: new column} is to be read from text
+    about: It held text, and holds something else.
+    when: {n} goes on from {o: old column}
+    when: it is not so that {o} holds no text
+    when: {n} holds no text
+  {n: new column} starts as the same text
+    about: A new row that is given nothing has there what it had.
+    when: {n} goes on from {o: old column}
+    when: {n} starts as the text {x: text}
+    when: {o} starts as the text {x}
+  {n: new column} starts as no text as before
+    about: It did not start as one, and does not.
+    when: {n} goes on from {o: old column}
+    when: {n} starts as the text no {text}
+    when: {o} starts as the text no {text}
+  {n: new column} starts as another text
+    about: As another one, or as one only before or after.
+    when: {n} goes on from {o: old column}
+    when: it is not so that {n} starts as the same text
+    when: it is not so that {n} starts as no text as before
+  {n: new column} starts as the same number
+    about: A new row that is given nothing has there what it had.
+    when: {n} goes on from {o: old column}
+    when: {n} starts as the number {x: number}
+    when: {o} starts as the number {x}
+  {n: new column} starts as no number as before
+    about: It did not start as one, and does not.
+    when: {n} goes on from {o: old column}
+    when: {n} starts as the number no {number}
+    when: {o} starts as the number no {number}
+  {n: new column} starts as another number
+    about: The same of a number.
+    when: {n} goes on from {o: old column}
+    when: it is not so that {n} starts as the same number
+    when: it is not so that {n} starts as no number as before
+  {n: new column} starts as the same word
+    about: A new row that is given nothing has there what it had.
+    when: {n} goes on from {o: old column}
+    when: {n} starts as {x: start}
+    when: {o} starts as {x}
+  {n: new column} starts as no word as before
+    about: It did not start as one, and does not.
+    when: {n} goes on from {o: old column}
+    when: {n} starts as no {start}
+    when: {o} starts as no {start}
+  {n: new column} starts as another word
+    about: The same of true, false, now() and gen_random_uuid().
+    when: {n} goes on from {o: old column}
+    when: it is not so that {n} starts as the same word
+    when: it is not so that {n} starts as no word as before
+  {n: new column} keeps its start
+    about: What a new row has there is what it was, and of the same type.
+    when: {n} holds what it held
+    when: it is not so that {n} starts as another text
+    when: it is not so that {n} starts as another number
+    when: it is not so that {n} starts as another word
+
   {n: new column} was in the key
     about: It was in the primary key of its table.
     when: {n} goes on from {o: old column}
@@ -210,27 +354,50 @@ requires:
     when: {p} is in {t}
     when: the name of {p} is the name of {n}
     then: {p} is {o}
-  what is neither text nor a whole number stays as it is, or becomes text
+  what is neither text nor a whole number keeps its type, or becomes text
     for each: {n: new column}, {o: old column}
     when: {n} goes on from {o}
     when: it is not so that {n} holds what it held
-    when: it is not so that {o} holds text
-    when: it is not so that {o} holds bigint
-    then: {n} holds text
+    when: {o} holds no text
+    when: {o} holds no whole number
+    then: {n} is text
   a whole number becomes a number or text
     for each: {n: new column}, {o: old column}
     when: {n} goes on from {o}
-    when: {o} holds bigint
-    when: it is not so that {n} holds bigint
+    when: it is not so that {o} holds no whole number
+    when: {n} holds no whole number
     either: {n} holds numeric
-    or: {n} holds text
-  text becomes a number
+    or: {n} holds double precision
+    or: {n} is text
+  a bigint does not become a double precision
     for each: {n: new column}, {o: old column}
     when: {n} goes on from {o}
-    when: {o} holds text
-    when: it is not so that {n} holds text
+    when: {o} holds bigint
+    then: it is not so that {n} holds double precision
+  text becomes a number, a truth or a uuid
+    for each: {n: new column}, {o: old column}
+    when: {n} goes on from {o}
+    when: {n} is to be read from text
+    when: {n} holds no whole number
     either: {n} holds numeric
-    or: {n} holds bigint
+    or: {n} holds boolean
+    or: {n} holds uuid
+  no digits after the point are lost
+    for each: {n: new column}, {o: old column}
+    when: {n} goes on from {o}
+    when: {n} has some {number} digits after the point
+    when: {o} holds no whole number
+    then: {n} has the digits after the point of {o}
+  how a number can be given stays
+    for each: {n: new column}, {o: old column}
+    when: {n} goes on from {o}
+    when: {o} can be given its number
+    then: {n} can be given its number
+  how a number can be given was so
+    for each: {n: new column}, {o: old column}
+    when: {n} goes on from {o}
+    when: {n} can be given its number
+    then: {o} can be given its number
   what was not numbered is not numbered now
     for each: {n: new column}, {o: old column}
     when: {n} goes on from {o}
@@ -248,6 +415,7 @@ requires:
     when: it is not so that {n} was there
     when: {n} is required
     when: it is not so that {n} is numbered
+    when: {n} starts as nothing
     then: {n} is filled with some {text}
   only a table that was there has rows to fill
     for each: {n: new column}, {t: new table}
@@ -372,10 +540,24 @@ rules:
       it is in the table {t}
       it holds {s}
         when: {c} holds {s: sort}
+      it has at most {x} characters
+        when: {c} has at most {x: number} characters
+      it has at most {x} digits
+        when: {c} has at most {x: number} digits
+      it has {x} digits after the point
+        when: {c} has {x: number} digits after the point
+      it starts as the text {x}
+        when: {c} starts as the text {x: text}
+      it starts as the number {x}
+        when: {c} starts as the number {x: number}
+      it starts as {x}
+        when: {c} starts as {x: start}
       it is required
         when: {c} is required
       it is numbered
         when: {c} is numbered
+      it can be given its number
+        when: {c} can be given its number
       it is in the primary key
         when: {c} is in the primary key
       it counts in the key {u}
@@ -398,11 +580,28 @@ rules:
       it is the column the name of {c}
       it holds {s}
         when: {c} holds {s: sort}
+      it has at most {x} characters
+        when: {c} has at most {x: number} characters
+      it has at most {x} digits
+        when: {c} has at most {x: number} digits
+      it has {x} digits after the point
+        when: {c} has {x: number} digits after the point
+      it starts as the text {x}
+        when: {c} starts as the text {x: text}
+        when: {c} is filled with no {text}
+      it starts as the number {x}
+        when: {c} starts as the number {x: number}
+        when: {c} is filled with no {text}
+      it starts as {x}
+        when: {c} starts as {x: start}
+        when: {c} is filled with no {text}
       it is required
         when: {c} is required
       it is numbered
         when: {c} is numbered
-      it is filled with {x}
+      it can be given its number
+        when: {c} can be given its number
+      it starts as the text {x}
         when: {c} is filled with {x: text}
 
   the default of {c: new column}: a dropped default
@@ -414,15 +613,63 @@ rules:
       it is in the table the name of {t}
       it is of the column the name of {c}
 
+  the old default of {c: new column}: a dropped default
+    when: {c} goes on from {o: old column}
+    when: it is not so that {o} starts as nothing
+    when: it is not so that {c} keeps its start
+    when: {c} is in {t: new table}
+    so that:
+      it is in the table the name of {t}
+      it is of the column the name of {c}
+
+  the start of {c: new column}: a new default
+    when: {c} was there
+    when: it is not so that {c} starts as nothing
+    when: it is not so that {c} keeps its start
+    when: {c} is in {t: new table}
+    so that:
+      it is in the table the name of {t}
+      it is of the column the name of {c}
+      it starts as the text {x}
+        when: {c} starts as the text {x: text}
+      it starts as the number {x}
+        when: {c} starts as the number {x: number}
+      it starts as {x}
+        when: {c} starts as {x: start}
+
+  the start of the added {c: new column}: a new default
+    when: {c} is in {t: new table}
+    when: {t} was there
+    when: it is not so that {c} was there
+    when: {c} is filled with some {text}
+    when: it is not so that {c} starts as nothing
+    so that:
+      it is in the table the name of {t}
+      it is of the column the name of {c}
+      it starts as the text {x}
+        when: {c} starts as the text {x: text}
+      it starts as the number {x}
+        when: {c} starts as the number {x: number}
+      it starts as {x}
+        when: {c} starts as {x: start}
+
   the sort of {c: new column}: a changed sort
     when: {c} was there
-    when: it is not so that {c} holds what it held
+    when: it is not so that {c} keeps its type
     when: {c} is in {t: new table}
     so that:
       it is in the table the name of {t}
       it is of the column the name of {c}
       it becomes {s}
         when: {c} holds {s: sort}
+      it is read from text
+        when: {c} is to be read from text
+      it has at most {x} characters
+        when: {c} has at most {x: number} characters
+      it has at most {x} digits
+        when: {c} has at most {x: number} digits
+      it has {x} digits after the point
+        when: {c} has {x: number} digits after the point
 
   the filling of {c: new column}: a filled gap
     when: {c} was there

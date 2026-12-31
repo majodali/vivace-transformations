@@ -4,18 +4,18 @@ can ask, set down by hand.
   $ E=../../examples/library
   $ cp $E/client-from-sql.transform $E/library-sql.model .
   $ transform check ../../metamodels/client.domain
-  client (a metamodel): 3 kinds of thing, 24 facts, 20 constraints
+  client (a metamodel): 3 kinds of thing, 24 facts, 21 constraints
   
   Sound.
   $ transform check client-from-sql.transform
-  client from sql (a transformation from sql-schema to client): 8 choices, 4 definitions, 5 requirements, 7 rules
+  client from sql (a transformation from sql-schema to client): 9 choices, 5 definitions, 7 requirements, 7 rules
   
   Sound.
   $ transform apply $E/library-client.apply > library.model
   $ transform check library.model
   library sql (a model of client): 28 things, 127 facts
   
-  Valid: every limit and all 20 constraints of client hold.
+  Valid: every limit and all 21 constraints of client hold.
   $ transform same library.model $E/library-client.model
   The same, but for what things are called here.
 
@@ -35,7 +35,7 @@ From an SQL file alone, made to be hard.
   $ transform check shop-client.model
   shop (a model of client): 19 things, 81 facts
   
-  Valid: every limit and all 20 constraints of client hold.
+  Valid: every limit and all 21 constraints of client hold.
   $ cat shop-client.model
   # Made by applying client from sql to shop.
   # The choices:
@@ -157,7 +157,7 @@ From an SQL file alone, made to be hard.
 Its text, in TypeScript.
 
   $ transform check ../../grammars/typescript.grammar
-  typescript (a grammar of client): 30 parts
+  typescript (a grammar of client): 33 parts
   
   Sound.
   $ transform print library.model typescript | diff - $E/library.ts
@@ -171,6 +171,16 @@ Its text, in TypeScript.
   export type Numeric = string;
   
   export type Bigint = string;
+  
+  export type Double = number;
+  
+  export type Timestamptz = string;
+  
+  export type Uuid = string;
+  
+  export type Jsonb = string;
+  
+  export type Json = string;
   
   type Key<T, K extends keyof T> = { [P in K]: NonNullable<T[P]> };
   
@@ -309,8 +319,8 @@ a property out.
   less.ts as typescript
   
   Problems (2)
-    - The text does not say that "title" is kept in the column {c: text}. [line 72]
-    - The text does not say that "title" is kept in the column {c: text}. [line 135]
+    - The text does not say that "title" is kept in the column {c: text}. [line 82]
+    - The text does not say that "title" is kept in the column {c: text}. [line 145]
   
   Not a valid model of client.
   [1]
@@ -370,6 +380,18 @@ The same in OCaml.
   
   let numeric : numeric Row.t = Row.string
   
+  type uuid = string
+  
+  let uuid : uuid Row.t = Row.string
+  
+  type jsonb = string
+  
+  let jsonb : jsonb Row.t = Row.string
+  
+  type json = string
+  
+  let json : json Row.t = Row.string
+  
   let or_same c =
     Row.product (fun changed v -> Ok (if changed then v else None))
     @@ Row.proj Row.bool Option.is_some
@@ -385,6 +407,10 @@ The same in OCaml.
     @@ Row.proj_end
   
   let day s = Scanf.sscanf s {|%d-%d-%d|} (fun y m d -> Option.get (Ptime.of_date (y, m, d)))
+  
+  type time = Ptime.t
+  
+  let time s = match Ptime.of_rfc3339 s with Ok (t, _, _) -> t | Error _ -> invalid_arg s
   
   module Course = struct
     type t = {
@@ -740,9 +766,9 @@ no longer so: the key of a loan is not among the columns that find it.
   cpoy.ml as ocaml
   
   Problems (3)
-    - The text does not say that {p} is kept in the column "cpoy". [line 320]
-    - The text does not say that {p} is kept in the column "cpoy". [line 354]
-    - The text does not say that {p} is kept in the column "cpoy". [line 358]
+    - The text does not say that {p} is kept in the column "cpoy". [line 336]
+    - The text does not say that {p} is kept in the column "cpoy". [line 370]
+    - The text does not say that {p} is kept in the column "cpoy". [line 374]
   
   Not a valid model of client.
   [1]
@@ -803,6 +829,16 @@ Lists of every sort, and values two steps off, one of them never null.
   export type Numeric = string;
   
   export type Bigint = string;
+  
+  export type Double = number;
+  
+  export type Timestamptz = string;
+  
+  export type Uuid = string;
+  
+  export type Jsonb = string;
+  
+  export type Json = string;
   
   type Key<T, K extends keyof T> = { [P in K]: NonNullable<T[P]> };
   
@@ -946,23 +982,23 @@ Half of a key in one place, and two values that changed places.
   half.ts as typescript
   
   Does not agree with itself (3)
-    - The property "Hold / title" is left out here. Elsewhere the text says that it belongs. [line 142]
-    - The property "Hold / title" is left out here. Elsewhere the text says that it belongs. [line 146]
-    - The property "Hold / title" is left out here. Elsewhere the text says that it belongs. [line 148]
+    - The property "Hold / title" is left out here. Elsewhere the text says that it belongs. [line 152]
+    - The property "Hold / title" is left out here. Elsewhere the text says that it belongs. [line 156]
+    - The property "Hold / title" is left out here. Elsewhere the text says that it belongs. [line 158]
   [1]
   $ sed 's/values (${row.member}, ${row.title}/values (${row.title}, ${row.member}/' $E/library.ts > placed.ts
   $ transform parse placed.ts typescript
   placed.ts as typescript
   
   Does not agree with itself (1)
-    - The properties here are not in the order in which they are first written: "Hold / member" and "Hold / title". [line 150]
+    - The properties here are not in the order in which they are first written: "Hold / member" and "Hold / title". [line 160]
   [1]
   $ sed 's|where (this."member", this."title") >|where (this."title", this."member") >|' $E/library.ml > placed.ml
   $ transform parse placed.ml ocaml
   placed.ml as ocaml
   
   Does not agree with itself (1)
-    - The properties here are not in the order in which they are first written: "Hold / member" and "Hold / title". [line 419]
+    - The properties here are not in the order in which they are first written: "Hold / member" and "Hold / title". [line 435]
   [1]
 
 Pages of a lookup.
@@ -1055,7 +1091,7 @@ Pages, by a key of two columns, and a page in the order of what is not the key.
   client from sql applied to shop
   
   What it makes is not a valid model of client (1)
-    - "no lookup has the name of what is always there" fails where {l} is "the lookup for class / unique key 1": this must hold: the name of "the lookup for class / unique key 1" is not "all"; and the name of "the lookup for class / unique key 1" is not "page"; and the name of "the lookup for class / unique key 1" is not "first"; and the name of "the lookup for class / unique key 1" is not "after"; and the name of "the lookup for class / unique key 1" is not "get"; and the name of "the lookup for class / unique key 1" is not "add"; and the name of "the lookup for class / unique key 1" is not "change"; and the name of "the lookup for class / unique key 1" is not "remove".
+    - "no lookup has the name of what is always there" fails where {l} is "the lookup for class / unique key 1": this must hold: the name of "the lookup for class / unique key 1" is not "all"; and the name of "the lookup for class / unique key 1" is not "page"; and the name of "the lookup for class / unique key 1" is not "first"; and the name of "the lookup for class / unique key 1" is not "after"; and the name of "the lookup for class / unique key 1" is not "get"; and the name of "the lookup for class / unique key 1" is not "add"; and the name of "the lookup for class / unique key 1" is not "change"; and the name of "the lookup for class / unique key 1" is not "remove"; and the name of "the lookup for class / unique key 1" is not "numeric"; and the name of "the lookup for class / unique key 1" is not "time"; and the name of "the lookup for class / unique key 1" is not "uuid"; and the name of "the lookup for class / unique key 1" is not "jsonb"; and the name of "the lookup for class / unique key 1" is not "json".
   
   The choices behind it (1)
     - "the lookup for class / unique key 1": It rests on `class / unique key 1 is looked up as "page"`. Nothing is chosen for `names are in snake_case`.
@@ -1073,8 +1109,8 @@ Names that clash.
     - "record type names differ" fails where {a} is "the record type of class" and {b} is "the record type of seat" (and the other way round): this must hold: the name of "the record type of class" is not the name of "the record type of seat".
   
   The choices behind it (2)
-    - "the record type of class": It rests on `class is called "seat"`. Nothing is chosen for `class is only read`.
-    - "the record type of seat": Nothing is chosen for `seat is called {text}` and `seat is only read`.
+    - "the record type of class": It rests on `class is called "seat"`. Nothing is chosen for `class is only read` and `{column} is left to the database`.
+    - "the record type of seat": Nothing is chosen for `seat is called {text}`, `seat is only read` and `{column} is left to the database`.
   
   Nothing is made. The input and the choices met every requirement of client from sql, so it lacks one that would have caught this.
   -- one-column
@@ -1084,16 +1120,16 @@ Names that clash.
     - "property names differ within a record type" fails where {a} is "the property of seat / class_id", {b} is "the property of seat / number" and {r} is "the record type of seat" (and the other way round): this must hold: the name of "the property of seat / class_id" is not the name of "the property of seat / number".
   
   The choices behind it (3)
-    - "the record type of seat": Nothing is chosen for `seat is called {text}` and `seat is only read`.
-    - "the property of seat / class_id": Nothing is chosen for `seat / class_id is called {text}`, `seat is only read` and `names are in snake_case`.
-    - "the property of seat / number": It rests on `seat / number is called "class id"`. Nothing is chosen for `seat is only read` and `names are in snake_case`.
+    - "the record type of seat": Nothing is chosen for `seat is called {text}`, `seat is only read` and `{column} is left to the database`.
+    - "the property of seat / class_id": Nothing is chosen for `seat / class_id is called {text}`, `seat is only read`, `seat / class_id is left to the database` and `names are in snake_case`.
+    - "the property of seat / number": It rests on `seat / number is called "class id"`. Nothing is chosen for `seat is only read`, `seat / number is left to the database` and `names are in snake_case`.
   
   Nothing is made. The input and the choices met every requirement of client from sql, so it lacks one that would have caught this.
   -- always
   client from sql applied to shop
   
   What it makes is not a valid model of client (1)
-    - "no lookup has the name of what is always there" fails where {l} is "the lookup for class / unique key 1": this must hold: the name of "the lookup for class / unique key 1" is not "all"; and the name of "the lookup for class / unique key 1" is not "page"; and the name of "the lookup for class / unique key 1" is not "first"; and the name of "the lookup for class / unique key 1" is not "after"; and the name of "the lookup for class / unique key 1" is not "get"; and the name of "the lookup for class / unique key 1" is not "add"; and the name of "the lookup for class / unique key 1" is not "change"; and the name of "the lookup for class / unique key 1" is not "remove".
+    - "no lookup has the name of what is always there" fails where {l} is "the lookup for class / unique key 1": this must hold: the name of "the lookup for class / unique key 1" is not "all"; and the name of "the lookup for class / unique key 1" is not "page"; and the name of "the lookup for class / unique key 1" is not "first"; and the name of "the lookup for class / unique key 1" is not "after"; and the name of "the lookup for class / unique key 1" is not "get"; and the name of "the lookup for class / unique key 1" is not "add"; and the name of "the lookup for class / unique key 1" is not "change"; and the name of "the lookup for class / unique key 1" is not "remove"; and the name of "the lookup for class / unique key 1" is not "numeric"; and the name of "the lookup for class / unique key 1" is not "time"; and the name of "the lookup for class / unique key 1" is not "uuid"; and the name of "the lookup for class / unique key 1" is not "jsonb"; and the name of "the lookup for class / unique key 1" is not "json".
   
   The choices behind it (1)
     - "the lookup for class / unique key 1": It rests on `class / unique key 1 is looked up as "get"`. Nothing is chosen for `names are in snake_case`.
@@ -1107,9 +1143,9 @@ Names that clash.
     - "lookup names differ within a record type" fails where {a} is "the lookup by seat / class_id", {b} is "the lookup by seat / next_class_id" and {r} is "the record type of seat" (and the other way round): this must hold: the name of "the lookup by seat / class_id" is not the name of "the lookup by seat / next_class_id".
   
   The choices behind it (5)
-    - "the record type of seat": Nothing is chosen for `seat is called {text}` and `seat is only read`.
-    - "the property of seat / class_id": It rests on `seat / class_id is called "x_y"`. Nothing is chosen for `seat is only read` and `names are in snake_case`.
-    - "the property of seat / next_class_id": It rests on `seat / next_class_id is called "x y"`. Nothing is chosen for `seat is only read` and `names are in snake_case`.
+    - "the record type of seat": Nothing is chosen for `seat is called {text}`, `seat is only read` and `{column} is left to the database`.
+    - "the property of seat / class_id": It rests on `seat / class_id is called "x_y"`. Nothing is chosen for `seat is only read`, `seat / class_id is left to the database` and `names are in snake_case`.
+    - "the property of seat / next_class_id": It rests on `seat / next_class_id is called "x y"`. Nothing is chosen for `seat is only read`, `seat / next_class_id is left to the database` and `names are in snake_case`.
     - "the lookup by seat / class_id": It rests on `seat / class_id is called "x_y"`. Nothing is chosen for `names are in snake_case`.
     - "the lookup by seat / next_class_id": It rests on `seat / next_class_id is called "x y"`. Nothing is chosen for `names are in snake_case`.
   
@@ -1125,9 +1161,9 @@ Every constraint on clients, broken.
     - "record type names differ" fails where {a} is "A" and {b} is "B" (and the other way round): this must hold: the name of "A" is not the name of "B".
     - "property names differ within a record type" fails where {a} is "A.p", {b} is "A.q" and {r} is "A" (and the other way round): this must hold: the name of "A.p" is not the name of "A.q".
     - "lookup names differ within a record type" fails where {a} is "one", {b} is "two" and {r} is "A" (and the other way round): this must hold: the name of "one" is not the name of "two".
-    - "no lookup has the name of what is always there" fails where {l} is "one": this must hold: the name of "one" is not "all"; and the name of "one" is not "page"; and the name of "one" is not "first"; and the name of "one" is not "after"; and the name of "one" is not "get"; and the name of "one" is not "add"; and the name of "one" is not "change"; and the name of "one" is not "remove".
-    - "no lookup has the name of what is always there" fails where {l} is "three": this must hold: the name of "three" is not "all"; and the name of "three" is not "page"; and the name of "three" is not "first"; and the name of "three" is not "after"; and the name of "three" is not "get"; and the name of "three" is not "add"; and the name of "three" is not "change"; and the name of "three" is not "remove".
-    - "no lookup has the name of what is always there" fails where {l} is "two": this must hold: the name of "two" is not "all"; and the name of "two" is not "page"; and the name of "two" is not "first"; and the name of "two" is not "after"; and the name of "two" is not "get"; and the name of "two" is not "add"; and the name of "two" is not "change"; and the name of "two" is not "remove".
+    - "no lookup has the name of what is always there" fails where {l} is "one": this must hold: the name of "one" is not "all"; and the name of "one" is not "page"; and the name of "one" is not "first"; and the name of "one" is not "after"; and the name of "one" is not "get"; and the name of "one" is not "add"; and the name of "one" is not "change"; and the name of "one" is not "remove"; and the name of "one" is not "numeric"; and the name of "one" is not "time"; and the name of "one" is not "uuid"; and the name of "one" is not "jsonb"; and the name of "one" is not "json".
+    - "no lookup has the name of what is always there" fails where {l} is "three": this must hold: the name of "three" is not "all"; and the name of "three" is not "page"; and the name of "three" is not "first"; and the name of "three" is not "after"; and the name of "three" is not "get"; and the name of "three" is not "add"; and the name of "three" is not "change"; and the name of "three" is not "remove"; and the name of "three" is not "numeric"; and the name of "three" is not "time"; and the name of "three" is not "uuid"; and the name of "three" is not "jsonb"; and the name of "three" is not "json".
+    - "no lookup has the name of what is always there" fails where {l} is "two": this must hold: the name of "two" is not "all"; and the name of "two" is not "page"; and the name of "two" is not "first"; and the name of "two" is not "after"; and the name of "two" is not "get"; and the name of "two" is not "add"; and the name of "two" is not "change"; and the name of "two" is not "remove"; and the name of "two" is not "numeric"; and the name of "two" is not "time"; and the name of "two" is not "uuid"; and the name of "two" is not "jsonb"; and the name of "two" is not "json".
     - "every record type has a key" fails where {r} is "C": this must hold: some {p: property} is in "C"; and {p} is in the key.
     - "what is in the key is not null, and stays" fails where {p} is "A.p": this must hold: it is not so that "A.p" may be null; and it is not so that "A.p" can be other.
     - "what can be added to has something given" fails where {r} is "A": this must hold: some {p: property} is in "A"; and {p} is given.
@@ -1137,4 +1173,217 @@ Every constraint on clients, broken.
     - "a lookup goes by properties of its own record type" fails where {l} is "one", {p} is "B.p" and {r} is "A": this must hold: "B.p" is in "A".
   
   Not a valid model of client.
+  [1]
+
+Every type a column can have, and columns left to the database (docs/proposal.md, 22.6). In
+TypeScript a time and JSON are read and written as text, so that nothing of them is lost.
+
+  $ transform parse every.sql sql > every.model
+  $ transform apply every.apply > every-ts.model
+  $ transform print every-ts.model typescript > every.ts
+  $ sed -n '/^export type Event/,/^  return/p; /^    add/,/^    change/p' every.ts
+  export type Event = {
+    id: Uuid;
+    at: Timestamptz;
+    small: number;
+    whole: number | null;
+    big: Bigint | null;
+    part: Double | null;
+    price: Numeric | null;
+    code: string;
+    note: string | null;
+    open: boolean | null;
+    day: Date | null;
+    data: Jsonb;
+    raw: Json | null;
+  };
+  
+  export const Event = (sql: ISql) => {
+    const table = sql("event");
+    const column = {
+      id: sql("id"),
+      at: sql("at"),
+      small: sql("small"),
+      whole: sql("whole"),
+      big: sql("big"),
+      part: sql("part"),
+      price: sql("price"),
+      code: sql("code"),
+      note: sql("note"),
+      open: sql("open"),
+      day: sql("day"),
+      data: sql("data"),
+      raw: sql("raw"),
+    };
+    const all = sql`this.${column.id} as "id", this.${column.at}::timestamp with time zone::text as "at", this.${column.small} as "small", this.${column.whole} as "whole", this.${column.big} as "big", this.${column.part} as "part", this.${column.price} as "price", this.${column.code} as "code", this.${column.note} as "note", this.${column.open} as "open", this.${column.day} as "day", this.${column.data}::jsonb::text as "data", this.${column.raw}::json::text as "raw"`;
+    return {
+      add: async (row: Pick<Event, "at" | "small" | "big" | "part" | "price" | "code" | "note" | "open" | "day" | "data" | "raw">): Promise<Event> =>
+        (await sql<Event[]>`insert into ${table} as this (${column.at}, ${column.small}, ${column.big}, ${column.part}, ${column.price}, ${column.code}, ${column.note}, ${column.open}, ${column.day}, ${column.data}, ${column.raw}) values (${row.at}::text::timestamp with time zone, ${row.small}, ${row.big}, ${row.part}, ${row.price}, ${row.code}, ${row.note}, ${row.open}, ${row.day}, ${row.data}::text::jsonb, ${row.raw}::text::json) returning ${all}`)[0]!,
+      change: async (row: Key<Event, "id" | "at"> & Partial<Pick<Event, "small" | "whole" | "big" | "part" | "price" | "code" | "note" | "open" | "day" | "data" | "raw">>): Promise<Event | undefined> =>
+      add: async (row: Pick<Visit, "ref" | "at" | "part" | "n" | "code">): Promise<Visit> =>
+        (await sql<Visit[]>`insert into ${table} as this (${column.ref}, ${column.at}, ${column.part}, ${column.n}, ${column.code}) values (${row.ref}, ${row.at}::text::timestamp with time zone, ${row.part}, ${row.n}, ${row.code}) returning ${all}`)[0]!,
+      change: async (row: Key<Visit, "id"> & Partial<Pick<Visit, "ref" | "at" | "part" | "n" | "code">>): Promise<Visit | undefined> =>
+      add: async (row: Pick<Tag, "body" | "extra">): Promise<Tag> =>
+        (await sql<Tag[]>`insert into ${table} as this (${column.body}, ${column.extra}) values (${row.body}::text::json, ${row.extra}::text::jsonb) returning ${all}`)[0]!,
+      change: async (row: Key<Tag, "key"> & Partial<Pick<Tag, "made" | "body" | "extra">>): Promise<Tag | undefined> =>
+      add: async (row: Pick<Tick, "at" | "n">): Promise<Tick> =>
+        (await sql<Tick[]>`insert into ${table} as this (${column.at}, ${column.n}) values (${row.at}::text::timestamp with time zone, ${row.n}) returning ${all}`)[0]!,
+      change: async (row: Key<Tick, "at"> & Partial<Pick<Tick, "n">>): Promise<Tick | undefined> =>
+  $ grep 'as "visitsAt"' every.ts
+    const all = sql`this.${column.key} as "key", this.${column.made}::timestamp with time zone::text as "made", this.${column.body}::json::text as "body", this.${column.extra}::jsonb::text as "extra", array(select other.${sql("ref")} from ${sql("visit")} as other where other.${sql("ref")} = this.${sql("key")} order by 1) as "refs", array(select other.${sql("at")} from ${sql("visit")} as other where other.${sql("ref")} = this.${sql("key")} order by 1)::timestamp with time zone[]::text[] as "visitsAt", array(select other.${sql("part")} from ${sql("visit")} as other where other.${sql("ref")} = this.${sql("key")} order by 1) as "parts", array(select other.${sql("n")} from ${sql("visit")} as other where other.${sql("ref")} = this.${sql("key")} order by 1) as "numbers", array(select other.${sql("code")} from ${sql("visit")} as other where other.${sql("ref")} = this.${sql("key")} order by 1) as "codes"`;
+  $ transform parse every.ts typescript > every-back.model
+  $ transform same every-back.model every-ts.model
+  The same, but for what things are called here.
+  $ transform apply every-ocaml.apply > every-ml.model
+  $ transform print every-ml.model ocaml > every.ml
+  $ sed -n '/^module Tag/,/^end/p' every.ml
+  module Tag = struct
+    type t = {
+      key : uuid;
+      made : time;
+      body : json option;
+      extra : jsonb option;
+      refs : uuid list;
+      visits_at : time list;
+      parts : float list;
+      numbers : int list;
+      codes : string list;
+    }
+  
+    let t =
+      Row.product (fun key made body extra refs visits_at parts numbers codes -> Ok ({ key; made; body; extra; refs; visits_at; parts; numbers; codes } : t))
+        @@ Row.proj uuid (fun (r : t) -> r.key)
+        @@ Row.proj Row.ptime (fun (r : t) -> r.made)
+        @@ Row.proj (Row.option json) (fun (r : t) -> r.body)
+        @@ Row.proj (Row.option jsonb) (fun (r : t) -> r.extra)
+        @@ Row.proj (list (Fun.id : string -> uuid)) (fun (r : t) -> r.refs)
+        @@ Row.proj (list time) (fun (r : t) -> r.visits_at)
+        @@ Row.proj (list float_of_string) (fun (r : t) -> r.parts)
+        @@ Row.proj (list int_of_string) (fun (r : t) -> r.numbers)
+        @@ Row.proj (list Fun.id) (fun (r : t) -> r.codes)
+        @@ Row.proj_end
+  
+    type key = {
+      key : uuid;
+    }
+  
+    let key =
+      Row.product (fun key -> Ok ({ key } : key))
+        @@ Row.proj uuid (fun (r : key) -> r.key)
+        @@ Row.proj_end
+  
+    let table = {|"tag"|}
+  
+    let columns = {|this."key" as "key", this."made" as "made", this."body" as "body", this."extra" as "extra", (select string_agg(encode(convert_to(to_json(other."ref") #>> '{}', 'UTF8'), 'hex'), ',' order by other."ref") from "visit" as other where other."ref" = this."key") as "refs", (select string_agg(encode(convert_to(to_json(other."at") #>> '{}', 'UTF8'), 'hex'), ',' order by other."at") from "visit" as other where other."ref" = this."key") as "visits_at", (select string_agg(encode(convert_to(to_json(other."part") #>> '{}', 'UTF8'), 'hex'), ',' order by other."part") from "visit" as other where other."ref" = this."key") as "parts", (select string_agg(encode(convert_to(to_json(other."n") #>> '{}', 'UTF8'), 'hex'), ',' order by other."n") from "visit" as other where other."ref" = this."key") as "numbers", (select string_agg(encode(convert_to(to_json(other."code") #>> '{}', 'UTF8'), 'hex'), ',' order by other."code") from "visit" as other where other."ref" = this."key") as "codes"|}
+  
+    let all =
+      static T.(unit -->* t) @@
+        {|select |} ^ columns ^ {| from |} ^ table ^ {| as this|}
+  
+    let first =
+      static T.(int -->* t) @@
+        {|select |} ^ columns ^ {| from |} ^ table ^ {| as this order by this."key" limit ?::integer|}
+  
+    let after =
+      static T.(t2 key int -->* t) @@
+        {|select |} ^ columns ^ {| from |} ^ table ^ {| as this where (this."key") > (?::uuid /* "key" */) order by this."key" limit ?::integer|}
+  
+    let get =
+      static T.(key -->? t) @@
+        {|select |} ^ columns ^ {| from |} ^ table ^ {| as this where this."key" = ?::uuid|}
+  
+    type fresh = {
+      body : json option;
+      extra : jsonb option;
+    }
+  
+    let fresh =
+      Row.product (fun body extra -> Ok ({ body; extra } : fresh))
+        @@ Row.proj (Row.option json) (fun (r : fresh) -> r.body)
+        @@ Row.proj (Row.option jsonb) (fun (r : fresh) -> r.extra)
+        @@ Row.proj_end
+  
+    let add =
+      static T.(fresh -->! t) @@
+      {|insert into |} ^ table ^ {| as this ("body", "extra") select ?::json as "body", ?::jsonb as "extra" returning |} ^ columns
+  
+    type changes = {
+      key : uuid;
+      made : time option;
+      body : json option option;
+      extra : jsonb option option;
+    }
+  
+    let changes ?made ?body ?extra ({ key } : key) : changes =
+      { made; body; extra; (* by *) key }
+  
+    let changed =
+      Row.product (fun made body extra (* by *) key -> Ok ({ made; body; extra; (* by *) key } : changes))
+        @@ Row.proj (or_same Row.ptime) (fun (r : changes) -> r.made)
+        @@ Row.proj (or_same (Row.option json)) (fun (r : changes) -> r.body)
+        @@ Row.proj (or_same (Row.option jsonb)) (fun (r : changes) -> r.extra)
+        (* by *)
+        @@ Row.proj uuid (fun (r : changes) -> r.key)
+        @@ Row.proj_end
+  
+    let change =
+      static T.(changed -->? t) @@
+      {|update |} ^ table ^ {| as this set "made" = case when ?::boolean then ?::timestamp with time zone else this."made" end, "body" = case when ?::boolean then ?::json else this."body" end, "extra" = case when ?::boolean then ?::jsonb else this."extra" end where this."key" = ?::uuid returning |} ^ columns
+  
+    let remove =
+      static T.(key -->? t) @@
+      {|delete from |} ^ table ^ {| as this where this."key" = ?::uuid returning |} ^ columns
+  
+  end
+  $ sed -n '/^  type fresh/,/^  }/p' every.ml
+    type fresh = {
+      at : time;
+      small : int;
+      big : int64 option;
+      part : float option;
+      price : numeric option;
+      code : string;
+      note : string option;
+      is_open : bool option;
+      day : Ptime.t option;
+      data : jsonb;
+      raw : json option;
+    }
+    type fresh = {
+      ref : uuid;
+      at : time;
+      part : float;
+      n : int;
+      code : string;
+    }
+    type fresh = {
+      body : json option;
+      extra : jsonb option;
+    }
+    type fresh = {
+      at : time;
+      n : int;
+    }
+  $ transform parse every.ml ocaml > every-ml-back.model
+  $ transform same every-ml-back.model every-ml.model
+  The same, but for what things are called here.
+
+A column that a record must say, and a list of JSON, which has no order.
+
+  $ transform apply unsaid.apply
+  client from sql applied to every
+  
+  Requirements not met (1)
+    - "what is left to the database has a default, or may be null" fails where {c} is "event / code": one of these must hold: "event / code" starts as the text some {text}; or "event / code" starts as the number some {number}; or "event / code" starts as some {start}; or "event / code" is numbered; or it is not so that "event / code" is required.
+  
+  Not applied.
+  [1]
+  $ transform parse json-list.sql sql > json-list.model
+  $ transform apply json-list.apply
+  client from sql applied to json-list
+  
+  Requirements not met (1)
+    - "what is gathered is not JSON" fails where {k} is "foreign key 1" and {c} is "b / data": this must hold: it is not so that "b / data" holds jsonb; and it is not so that "b / data" holds json.
+  
+  Not applied.
   [1]

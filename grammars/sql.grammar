@@ -43,11 +43,10 @@ text:
     ")" ";"
 
   the column {c: column}:
-    the name of {c} " " {s: sort}
-      when: {c} holds {s}
+    the name of {c} " " the type of {c} the start of {c}
     maybe: " not null"
       when: {c} is required
-    maybe: " generated always as identity"
+    maybe: the numbering of {c}
       when: {c} is numbered
 
   the unique key {u: unique key}:
@@ -89,3 +88,29 @@ text:
   the index name of {i: index}:
     maybe: {n: text} as a name " "
       when: {i} is called {n}
+
+  the numbering of {c: column}:
+    " generated "
+    either: "by default"
+      when: {c} can be given its number
+    or: "always"
+    " as identity"
+
+  the type of {c: column}:
+    either: "character varying(" {n: number} ")"
+      when: {c} holds character varying
+      when: {c} has at most {n} characters
+    or: "numeric(" {n: number} ", " {m: number} ")"
+      when: {c} holds numeric
+      when: {c} has at most {n} digits
+      when: {c} has {m} digits after the point
+    or: {s: sort}
+      when: {c} holds {s}
+
+  the start of {c: column}:
+    maybe: " default " {t: text} in single quotes
+      when: {c} starts as the text {t}
+    maybe: " default " {n: number}
+      when: {c} starts as the number {n}
+    maybe: " default " {b: start}
+      when: {c} starts as {b}

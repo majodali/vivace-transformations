@@ -56,6 +56,9 @@ starting from it. There is no `main` branch yet.
 | 27. Names of keys and indexes in SQL schemas (§21.3) | Built, tested; 420 random databases changed in PostgreSQL 16 |
 | 28. Names in double quotes, and things of several kinds mixed (§21.5) | Built, tested |
 | 29. Reading the schema that a database has, from `pg_dump` (§21) | Built, tested; 80 random databases read and changed three times each in PostgreSQL 16 |
+| 30. More types, their limits and defaults in SQL schemas and dumps (§22) | Built, tested; every type taken through PostgreSQL 16 and `pg_dump`. |
+| 31. The same in `sql change` (§22.5) | Built, tested; every pair of types tried in PostgreSQL 16, and 80 random databases changed three times each |
+| 32. The same in the clients, and columns left to the database (§22.6) | Built, tested; a table with every type added to, changed, read and paged by its time in TypeScript and OCaml, against PostgreSQL 16 |
 
 The CLI (`bin/main.ml`) has six commands:
 
@@ -205,8 +208,10 @@ Opinion on guarantees, which Q1 asks the project to form: stated in
 
 **The build orders of proposal §9, §10.10 (JSON Schema), §11.9 (SQL), §12.9 (property
 graphs), §13.9 (TypeScript), §14.8 (OCaml), §15.9 (types), §16.8 and §18.9 (more for
-clients), §19.7 (indexes), §20.9 (changing a database) and §21.9
-(reading a database's schema) are done.**
+clients), §19.7 (indexes), §20.9 (changing a database), §21.9
+(reading a database's schema) and §22.11 (more types) are done.**
+
+**Next is a section on the keys, indexes and checks of real databases** (§22.8, ruled in Q90): to be drafted.
 
 The OCaml client is for the package `caqti` 3. CI compares the texts in TypeScript and OCaml,
 and does not compile them. The OCaml ones in `examples/library` are kept from `dune fmt` by
@@ -215,8 +220,8 @@ and does not compile them. The OCaml ones in `examples/library` are kept from `d
 Left open so far:
 
 - A vertex for a fact of three things (§12.8, Q29).
-- More types and defaults in `sql-schema`. Without them few databases that this tool did not make
-  can be read (§21.7).
+- Keys, indexes and checks that real databases have and `sql-schema` does not (§22.8). They come
+  after §22.
 
 **The direction** (the maintainer, 2026-12-23): several schema metamodels, not only SQL;
 later, types and database clients in various languages; and one grammar model for both

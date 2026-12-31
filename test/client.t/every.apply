@@ -1,0 +1,17 @@
+apply: client from sql
+to: every
+choices:
+  event / id is left to the database
+  event / whole is left to the database
+  event / unique key 1 is looked up as "by code"
+  event / unique key 2 is looked up as "by whole and data"
+  tag / key is left to the database
+  tag / made is left to the database
+  foreign key 1 brings tag / made as "made"
+  foreign key 1 brings tag / body as "body"
+  foreign key 1 brings tag / extra as "extra"
+  foreign key 1 gathers visit / at as "visits at"
+  foreign key 1 gathers visit / part as "parts"
+  foreign key 1 gathers visit / n as "numbers"
+  foreign key 1 gathers visit / code as "codes"
+  foreign key 1 gathers visit / ref as "refs"

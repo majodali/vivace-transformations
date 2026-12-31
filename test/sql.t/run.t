@@ -4,7 +4,7 @@ docs/proposal.md, 11.2.
   $ E=../../examples/library
   $ cp $E/*.transform $E/library-records.model .
   $ transform check ../../metamodels/sql-schema.domain
-  sql-schema (a metamodel): 5 kinds of thing, 14 facts, 10 constraints
+  sql-schema (a metamodel): 5 kinds of thing, 21 facts, 16 constraints
   
   Sound.
   $ transform check sql-from-records.transform
@@ -15,7 +15,7 @@ docs/proposal.md, 11.2.
   $ transform check library.model
   library records (a model of sql-schema): 31 things, 63 facts
   
-  Valid: every limit and all 10 constraints of sql-schema hold.
+  Valid: every limit and all 16 constraints of sql-schema hold.
   $ transform same library.model $E/library-sql.model
   The same, but for what things are called here.
 
@@ -26,7 +26,7 @@ or a member is a number.
   $ transform check numbered.model
   library records (a model of sql-schema): 37 things, 77 facts
   
-  Valid: every limit and all 10 constraints of sql-schema hold.
+  Valid: every limit and all 16 constraints of sql-schema hold.
   $ grep 'copy\b.*\(named\|unique\|old key\|bigint\|primary\)' numbered.model
     the table of copy named "copy"
     the number of copy named "id"
@@ -52,7 +52,7 @@ to are numbered, and the rest are not.
   $ transform check shelves-sql.model
   shelves (a model of sql-schema): 30 things, 69 facts
   
-  Valid: every limit and all 10 constraints of sql-schema hold.
+  Valid: every limit and all 16 constraints of sql-schema hold.
   $ sed '/^#/d' shelves-sql.model
   
   model: shelves
@@ -249,12 +249,13 @@ Every constraint on tables, broken.
   $ transform check bad.model
   bad (a model of sql-schema): 15 things, 27 facts
   
-  Does not hold (10)
+  Does not hold (11)
     - "table names differ" fails where {a} is "a" and {b} is "another a" (and the other way round): this must hold: the name of "a" is not the name of "another a".
     - "column names differ within a table" fails where {a} is "a1", {b} is "a2" and {t} is "a" (and the other way round): this must hold: the name of "a1" is not the name of "a2".
     - "every table has a primary key" fails where {t} is "bare": this must hold: some {c: column} is in "bare"; and {c} is in the primary key.
     - "what is in the primary key is required" fails where {c} is "a1": this must hold: "a1" is required.
-    - "only a required bigint is numbered" fails where {c} is "a2": this must hold: "a2" holds bigint; and "a2" is required.
+    - "only a whole number is numbered" fails where {c} is "a2": one of these must hold: "a2" holds bigint; or "a2" holds integer; or "a2" holds smallint.
+    - "what is numbered is required" fails where {c} is "a2": this must hold: "a2" is required.
     - "a unique key has a column" fails where {u} is "empty": this must hold: some {column} counts in "empty".
     - "a unique key is of columns of its own table" fails where {c} is "b1", {u} is "strayed" and {t} is "a": this must hold: "b1" is in "a".
     - "a column has one index" fails where {a} is "first", {b} is "second" and {c} is "b1" (and the other way round): this must hold: "first" is "second".

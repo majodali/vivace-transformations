@@ -5,7 +5,8 @@ kinds: table, column
 nameless kinds: numbering, primary key, unique key, foreign key, index (indexes)
 
 values:
-  sort: text, numeric, boolean, date, bigint
+  sort: text, character varying, numeric, integer, smallint, bigint, double precision, boolean, date, timestamp with time zone, uuid, jsonb, json
+  start: true, false, now(), gen_random_uuid()
 
 facts:
   {column} is in {table}
@@ -14,12 +15,32 @@ facts:
   {column} holds {sort}
     about: Its values are of this type.
     exactly one {sort}
+  {column} has at most {number} characters
+    about: A longer one is refused.
+    at most one {number}
+  {column} has at most {number} digits
+    about: A number with more before the point is refused.
+    at most one {number}
+  {column} has {number} digits after the point
+    about: Of those. A number with more is rounded.
+    at most one {number}
+  {column} starts as the text {text}
+    about: What a new row has there, if it is given nothing.
+    at most one {text}
+  {column} starts as the number {number}
+    about: What a new row has there, if it is given nothing.
+    at most one {number}
+  {column} starts as {start}
+    about: What a new row has there, if it is given nothing.
+    at most one {start}
   {column} is required
     about: It is never null.
 
   {numbering} is of {column}
     about: The database gives each new row the next number.
     exactly one {column}
+  {numbering} can be passed by
+    about: A row can be given a number of its own.
   {numbering} counts by {text}
     about: The name of what keeps the count.
     exactly one {text}

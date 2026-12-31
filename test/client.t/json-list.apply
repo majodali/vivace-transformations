@@ -1,0 +1,4 @@
+apply: client from sql
+to: json-list
+choices:
+  foreign key 1 gathers b / data as "all data"

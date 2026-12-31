@@ -40,10 +40,25 @@ rules:
         when: {c} is in {t: table}
       it holds {s}
         when: {c} holds {s: sort}
+      it has at most {x} characters
+        when: {c} has at most {x: number} characters
+      it has at most {x} digits
+        when: {c} has at most {x: number} digits
+      it has {x} digits after the point
+        when: {c} has {x: number} digits after the point
+      it starts as the text {x}
+        when: {c} starts as the text {x: text}
+      it starts as the number {x}
+        when: {c} starts as the number {x: number}
+      it starts as {x}
+        when: {c} starts as {x: start}
       it is required
         when: {c} is required
       it is numbered
         when: {n: numbering} is of {c}
+      it can be given its number
+        when: {n: numbering} is of {c}
+        when: {n} can be passed by
       it is in the primary key
         when: {c} is part of {p: primary key}
 

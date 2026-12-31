@@ -49,15 +49,18 @@ text:
     ")" ";"
 
   the column {c: column}:
-    the name of {c} " " {s: sort}
-      when: {c} holds {s}
+    the name of {c} " " the type of {c} the start of {c}
     maybe: " NOT NULL"
       when: {c} is required
 
   the numbering {n: numbering}:
-    "ALTER TABLE public." the name of {t: table} " ALTER COLUMN " the name of {c: column} " ADD GENERATED ALWAYS AS IDENTITY ("
+    "ALTER TABLE public." the name of {t: table} " ALTER COLUMN " the name of {c: column} " ADD GENERATED "
       where: {c} is in {t}
       when: {n} is of {c}
+    either: "BY DEFAULT"
+      when: {n} can be passed by
+    or: "ALWAYS"
+    " AS IDENTITY ("
     on a line of its own: "SEQUENCE NAME public." {s: text} as a name
       when: {n} counts by {s}
     on a line of its own: "START WITH 1"
@@ -100,3 +103,23 @@ text:
       when: {k} is called {n}
       when: {k} is from {c}
       when: {k} leads to {d}
+
+  the type of {c: column}:
+    either: "character varying(" {n: number} ")"
+      when: {c} holds character varying
+      when: {c} has at most {n} characters
+    or: "numeric(" {n: number} "," {m: number} ")"
+      when: {c} holds numeric
+      when: {c} has at most {n} digits
+      when: {c} has {m} digits after the point
+    or: {s: sort}
+      when: {c} holds {s}
+
+  the start of {c: column}:
+    maybe: " DEFAULT " {t: text} in single quotes "::" {s: sort}
+      when: {c} starts as the text {t}
+      when: {c} holds {s}
+    maybe: " DEFAULT " {n: number}
+      when: {c} starts as the number {n}
+    maybe: " DEFAULT " {b: start}
+      when: {c} starts as {b}

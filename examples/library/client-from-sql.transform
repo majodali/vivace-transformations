@@ -17,6 +17,8 @@ choices:
     at most one {text}
   {t: table} is only read
     about: The program does not add, change or remove its records.
+  {c: column} is left to the database
+    about: A new record does not say it. It has a default, or may be null.
   {k: foreign key} brings {c: column} as {text}
     about: Its records also have that value, of the row that the key leads to.
     at most one {text}
@@ -41,15 +43,20 @@ defines:
     about: There is no more than one row for each value of it.
     when: {c} is in the primary key
     when: it is not so that {c} shares its key
+  {c: column} has a type of its own in a client
+    about: The others are a text and a whole number there.
+    when: it is not so that {c} holds character varying
+    when: it is not so that {c} holds smallint
   {t: table} has something to change
     about: It has a column that the key does not need and the database does not number.
     when: {c: column} is in {t}
     when: it is not so that {c} is in the primary key
     when: it is not so that {c} is numbered
   {t: table} has something to give
-    about: It has a column that the database does not number.
+    about: It has a column that the database neither numbers nor is left.
     when: {c: column} is in {t}
     when: it is not so that {c} is numbered
+    when: it is not so that {c} is left to the database
 
 requires:
   a foreign key brings what is in the table it leads to
@@ -75,6 +82,19 @@ requires:
     when: {k} is from {o}
     when: {o} is in {t}
     then: {c} is in {t}
+  what is gathered is not JSON
+    for each: {k: foreign key}, {c: column}
+    when: {k} gathers {c} as some {text}
+    then: it is not so that {c} holds jsonb
+    then: it is not so that {c} holds json
+  what is left to the database has a default, or may be null
+    for each: {c: column}
+    when: {c} is left to the database
+    either: {c} starts as the text some {text}
+    or: {c} starts as the number some {number}
+    or: {c} starts as some {start}
+    or: {c} is numbered
+    or: it is not so that {c} is required
   what is gathered is never null
     for each: {k: foreign key}, {c: column}
     when: {k} gathers {c} as some {text}
@@ -111,12 +131,18 @@ rules:
       it is kept in the column the name of {c}
       it holds {s}
         when: {c} holds {s: sort}
+        when: {c} has a type of its own in a client
+      it holds text
+        when: {c} holds character varying
+      it holds integer
+        when: {c} holds smallint
       it may be null
         when: it is not so that {c} is required
       it is in the key
         when: {c} is in the primary key
       it is given
         when: it is not so that {c} is numbered
+        when: it is not so that {c} is left to the database
         when: it is not so that {t} is only read
       it can be other
         when: it is not so that {c} is in the primary key
@@ -142,6 +168,11 @@ rules:
         when: {i} is in the primary key
       it holds {s}
         when: {c} holds {s: sort}
+        when: {c} has a type of its own in a client
+      it holds text
+        when: {c} holds character varying
+      it holds integer
+        when: {c} holds smallint
       it may be null
         when: it is not so that {c} is required
       it may be null
@@ -174,6 +205,11 @@ rules:
         when: {i} is in the primary key
       it holds {s}
         when: {c} holds {s: sort}
+        when: {c} has a type of its own in a client
+      it holds text
+        when: {c} holds character varying
+      it holds integer
+        when: {c} holds smallint
       it may be null
         when: it is not so that {c} is required
       it may be null
@@ -201,6 +237,11 @@ rules:
         when: {k} is from {o: column}
       it holds {s}
         when: {c} holds {s: sort}
+        when: {c} has a type of its own in a client
+      it holds text
+        when: {c} holds character varying
+      it holds integer
+        when: {c} holds smallint
 
   the lookup by {c: column}: a lookup
     about: One key can lead from many rows.

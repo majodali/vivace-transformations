@@ -4,7 +4,7 @@ about: what a program sees of the tables of a database, and what it can ask of t
 kinds: record type, property (properties), lookup
 
 values:
-  sort: text, numeric, boolean, date, bigint
+  sort: text, numeric, integer, bigint, double precision, boolean, date, timestamp with time zone, uuid, jsonb, json
   count: one, many
 
 facts:
@@ -125,6 +125,11 @@ must hold:
     then: the name of {l} is not "add"
     then: the name of {l} is not "change"
     then: the name of {l} is not "remove"
+    then: the name of {l} is not "numeric"
+    then: the name of {l} is not "time"
+    then: the name of {l} is not "uuid"
+    then: the name of {l} is not "jsonb"
+    then: the name of {l} is not "json"
 
   a property is kept in a column, or found in another record
     for each: {p: property}
@@ -167,6 +172,12 @@ must hold:
     when: {p} is gathered by the column some {text}
     then: {p} is a list
     then: it is not so that {p} may be null
+
+  a list is not of JSON
+    for each: {p: property}
+    when: {p} is a list
+    then: it is not so that {p} holds jsonb
+    then: it is not so that {p} holds json
 
   a list is gathered
     for each: {p: property}

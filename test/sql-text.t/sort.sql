@@ -1,4 +1,4 @@
 create table a (
-  id integer not null,
+  id money not null,
   primary key (id)
 );
