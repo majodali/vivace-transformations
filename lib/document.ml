@@ -128,6 +128,7 @@ let form_reader ?(what = "fact") ?(also = "") base ~problem ~suggest =
   let form (n : Source.node) =
     let about = ref None and no = ref None and called = ref None in
     let limits = ref [] and no_circles = ref false in
+    let in_order = ref None in
     let body = sentence n.line n.text in
     List.iter
       (fun (c : Source.node) ->
@@ -209,14 +210,35 @@ let form_reader ?(what = "fact") ?(also = "") base ~problem ~suggest =
                       another of its kind: two slots, both for one kind of \
                       thing. %s is not like that."
                      what (quoted n.text)))
+        | _ when what = "fact" && Words.same c.text "in order" ->
+            if !in_order <> None then
+              problem c.line "`in order` is said twice. It is said once.";
+            in_order := Some c.line
         | _ ->
             problem c.line
               (sprintf
                  "I don't understand %s under a %s. A %s can have `about:`, \
                   `not so:`, `at most one {SLOT}`, `exactly one {SLOT}`, `no \
                   circles`%s and `called:`."
-                 (quoted c.text) what what also))
+                 (quoted c.text) what what
+                 (if what = "fact" then ", `in order`" ^ also else also)))
       n.children;
+    (match (!in_order, body) with
+    | Some line, Some (_, slots) -> (
+        match slots with
+        | [ a; b ]
+          when (not (is_value base a.kind))
+               && (not (is_value base b.kind))
+               && List.exists (fun (_, i) -> i = 1) !limits ->
+            ()
+        | _ ->
+            problem line
+              (sprintf
+                 "`in order` is for a fact that puts things in one other: two \
+                  slots, both for things, and `exactly one` or `at most one` \
+                  of the second. %s is not like that."
+                 (quoted n.text)))
+    | _ -> ());
     match body with
     | None -> None
     | Some (yes, slots) ->
@@ -249,6 +271,7 @@ let form_reader ?(what = "fact") ?(also = "") base ~problem ~suggest =
             about = Option.value !about ~default:"";
             limits = !limits;
             no_circles = !no_circles;
+            in_order = !in_order <> None;
             called = !called;
           }
   in

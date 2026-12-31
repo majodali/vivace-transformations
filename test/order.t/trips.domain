@@ -1,0 +1,26 @@
+domain: trips
+about: the towns that trips go to, one after the other
+
+kinds: town, trip
+nameless kinds: stop
+
+facts:
+  {stop} is in {trip}
+    about: A trip goes from its first stop to its last.
+    exactly one {trip}
+    in order
+
+  {stop} is at {town}
+    about: That is what is seen there.
+    exactly one {town}
+
+  {stop} sleeps in {town}
+    about: The night after it is spent there.
+    exactly one {town}
+
+must hold:
+  no town is seen again
+    for each: {a: stop}, {b: stop}, {t: town}
+    when: {a} is listed before {b}
+    when: {a} is at {t}
+    then: it is not so that {b} is at {t}

@@ -85,6 +85,14 @@ let model (g : Grammar.t) (m : Model.t) :
            (who (p, env)))
   in
   let rec part (p : Grammar.part) env = List.concat_map (piece p env) p.body
+  (* A name as it is written: in double quotes where it needs them. *)
+  and spelled ~bare w =
+    if
+      g.in_quotes <> Needed || bare
+      || (Grammar.fits g w && not (Grammar.reserved g w))
+    then None
+    else if Grammar.fits_quotes w then Some ("\"" ^ w ^ "\"")
+    else None
   and write scope env (l : Grammar.line) =
     List.iter
       (fun (w : Condition.t) ->
@@ -99,34 +107,38 @@ let model (g : Grammar.t) (m : Model.t) :
               ()
         | _ -> ())
       l.whens;
-    let item = function
+    let item ~bare = function
       | Grammar.Fixed s -> [ Text s ]
       | Value v -> [ Text (List.assoc v env) ]
       | Quoted v -> [ Text (Quote.write (text v env)) ]
       | Single v -> [ Text (Quote.write_single (text v env)) ]
       | As_name v ->
           let w = text v env in
-          if not (Grammar.fits g w) then
+          let in_quotes = spelled ~bare w in
+          if in_quotes <> None then ()
+          else if not (Grammar.fits g w) then
             problem
               (sprintf
                  "The text %s is written as a name, and is not one. A name in \
                   %s is %s."
-                 (quoted w) g.name g.word_written)
+                 (quoted w) g.name (Grammar.names_written g))
           else if Grammar.reserved g w then
             problem
               (sprintf
                  "The text %s is written as a name, and is a word that %s \
                   keeps for itself."
                  (quoted w) g.name);
-          [ Text w ]
+          [ Text (Option.value in_quotes ~default:w) ]
       | Name_of v ->
           let kind = List.assoc v scope in
           let t = Hashtbl.find things (kind, List.assoc v env) in
-          if not (Grammar.fits g t.name) then
+          let in_quotes = spelled ~bare t.name in
+          if in_quotes <> None then ()
+          else if not (Grammar.fits g t.name) then
             problem
               (sprintf
                  "The %s %s has a name that %s cannot write. A name is %s." kind
-                 (quoted t.name) g.name g.word_written)
+                 (quoted t.name) g.name (Grammar.names_written g))
           else if Grammar.reserved g t.name then
             problem
               (sprintf
@@ -143,13 +155,21 @@ let model (g : Grammar.t) (m : Model.t) :
                   that name alone."
                  (Metamodel.plural g.of_ kind)
                  (quoted t.name));
-          [ Text t.name ]
+          [ Text (Option.value in_quotes ~default:t.name) ]
       | Part (i, v) ->
           let p = List.nth g.parts i in
           let own = fst (Option.get p.slot) in
           part p [ (own, List.assoc v env) ]
     in
-    let laid = List.concat_map item l.items in
+    (* A name that goes on from a text is one word with it. *)
+    let _, laid =
+      List.fold_left_map
+        (fun bare i ->
+          ( (match i with Grammar.Fixed s -> Grammar.goes_on g s | _ -> false),
+            item ~bare i ))
+        false l.items
+    in
+    let laid = List.concat laid in
     if l.own then own_line laid else laid
   (* Whether a name finds one thing, by what the line is found by. *)
   and alone scope l env v kind name =
@@ -176,7 +196,7 @@ let model (g : Grammar.t) (m : Model.t) :
            |> List.map (List.assoc_opt v)
            |> List.sort_uniq compare |> List.length < 2
   (* What an `each` writes, thing by thing. *)
-  and texts (p : Grammar.part) env ~var ~kind (line : Grammar.line) =
+  and texts (p : Grammar.part) env ~by_place ~var ~kind (line : Grammar.line) =
     let scope = Option.to_list p.slot @ [ (var, kind) ] in
     (* What the facts give, by thing; then the things as they are listed. *)
     let found = Hashtbl.create 16 in
@@ -184,7 +204,9 @@ let model (g : Grammar.t) (m : Model.t) :
     (* What is named again is found as any name on the line. *)
     let again = line.wheres <> [] in
     let said_by =
-      if again then { line with binds = (var, kind) :: line.binds } else line
+      if again && by_place = None then
+        { line with binds = (var, kind) :: line.binds }
+      else line
     in
     let all = if free then [] else solve s env line in
     List.iter
@@ -233,12 +255,13 @@ let model (g : Grammar.t) (m : Model.t) :
     | Own_line _ when texts = [] -> []
     | Own_line b -> own_line (between [ Text b; Break 1 ] texts)
   and piece p env = function
-    | Each { var; kind; layout; line; _ } ->
-        arrange layout (texts p env ~var ~kind line)
+    | Each { var; kind; by_place; layout; line; _ } ->
+        arrange layout (texts p env ~by_place ~var ~kind line)
     | Mixed (layout, eaches) ->
         List.concat_map
           (function
-            | Grammar.Each { var; kind; line; _ } -> texts p env ~var ~kind line
+            | Grammar.Each { var; kind; line; _ } ->
+                texts p env ~by_place:None ~var ~kind line
             | _ -> [])
           eaches
         |> arrange layout
@@ -310,3 +333,9 @@ let is_back (mm : Metamodel.t) (m : Model.t) order (back : Model.t) =
         (List.nth mm.forms i : Metamodel.form).slots args )
   in
   List.sort compare (List.map moved m.facts) = List.sort compare back.facts
+  && List.sort compare
+       (List.map
+          (fun (k, x, y) ->
+            (k, Hashtbl.find label (k, x), Hashtbl.find label (k, y)))
+          (Model.following mm m))
+     = List.sort compare (Model.following mm back)

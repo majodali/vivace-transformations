@@ -1,0 +1,22 @@
+domain: unordered
+about: a comparison of what has an order, and of what has none
+
+kinds: town, trip
+
+facts:
+  {town} is in {trip}
+    about: The towns of a trip have an order.
+    at most one {trip}
+    in order
+
+must hold:
+  towns have an order
+    for each: {a: town}, {b: town}
+    when: {a} is listed before {b}
+    then: {b} is not listed before {a}
+  trips have none
+    for each: {a: trip}, {b: trip}
+    then: {a} is not listed before {b}
+  a trip and a town are not compared
+    for each: {a: trip}, {b: town}
+    then: {a} is listed before {b}

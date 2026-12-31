@@ -1,7 +1,7 @@
 # Transformation metamodel: proposal
 
 > **Status: proposed 2026-12-20; ruled the same day (§8). Steps 1 to 4 of §9 are built ([reference](reference.md)). §7 is built. §10 is ruled and built. §11, SQL, is ruled and built. §12, property graphs, is ruled and built. §13, TypeScript, is ruled and built. §14, OCaml, is ruled and built. §15, types from the data model, is ruled and built. §16, more for clients, is ruled and built. §17, stricter
-> parsing, is ruled and built. §18, lists, two steps and pages of lookups, is ruled and built. §19, indexes, is ruled and built. §20, changing a database that is in use, is ruled and built. §21, reading the schema that a database has, is ruled and built. §22, more types and defaults, is ruled and built. §23, keys, indexes and checks, is ruled.** The example in §5 was
+> parsing, is ruled and built. §18, lists, two steps and pages of lookups, is ruled and built. §19, indexes, is ruled and built. §20, changing a database that is in use, is ruled and built. §21, reading the schema that a database has, is ruled and built. §22, more types and defaults, is ruled and built. §23, keys, indexes and checks, is ruled, and its step 33 is built.** The example in §5 was
 > worked by hand. §8 records the rulings.
 
 ## 1. Purpose and scope
@@ -5339,7 +5339,7 @@ partial indexes, functions and triggers, views, columns named with a word such a
 
 ## 23. Keys, indexes and checks
 
-> **Proposed 2026-12-31, ruled as proposed 2026-12-31 (§23.9).** The metamodel and the SQL grammar are drafted and ran on the tool, but for
+> **Proposed 2026-12-31, ruled as proposed 2026-12-31 (§23.9). Step 33 is built.** The metamodel and the SQL grammar are drafted and ran on the tool, but for
 > what §23.2 adds to the language. The dump and the steps of a change were tried by hand in PostgreSQL 16.
 > This is the last section on databases for now (§23.8).
 
@@ -5504,6 +5504,8 @@ Each gets a section of its own, with examples that are not a library.
 
 33. E26, E27 and E28 in the language. *Done when* small models of ordered things are told apart, asked about,
     printed and read, and what goes against the rules above is refused.
+    *Built 2026-12-31.* The SQL grammar of §23.3 ran on it whole. In double quotes a name can have letters, digits,
+    single spaces, `_`, `-` and `$`. A name with anything else could not stand in a model.
 34. `sql-schema`, `pg-dump`, both grammars, and the transformations to and from them. *Done when* Django's
     dump, and Oscar's without its view, are read whole and printed as SQL. Made from that in an empty database, they
     are read again as the same schema.

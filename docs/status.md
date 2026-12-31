@@ -59,6 +59,7 @@ starting from it. There is no `main` branch yet.
 | 30. More types, their limits and defaults in SQL schemas and dumps (§22) | Built, tested; every type taken through PostgreSQL 16 and `pg_dump`. |
 | 31. The same in `sql change` (§22.5) | Built, tested; every pair of types tried in PostgreSQL 16, and 80 random databases changed three times each |
 | 32. The same in the clients, and columns left to the database (§22.6) | Built, tested; a table with every type added to, changed, read and paged by its time in TypeScript and OCaml, against PostgreSQL 16 |
+| 33. Facts that keep an order (E26), lists by place (E27), names in double quotes where needed (E28) (§23.2) | Built, tested |
 
 The CLI (`bin/main.ml`) has six commands:
 
@@ -211,9 +212,9 @@ graphs), §13.9 (TypeScript), §14.8 (OCaml), §15.9 (types), §16.8 and §18.9 
 clients), §19.7 (indexes), §20.9 (changing a database), §21.9
 (reading a database's schema) and §22.11 (more types) are done.**
 
-**Next is step 33 of §23.10**: order in facts, lists by place and quoted names, for keys, indexes and checks. After §23 the work moves on from databases
-(the maintainer, 2026-12-31): from a database schema to a data model, and more general transformations
-from graph to graph (§23.8).
+**Next is step 34 of §23.10**: keys, indexes and checks in SQL schemas and dumps. After §23 the work moves
+on from databases (the maintainer, 2026-12-31): from a database schema to a data model, and more general
+transformations from graph to graph (§23.8).
 
 The OCaml client is for the package `caqti` 3. CI compares the texts in TypeScript and OCaml,
 and does not compile them. The OCaml ones in `examples/library` are kept from `dune fmt` by

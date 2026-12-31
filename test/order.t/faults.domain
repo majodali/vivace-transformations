@@ -1,0 +1,18 @@
+domain: faults
+about: what an order cannot be of
+
+kinds: town, trip
+
+facts:
+  {town} is in {trip}
+    about: No limit says that it is one trip.
+    in order
+  {town} has the sign {text}
+    about: A text is no thing.
+    at most one {text}
+    in order
+  {trip} follows {other: trip}
+    about: This is one, but said twice.
+    at most one {other}
+    in order
+    in order

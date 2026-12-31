@@ -211,7 +211,7 @@ Faults in a grammar.
     - I can't read "note". `but not:` lists the words that no name can be, in double quotes: `"order", "table"`. [line 6]
     - Nothing belongs under this line. [line 12]
     - How `each` is laid out goes before its colon: `each {f: field}, on a line of its own: ...`. [line 13]
-    - With `where:`, `each` names again what is written elsewhere. Write `the name of {b}` here, or a value that a `where:` finds it by. [line 18]
+    - With `where:`, `each` names again what is written elsewhere. Write `the name of {b}` here, or a value that a `where:` finds it by. Without these it goes by place: then its one `where:` is a fact `in order`, that puts {b} in what was named before. [line 18]
     - What a `where:` finds something by is a plain fact. A denial, a comparison, `some` and `only` belong in a transformation. [line 22]
     - A grammar runs both ways, so a condition is a plain fact that parsing can state, of things and values named before or on the line above. A denial, a comparison, `some`, `only` and new names belong in a transformation. [line 23]
   

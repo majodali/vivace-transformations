@@ -22,6 +22,9 @@ type form = {
   limits : (limit * int) list;  (** by the place of the slot *)
   no_circles : bool;
       (** of two slots of one kind: following it never leads back *)
+  in_order : bool;
+      (** of two slots for things: those in the first keep, within the one in
+          the second, the order in which a model lists them *)
   called : string option;  (** read and kept; not used yet *)
 }
 
@@ -47,6 +50,12 @@ let is_value m k = value_of m k <> None
 
 let nameless m k =
   List.exists (fun x -> x.nameless && Words.same x.singular k) m.kinds
+
+(** The facts that keep an order of the things of a kind, by their places. *)
+let orders m k =
+  List.mapi (fun i f -> (i, f)) m.forms
+  |> List.filter_map (fun (i, f) ->
+      if f.in_order && (List.hd f.slots).kind = k then Some i else None)
 
 (** Why [the name of {v}] cannot be asked for, if it cannot. *)
 let no_name m v k =

@@ -21,6 +21,10 @@ type body =
           of nothing else in this place *)
   | Compare of string * term * string * bool * term
       (** kind, left, the comparison's words, whether it is to hold, right *)
+  | Before of int list * string * string * bool * string
+      (** by one of these facts, which keep an order of a kind, the first thing
+          is in the same thing as the second, and listed before it; and whether
+          that is to hold *)
 
 type t = { text : string; line : int; body : body }
 
@@ -293,6 +297,7 @@ let compare_readings m scope text =
       (List.concat_map
          (fun k -> List.map (fun (w, _, _) -> w) (comparisons k))
          [ "date"; "number"; "text" ])
+    @ [ "is listed before"; "is not listed before" ]
   in
   let n = String.length text and lower = Words.lower text in
   let at_each w =
@@ -313,11 +318,24 @@ let compare_readings m scope text =
           | Some (Error e), _ | _, Some (Error e) -> Some (Error e)
           | Some (Ok l), Some (Ok r) -> (
               let make k l r =
+                let listed = String.ends_with ~suffix:"listed before" w in
                 match
                   List.find_opt (fun (s, _, _) -> s = w) (comparisons k)
                 with
                 | Some (_, words, holds) ->
                     Some (Ok (Compare (k, l, words, holds, r)))
+                | None when listed && not (is_value m k) -> (
+                    match (orders m k, l, r) with
+                    | (_ :: _ as forms), Var l, Var r ->
+                        let holds = w = "is listed before" in
+                        Some (Ok (Before (forms, k, l, holds, r)))
+                    | _ ->
+                        Some
+                          (Error
+                             (sprintf
+                                "The %s have no order: no fact that puts them \
+                                 in something is `in order`."
+                                (plural m k))))
                 | None ->
                     Some
                       (Error
@@ -428,6 +446,8 @@ let read m place (scope : scope) line text : (t * scope, string) result =
 type store = {
   things : string -> string list;  (** the labels of a kind *)
   name_of : string -> string -> string;  (** kind, label *)
+  place : string -> string -> int;
+      (** kind, label: the place of a thing among those of its kind *)
   rows : int -> string list list;  (** the facts stated of a form *)
   rows_with : int -> int -> string -> string list list;
       (** those with a given thing or value in a given slot *)
@@ -494,6 +514,14 @@ let solve (s : store) (env : env) (c : t) : env list =
           (Value.comparisons k)
       in
       if c.holds order = holds then [ env ] else []
+  | Before (forms, k, a, holds, b) ->
+      let a = List.assoc a env and b = List.assoc b env in
+      let within i x = List.map (fun r -> List.nth r 1) (s.rows_with i 0 x) in
+      let together i =
+        List.exists (fun y -> List.mem y (within i b)) (within i a)
+      in
+      let before = s.place k a < s.place k b && List.exists together forms in
+      if before = holds then [ env ] else []
 
 let solve_all s env cs =
   List.fold_left
@@ -538,6 +566,7 @@ let solve_each s (each : scope) cs : env list =
               List.filter_map
                 (function Var v | Name_of (v, _) -> Some v | Const _ -> None)
                 [ l; r ]
+          | Before (_, _, a, _, b) -> [ a; b ]
         in
         let chosen = unbound bound vs in
         ( List.concat_map

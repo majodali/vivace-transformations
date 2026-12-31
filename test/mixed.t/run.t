@@ -170,7 +170,7 @@ Grammars that use them wrongly.
   $ wrong 's/  or in double quotes/  or in double quotes\n  or in double quotes/'
     - `or in double quotes:` is said twice. It is said once. [line 8]
   $ wrong 's/  or in double quotes/  or in quotes/'
-    - Under `words:` there is `name:`, which says what a name can be. There can also be `in any case`, `or in double quotes` and `but not:`. [line 7]
+    - Under `words:` there is `name:`, which says what a name can be. There can also be `in any case`, `or in double quotes`, with or without `where needed`, and `but not:`. [line 7]
   $ wrong 's/"bed " the name of {b}/"bed " the name of {b} in double quotes/'
     - With `or in double quotes`, a name can be in them wherever it stands. Take this out, or `in double quotes` after `the name of`. [line 7]
   $ wrong 's/order, with a line end between/order, one after the other/'

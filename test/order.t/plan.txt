@@ -1,0 +1,3 @@
+towns pisa, lucca, "Le Mans", "towns"
+  trip north sees pisa, lucca, "Le Mans" sleeps lucca, lucca, "towns"
+  trip "2-day" sees lucca, pisa sleeps pisa, pisa

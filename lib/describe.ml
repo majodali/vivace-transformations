@@ -78,6 +78,7 @@ let left_out (c : Document.checked) : string list =
   @ line (List.length m.values) "list of words" "lists of words"
   @ line (n (fun f -> f.no <> None)) "`not so:` sentence" "`not so:` sentences"
   @ line (n (fun f -> f.no_circles)) "`no circles`" "`no circles`"
+  @ line (n (fun f -> f.in_order)) "`in order`" "`in order`"
   @ line
       (List.length (List.filter (fun k -> k.nameless) m.kinds))
       "nameless kind" "nameless kinds"

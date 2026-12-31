@@ -1,0 +1,13 @@
+domain: legs
+about: the ways between towns
+
+kinds: town
+nameless kinds: leg
+
+facts:
+  {leg} leaves {town}
+    about: It begins there.
+    exactly one {town}
+  {leg} reaches {town}
+    about: It ends there.
+    exactly one {town}

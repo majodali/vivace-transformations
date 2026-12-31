@@ -46,6 +46,7 @@ A fact is a sentence with slots: `{field} is in {record type}`. A slot may be na
 | `at most one {SLOT}` | For the other slots as filled, at most one |
 | `exactly one {SLOT}` | **New.** One for every thing in the other slot. The fact has no other slot, or one that is a kind of thing |
 | `no circles` | **New.** Following the fact never leads back: not from `a` to `a`, nor by way of others. For a fact with two slots, both for one kind of thing |
+| `in order` | **New.** The things in the first slot have an order within the one in the second: that in which the model lists them. For a fact with two slots, both for things, and `exactly one` or `at most one` of the second |
 | `called: ...` | Accepted, so that Vivace's documents can be read. Nothing uses it yet |
 
 ## Constraints
@@ -75,6 +76,7 @@ A condition is one of:
 | A fact of something unnamed | `{f} holds some {simple}`, `no {crop} is sown in {bed}` |
 | A fact of one thing and no other | `only {s} is in {f}`: of the slots, only this one is in the fact form |
 | A denial | `{crop} is not sown in {bed}`, `it is not so that {f} may be missing` |
+| An order | `{a} is listed before {b}`, `{a} is not listed before {b}`: a fact that is `in order` puts both in one thing, and `{a}` comes first |
 | A comparison | `{a} is not {b}`, `{n} is at most 3`, `the name of {a} is the name of {b}` |
 
 A line can name what it finds. Under `when:`, `{n: number}` stands for every match.
@@ -103,6 +105,9 @@ given, so two things can have one name:
 
 A model is complete: what is not stated is not so. A denial is therefore refused,
 since leaving the fact out already says it.
+
+The order in which things are listed says something only where a fact is `in order`. There `transform
+same` tells two models apart by it, and shows which thing `is listed before` which.
 
 ## A metamodel as a model
 
@@ -180,7 +185,7 @@ input only, not of other choices.
 A defined fact holds when all its `when:` lines do, for some choice of the things they
 name. It gives a name to several conditions, so that a rule can use them in one line, or
 deny them. Its slots are for things of the input. It can have `no circles`, which is then
-checked with the requirements. A definition uses only those above it,
+checked with the requirements, but not `in order`. A definition uses only those above it,
 and not itself. It cannot be stated as a choice.
 
 ### Rules
@@ -277,7 +282,7 @@ a database.
 | `grammar: NAME` | Its name. Required |
 | `of: NAME` | Its metamodel. Required |
 | `about: ...` | What it covers |
-| `words:` | Required. `name:` says what a name can be: `a letter or "_", then letters, digits or "_"`. There are letters (of ASCII), `small letters`, digits, and characters in double quotes. Without `then`, a name is one or more of what is listed. `in any case`, on a line of its own, reads capitals as small letters, in names and in the grammar's words. `or in double quotes`, on a line of its own, lets a text have any name in them as well. What is in them must be a name as it stands: a capital there is not read as a small letter. Printing writes none. `but not:` lists words that no name can be, in double quotes, after it or on lines beneath |
+| `words:` | Required. `name:` says what a name can be: `a letter or "_", then letters, digits or "_"`. There are letters (of ASCII), `small letters`, digits, and characters in double quotes. Without `then`, a name is one or more of what is listed. `in any case`, on a line of its own, reads capitals as small letters, in names and in the grammar's words. `or in double quotes`, on a line of its own, lets a text have any name in them as well. What is in them must be a name as it stands: a capital there is not read as a small letter. Printing writes none. `or in double quotes where needed` prints them around what is no name without them: `"order"`, `"Le Mans"`. In them a name can have letters, digits, single spaces, `_`, `-` and `$`, and a text with quotes that are not needed is refused. `but not:` lists words that no name can be, in double quotes, after it or on lines beneath |
 | `skip:` | What parsing passes over between words. Required: `spaces` (tabs too) and `line ends`. There are also `commas`, `"#" to the end of its line` |
 | `text:` | The parts. The first writes the whole model. Required |
 
@@ -349,6 +354,11 @@ with `when:`. Parsing does not state it, and finds by it the thing that a name m
 - There can also be a part for the same thing: `the sort of {c} " " the name of {c}`. Such
   a part, and those that it writes, do not write that name too, and have no `each` and no
   `where:`. They can write the names of other things.
+- **A list can go by place.** If it writes neither the name nor such a value, its one `where:` is a fact `in
+  order`, that puts `{p}` in what was named before: `each {p: pair}, with ", " between: the target {p}`, `where:
+  {p} is in {k}`. Parsing takes the pairs that an earlier list has put in `{k}`, one after the other. One too few or too
+  many is refused. The part can be any part.
+- What is `in order` cannot be `in any order`.
 - With no `when:`, such a list says nothing new. All that the facts put in it must still be
   there when it is parsed.
 - Its names are in the order in which they are first written. `each {c: column}, in any
