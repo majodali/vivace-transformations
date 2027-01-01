@@ -34,14 +34,14 @@ create table reminder (
   primary key (member, copy)
 );
 
-alter table copy add foreign key (title) references title;
-alter table copy add foreign key (set_aside_for) references member;
-alter table loan add foreign key (copy) references copy;
-alter table loan add foreign key (member) references member;
-alter table hold add foreign key (member) references member;
-alter table hold add foreign key (title) references title;
-alter table reminder add foreign key (member) references member;
-alter table reminder add foreign key (copy) references copy;
+alter table copy add foreign key (title) references title (name);
+alter table copy add foreign key (set_aside_for) references member (name);
+alter table loan add foreign key (copy) references copy (name);
+alter table loan add foreign key (member) references member (name);
+alter table hold add foreign key (member) references member (name);
+alter table hold add foreign key (title) references title (name);
+alter table reminder add foreign key (member) references member (name);
+alter table reminder add foreign key (copy) references copy (name);
 
 create index on copy (title);
 create index on copy (set_aside_for);

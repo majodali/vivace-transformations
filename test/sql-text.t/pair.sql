@@ -9,4 +9,4 @@ create table b (
   primary key (x)
 );
 
-alter table b add foreign key (x) references a;
+alter table b add foreign key (x) references a (x);

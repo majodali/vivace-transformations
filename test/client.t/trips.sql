@@ -22,6 +22,6 @@ create table visit (
   primary key (day, number)
 );
 
-alter table town add foreign key (country_id) references country;
-alter table visit add foreign key (town) references town;
-alter table visit add foreign key (seen_from) references town;
+alter table town add foreign key (country_id) references country (id);
+alter table visit add foreign key (town) references town (name);
+alter table visit add foreign key (seen_from) references town (name);

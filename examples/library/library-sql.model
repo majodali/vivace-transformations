@@ -30,12 +30,29 @@ foreign keys:
   reminder to member
   reminder to copy
 
+pairs:
+  by copy.title
+  by copy.set_aside_for
+  by loan.copy
+  by loan.member
+  by hold.member
+  by hold.title
+  by reminder.member
+  by reminder.copy
+
 indexes:
   copy by title
   copy by member
   loan by member
   hold by title
   reminder by copy
+
+index parts:
+  copy by title / copy.title
+  copy by member / copy.set_aside_for
+  loan by member / loan.member
+  hold by title / hold.title
+  reminder by copy / reminder.copy
 
 facts:
   member.name is in member
@@ -86,25 +103,59 @@ facts:
   reminder.copy is required
   reminder.copy is in the primary key
 
-  copy to title is from copy.title
+  copy to title is on copy
   copy to title leads to title
-  copy to member is from copy.set_aside_for
+  by copy.title is in copy to title
+  by copy.title is from copy.title
+  by copy.title leads to title.name
+  copy to member is on copy
   copy to member leads to member
-  loan to copy is from loan.copy
+  by copy.set_aside_for is in copy to member
+  by copy.set_aside_for is from copy.set_aside_for
+  by copy.set_aside_for leads to member.name
+  loan to copy is on loan
   loan to copy leads to copy
-  loan to member is from loan.member
+  by loan.copy is in loan to copy
+  by loan.copy is from loan.copy
+  by loan.copy leads to copy.name
+  loan to member is on loan
   loan to member leads to member
-  hold to member is from hold.member
+  by loan.member is in loan to member
+  by loan.member is from loan.member
+  by loan.member leads to member.name
+  hold to member is on hold
   hold to member leads to member
-  hold to title is from hold.title
+  by hold.member is in hold to member
+  by hold.member is from hold.member
+  by hold.member leads to member.name
+  hold to title is on hold
   hold to title leads to title
-  reminder to member is from reminder.member
+  by hold.title is in hold to title
+  by hold.title is from hold.title
+  by hold.title leads to title.name
+  reminder to member is on reminder
   reminder to member leads to member
-  reminder to copy is from reminder.copy
+  by reminder.member is in reminder to member
+  by reminder.member is from reminder.member
+  by reminder.member leads to member.name
+  reminder to copy is on reminder
   reminder to copy leads to copy
+  by reminder.copy is in reminder to copy
+  by reminder.copy is from reminder.copy
+  by reminder.copy leads to copy.name
 
-  copy by title is of copy.title
-  copy by member is of copy.set_aside_for
-  loan by member is of loan.member
-  hold by title is of hold.title
-  reminder by copy is of reminder.copy
+  copy by title is on copy
+  copy by title / copy.title is in copy by title
+  copy by title / copy.title is of copy.title
+  copy by member is on copy
+  copy by member / copy.set_aside_for is in copy by member
+  copy by member / copy.set_aside_for is of copy.set_aside_for
+  loan by member is on loan
+  loan by member / loan.member is in loan by member
+  loan by member / loan.member is of loan.member
+  hold by title is on hold
+  hold by title / hold.title is in hold by title
+  hold by title / hold.title is of hold.title
+  reminder by copy is on reminder
+  reminder by copy / reminder.copy is in reminder by copy
+  reminder by copy / reminder.copy is of reminder.copy

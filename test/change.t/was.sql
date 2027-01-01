@@ -33,10 +33,10 @@ create table poster (
   primary key (title)
 );
 
-alter table shelf add foreign key (shop) references shop;
-alter table clerk add foreign key (shop) references shop;
-alter table clerk add constraint clerk_boss foreign key (boss) references clerk;
-alter table poster add foreign key (clerk) references clerk;
+alter table shelf add foreign key (shop) references shop (id);
+alter table clerk add foreign key (shop) references shop (id);
+alter table clerk add constraint clerk_boss foreign key (boss) references clerk (name);
+alter table poster add foreign key (clerk) references clerk (name);
 
 create index on clerk (shop);
 create index clerk_by_boss on clerk (boss);

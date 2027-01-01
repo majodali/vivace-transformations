@@ -8,7 +8,7 @@ can ask, set down by hand.
   
   Sound.
   $ transform check client-from-sql.transform
-  client from sql (a transformation from sql-schema to client): 9 choices, 5 definitions, 7 requirements, 7 rules
+  client from sql (a transformation from sql-schema to client): 10 choices, 9 definitions, 11 requirements, 8 rules
   
   Sound.
   $ transform apply $E/library-client.apply > library.model
@@ -1387,3 +1387,54 @@ A column that a record must say, and a list of JSON, which has no order.
   
   Not applied.
   [1]
+
+A foreign key of two columns gives one lookup, which asks for both (23.6). What is the whole key
+of its table gives none. Values are not brought along such a key, and lists not gathered.
+
+  $ transform parse stock.sql sql > stock.model
+  $ transform apply stock.apply > stock-ts.model
+  $ transform print stock-ts.model typescript | grep -A1 'by[A-Z]'
+      byShop: async (key: Key<Sale, "town" | "number">, limit?: number, after?: Key<Sale, "id">): Promise<Sale[]> =>
+        await sql<Sale[]>`select ${all} from ${table} as this where this.${column.town} = ${key.town} and this.${column.number} = ${key.number} ${after ? sql`and (this.${column.id}) > (${after.id})` : sql``} order by this.${column.id} limit ${limit ?? null}`,
+      byNextShop: async (key: Key<Sale, "nextTown" | "nextNumber">, limit?: number, after?: Key<Sale, "id">): Promise<Sale[]> =>
+        await sql<Sale[]>`select ${all} from ${table} as this where this.${column.nextTown} = ${key.nextTown} and this.${column.nextNumber} = ${key.nextNumber} ${after ? sql`and (this.${column.id}) > (${after.id})` : sql``} order by this.${column.id} limit ${limit ?? null}`,
+  $ transform apply stock-ocaml.apply > stock-ml.model
+  $ transform print stock-ml.model ocaml > stock.ml
+  $ sed -n '/type by_next_shop/,/^ *let first_by_next_shop/p; /let after_by_next_shop/,/^$/p' stock.ml
+    type by_next_shop = {
+      next_town : string;
+      next_number : int;
+    }
+  
+    let by_next_shop =
+      Row.product (fun next_town next_number -> Ok ({ next_town; next_number } : by_next_shop))
+        @@ Row.proj Row.string (fun (r : by_next_shop) -> r.next_town)
+        @@ Row.proj Row.int (fun (r : by_next_shop) -> r.next_number)
+        @@ Row.proj_end
+  
+    let first_by_next_shop =
+    let after_by_next_shop =
+      static T.(t3 by_next_shop key int -->* t) @@
+      {|select |} ^ columns ^ {| from |} ^ table ^ {| as this where this."next_town" = ?::text and this."next_number" = ?::integer and (this."id") > (?::bigint /* "id" */) order by this."id" limit ?::integer|}
+  
+  $ transform parse stock.ml ocaml > stock-back.model
+  $ transform same stock-back.model stock-ml.model
+  The same, but for what things are called here.
+  $ sed '/by next shop/d' stock.apply > unnamed.apply
+  $ transform apply unnamed.apply | head -5
+  client from sql applied to stock
+  
+  What it makes is not a valid model of client (1)
+    - "lookup names differ within a record type" fails where {a} is "the lookup by all of foreign key 1", {b} is "the lookup by all of foreign key 2" and {r} is "the record type of sale" (and the other way round): this must hold: the name of "the lookup by all of foreign key 1" is not the name of "the lookup by all of foreign key 2".
+  
+  $ for c in 'foreign key 1 brings shop / name as "x"' 'foreign key 1 then foreign key 3 brings shop / name as "x"' 'foreign key 1 gathers sale / day as "x"'; do echo "$(cat stock.apply)
+  >   $c" > far.apply; transform apply far.apply | grep '^  - ' | cut -c1-200; done
+    - "values are brought along foreign keys of one column" fails where {k} is "foreign key 1" and {c} is "shop / name": this must hold: it is not so that "foreign key 1" takes several columns.
+    - "values are brought along two foreign keys of one column each" fails where {k} is "foreign key 1", {j} is "foreign key 3" and {c} is "shop / name": this must hold: it is not so that "foreign key 1
+    - "a second foreign key goes on from where the first leads" fails where {k} is "foreign key 1", {j} is "foreign key 3", {c} is "shop / name", {t} is "shop" and {o} is "opening / number": this must h
+    - "a second foreign key goes on from where the first leads" fails where {k} is "foreign key 1", {j} is "foreign key 3", {c} is "shop / name", {t} is "shop" and {o} is "opening / town": this must hol
+    - "lists are gathered along foreign keys of one column" fails where {k} is "foreign key 1" and {c} is "sale / day": this must hold: it is not so that "foreign key 1" takes several columns.
+  $ printf 'apply: client from sql\nto: trips\nchoices:\n  foreign key 1 is looked up as "x"\n' > one-key.apply
+  $ transform parse trips.sql sql > trips.model
+  $ transform apply one-key.apply | grep '^  - '
+    - "a foreign key of one column is looked up by the name of that" fails where {k} is "foreign key 1": this must hold: "foreign key 1" takes several columns.

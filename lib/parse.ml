@@ -608,6 +608,7 @@ let model (g : Grammar.t) ~name text : (read, int * string) result =
     (fun st ->
       let labels = labels g st in
       let problems = ref [] in
+      let follows = ref [] in
       let problem at s =
         let p = (line_of text at, s) in
         if not (List.mem p !problems) then problems := !problems @ [ p ]
@@ -741,9 +742,15 @@ let model (g : Grammar.t) ~name text : (read, int * string) result =
                     let names =
                       List.map (fun (v, (_, n, _)) -> (v, n)) sought
                     in
-                    problem at
-                      (sprintf "The text does not say that %s."
-                         (Condition.render (names @ common envs) w.text));
+                    let said =
+                      sprintf "The text does not say that %s."
+                        (Condition.render (names @ common envs) w.text)
+                    in
+                    (* What is not about a name here may only follow from
+                       another name that is not found. *)
+                    if List.exists (fun (v, _) -> Grammar.mentions v w) sought
+                    then problem at said
+                    else follows := (at, said) :: !follows;
                     []
                 | envs -> go envs rest)
           in
@@ -808,6 +815,8 @@ let model (g : Grammar.t) ~name text : (read, int * string) result =
           if ready <> [] then go ())
       in
       go ();
+      if !problems = [] then
+        List.iter (fun (at, s) -> problem at s) (List.rev !follows);
       let facts =
         List.rev_map settle st.facts
         |> List.filter_map (function

@@ -1,7 +1,7 @@
 # Transformation metamodel: proposal
 
 > **Status: proposed 2026-12-20; ruled the same day (§8). Steps 1 to 4 of §9 are built ([reference](reference.md)). §7 is built. §10 is ruled and built. §11, SQL, is ruled and built. §12, property graphs, is ruled and built. §13, TypeScript, is ruled and built. §14, OCaml, is ruled and built. §15, types from the data model, is ruled and built. §16, more for clients, is ruled and built. §17, stricter
-> parsing, is ruled and built. §18, lists, two steps and pages of lookups, is ruled and built. §19, indexes, is ruled and built. §20, changing a database that is in use, is ruled and built. §21, reading the schema that a database has, is ruled and built. §22, more types and defaults, is ruled and built. §23, keys, indexes and checks, is ruled, and its step 33 is built.** The example in §5 was
+> parsing, is ruled and built. §18, lists, two steps and pages of lookups, is ruled and built. §19, indexes, is ruled and built. §20, changing a database that is in use, is ruled and built. §21, reading the schema that a database has, is ruled and built. §22, more types and defaults, is ruled and built. §23, keys, indexes and checks, is ruled, and its steps 33 and 34 are built.** The example in §5 was
 > worked by hand. §8 records the rulings.
 
 ## 1. Purpose and scope
@@ -5339,7 +5339,7 @@ partial indexes, functions and triggers, views, columns named with a word such a
 
 ## 23. Keys, indexes and checks
 
-> **Proposed 2026-12-31, ruled as proposed 2026-12-31 (§23.9). Step 33 is built.** The metamodel and the SQL grammar are drafted and ran on the tool, but for
+> **Proposed 2026-12-31, ruled as proposed 2026-12-31 (§23.9). Steps 33 and 34 are built.** The metamodel and the SQL grammar are drafted and ran on the tool, but for
 > what §23.2 adds to the language. The dump and the steps of a change were tried by hand in PostgreSQL 16.
 > This is the last section on databases for now (§23.8).
 
@@ -5461,7 +5461,8 @@ that nobody has read, for two reasons:
 
 - `sql from records` makes the pairs and the parts. Its schemas say the same as now.
 - `client from sql`: a foreign key of several columns gives one lookup that asks for all of them. Values are brought and
-  lists gathered along keys of one column only, and others are refused.
+  lists gathered along keys of one column only, and others are refused. The lookup is called after the table that the
+  key leads to, as `byShop`. If two lead to one table, a choice names one: `foreign key 2 is looked up as "by next shop"`.
 - Checks change nothing in the clients. That a list of texts gives a type of its own in TypeScript could come later.
 
 ### 23.7 Limits to know of
@@ -5473,6 +5474,9 @@ that nobody has read, for two reasons:
   another form. None of the databases has one.
 - A list of one text is refused: PostgreSQL makes an `=` of it.
 - `deferrable` without `initially deferred` is refused.
+- PostgreSQL makes one key of a unique key and a primary key of the same columns. Our schema then has one that its dump
+  has not.
+- A text with a double quote in it is refused, also in a check, as everywhere in a model.
 
 ### 23.8 What comes after
 
@@ -5509,5 +5513,8 @@ Each gets a section of its own, with examples that are not a library.
 34. `sql-schema`, `pg-dump`, both grammars, and the transformations to and from them. *Done when* Django's
     dump, and Oscar's without its view, are read whole and printed as SQL. Made from that in an empty database, they
     are read again as the same schema.
+    *Built 2027-01-01.* PostgreSQL 16 made the same dump of Django again, line by line. Oscar's differs in 11 keys of
+    several columns, which have the order of the table (§23.7). 90 random schemas came back the same too. Until step
+    35 `sql change` refuses what it does not know yet.
 35. `sql-change` and `sql change`. *Done when* 80 random databases with keys, indexes and checks of every form are each
     changed three times, with their rows, and Django's schema is changed in a database that is in use.

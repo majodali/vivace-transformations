@@ -36,13 +36,13 @@ create table visit (
   primary key (member, day)
 );
 
-alter table copy add foreign key (title) references title;
-alter table copy add foreign key (kept_for) references member;
-alter table loan add foreign key (copy) references copy;
-alter table loan add foreign key (member) references member;
-alter table hold add foreign key (member) references member;
-alter table hold add foreign key (title) references title;
-alter table visit add foreign key (member) references member;
+alter table copy add foreign key (title) references title (name);
+alter table copy add foreign key (kept_for) references member (name);
+alter table loan add foreign key (copy) references copy (name);
+alter table loan add foreign key (member) references member (name);
+alter table hold add foreign key (member) references member (name);
+alter table hold add foreign key (title) references title (name);
+alter table visit add foreign key (member) references member (name);
 
 create index on copy (title);
 create index on copy (kept_for);

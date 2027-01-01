@@ -18,9 +18,17 @@ columns:
 
 unique keys: empty, strayed
 
-foreign keys: to a pair, of another type
+foreign keys: to a pair, of another type, twice, of none
 
-indexes: first, second
+pairs: to p1, to a1, one, other, strays
+
+indexes: first, second, bare
+
+index parts: part 1, part 2
+
+checks: of a date, of nothing, of one, of texts
+
+options: only
 
 facts:
   a1 is in a
@@ -44,9 +52,47 @@ facts:
   empty is on a
   strayed is on a
   b1 counts in strayed
-  to a pair is from a2
+  to a pair is on a
   to a pair leads to pair
-  of another type is from b1
+  to p1 is in to a pair
+  to p1 is from a2
+  to p1 leads to p1
+  to a pair answers a deletion with set null
+  of another type is on another a
   of another type leads to a
-  first is of b1
-  second is of b1
+  to a1 is in of another type
+  to a1 is from b1
+  to a1 leads to a1
+  twice is on pair
+  twice leads to pair
+  one is in twice
+  one is from p1
+  one leads to p1
+  other is in twice
+  other is from p1
+  other leads to p1
+  strays is in twice
+  strays is from a2
+  strays leads to b1
+  of none is on a
+  of none leads to a
+  first is on a
+  part 1 is in first
+  part 1 is of b1
+  second is on a
+  part 2 is in second
+  part 2 is of a1
+  part 2 compares by text_pattern_ops
+  bare is on a
+  of a date is on a
+  of a date is of a2
+  of a date wants at least 1
+  of nothing is on a
+  of nothing is of a1
+  of one is on a
+  of one is of a1
+  only is of of one
+  only says "x"
+  of texts is on a
+  of texts is of b1
+  of texts wants at most 3

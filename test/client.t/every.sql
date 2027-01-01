@@ -41,4 +41,4 @@ create table tick (
   primary key (at)
 );
 
-alter table visit add foreign key (ref) references tag;
+alter table visit add foreign key (ref) references tag (key);

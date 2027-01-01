@@ -1,29 +1,20 @@
 # The schema that a database has, from what pg_dump writes of it (docs/proposal.md, 21.4).
 
 transformation: sql from dump
-about: the tables, keys and indexes of a database, by the names that they have in it
+about: the tables, keys, indexes and checks of a database, by the names that they have in it
 from: pg-dump
 to: sql-schema
-
-defines:
-  {c: column} is a key by itself
-    about: Its table has a primary key of this column alone.
-    when: {c} is part of {p: primary key}
-    when: only {c} is part of {p}
 
 requires:
   every table has a primary key
     for each: {t: table}
     then: some {p: primary key} is on {t}
-  a foreign key leads to a primary key of one column
-    for each: {k: foreign key}, {d: column}
-    when: {k} leads to {d}
-    then: {d} is a key by itself
-  a column has one index
-    for each: {i: index}, {j: index}, {c: column}
-    when: {i} is of {c}
-    when: {j} is of {c}
-    then: {i} is {j}
+  a foreign key leads to the primary key
+    about: PostgreSQL also takes another unique key.
+    for each: {k: foreign key}, {p: pair}, {c: column}
+    when: {p} is in {k}
+    when: {p} leads to {c}
+    then: {c} is part of some {primary key}
 
 rules:
   the table of {t: table}: a table
@@ -73,17 +64,64 @@ rules:
 
   the foreign key of {k: foreign key}: a foreign key
     so that:
-      it is from the column of {c}
-        when: {k} is from {c: column}
+      it is on the table of {t}
+        when: {k} is on {t: table}
       it leads to the table of {t}
-        when: {k} leads to {c: column}
-        when: {c} is in {t: table}
+        when: {k} leads to {t: table}
       it is called {n}
         when: {k} is called {n: text}
+      it answers a deletion with {a}
+        when: {k} answers a deletion with {a: answer}
+      it answers a new key with {a}
+        when: {k} answers a new key with {a: answer}
+      it is looked at last
+        when: {k} is looked at last
+
+  the pair of {p: pair}: a pair
+    so that:
+      it is in the foreign key of {k}
+        when: {p} is in {k: foreign key}
+      it is from the column of {c}
+        when: {p} is from {c: column}
+      it leads to the column of {c}
+        when: {p} leads to {c: column}
 
   the index of {i: index}: an index
     so that:
-      it is of the column of {c}
-        when: {i} is of {c: column}
+      it is on the table of {t}
+        when: {i} is on {t: table}
       it is called {n}
         when: {i} is called {n: text}
+      it is unique
+        when: {i} is unique
+
+  the part of {p: index part}: an index part
+    so that:
+      it is in the index of {i}
+        when: {p} is in {i: index}
+      it is of the column of {c}
+        when: {p} is of {c: column}
+      it compares by {w}
+        when: {p} compares by {w: way}
+      it goes down
+        when: {p} goes down
+
+  the check of {k: check}: a check
+    so that:
+      it is on the table of {t}
+        when: {k} is on {t: table}
+      it is of the column of {c}
+        when: {k} is of {c: column}
+      it is called {n}
+        when: {k} is called {n: text}
+      it wants at least {x}
+        when: {k} wants at least {x: number}
+      it wants at most {x}
+        when: {k} wants at most {x: number}
+
+  the option of {o: option}: an option
+    so that:
+      it is of the check of {k}
+        when: {o} is of {k: check}
+      it says {x}
+        when: {o} says {x: text}

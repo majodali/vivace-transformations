@@ -1,12 +1,14 @@
 domain: sql-schema
-about: the tables of one PostgreSQL schema, their columns and their keys
+about: the tables of one PostgreSQL schema, with their columns, keys, indexes and checks
 
 kinds: table, column
-nameless kinds: unique key, foreign key, index (indexes)
+nameless kinds: unique key, foreign key, pair, index (indexes), index part, check, option
 
 values:
   sort: text, character varying, numeric, integer, smallint, bigint, double precision, boolean, date, timestamp with time zone, uuid, jsonb, json
   start: true, false, now(), gen_random_uuid()
+  answer: cascade, set null, set default, restrict
+  way: varchar_pattern_ops, text_pattern_ops
 
 facts:
   {column} is in {table}
@@ -68,9 +70,9 @@ facts:
     about: Its name in the database. Without one, PostgreSQL gives it one.
     at most one {text}
 
-  {foreign key} is from {column}
-    about: Each value of the column is the primary key of a row elsewhere.
-    exactly one {column}
+  {foreign key} is on {table}
+    about: Its rows lead somewhere.
+    exactly one {table}
 
   {foreign key} leads to {table}
     about: That is where the row is.
@@ -80,13 +82,84 @@ facts:
     about: Its name in the database. Without one, PostgreSQL gives it one.
     at most one {text}
 
-  {index} is of {column}
-    about: The database finds rows by the column without reading them all.
+  {foreign key} answers a deletion with {answer}
+    about: What happens to its rows when the row that they lead to goes. Without one, that is refused.
+    at most one {answer}
+
+  {foreign key} answers a new key with {answer}
+    about: What happens to its rows when the key of the row that they lead to changes. The same.
+    at most one {answer}
+
+  {foreign key} is looked at last
+    about: At the end of the transaction, and not at each statement.
+
+  {pair} is in {foreign key}
+    about: The foreign key holds two columns together.
+    exactly one {foreign key}
+    in order
+
+  {pair} is from {column}
+    about: Its value is in a row elsewhere.
     exactly one {column}
+
+  {pair} leads to {column}
+    about: That is where the value is.
+    exactly one {column}
+
+  {index} is on {table}
+    about: The database finds rows of the table without reading them all.
+    exactly one {table}
 
   {index} is called {text}
     about: Its name in the database. Without one, PostgreSQL gives it one.
     at most one {text}
+
+  {index} is unique
+    about: No two rows have the same values in its columns.
+
+  {index part} is in {index}
+    about: Rows are found by the first part, and among those by the next.
+    exactly one {index}
+    in order
+
+  {index part} is of {column}
+    about: Rows are found by its values.
+    exactly one {column}
+
+  {index part} compares by {way}
+    about: Then it finds the texts that begin in one way, as `like` asks.
+    at most one {way}
+
+  {index part} goes down
+    about: From the last value to the first.
+
+  {check} is on {table}
+    about: No row of the table is otherwise.
+    exactly one {table}
+
+  {check} is of {column}
+    about: A row in which the column holds something else is refused. Nothing at all is taken.
+    exactly one {column}
+
+  {check} is called {text}
+    about: Its name in the database. Without one, PostgreSQL gives it one.
+    at most one {text}
+
+  {check} wants at least {number}
+    about: A smaller one is refused.
+    at most one {number}
+
+  {check} wants at most {number}
+    about: A larger one is refused.
+    at most one {number}
+
+  {option} is of {check}
+    about: The column holds one of these.
+    exactly one {check}
+
+  {option} says {text}
+    about: This is it.
+    exactly one {text}
 
 must hold:
   table names differ
@@ -161,26 +234,123 @@ must hold:
     when: {u} is on {t}
     then: {c} is in {t}
 
-  a column has one index
-    for each: {a: index}, {b: index}, {c: column}
-    when: {a} is of {c}
-    when: {b} is of {c}
-    then: {a} is {b}
+  a foreign key has a pair
+    for each: {k: foreign key}
+    then: some {pair} is in {k}
 
-  a foreign key leads to a primary key of one column
-    for each: {k: foreign key}, {t: table}, {a: column}, {b: column}
+  a foreign key is from columns of its table
+    for each: {k: foreign key}, {p: pair}, {c: column}, {t: table}
+    when: {p} is in {k}
+    when: {p} is from {c}
+    when: {k} is on {t}
+    then: {c} is in {t}
+
+  a foreign key leads to the primary key
+    for each: {k: foreign key}, {p: pair}, {c: column}, {t: table}
+    when: {p} is in {k}
+    when: {p} leads to {c}
     when: {k} leads to {t}
-    when: {a} is in {t}
-    when: {a} is in the primary key
-    when: {b} is in {t}
-    when: {b} is in the primary key
-    then: {a} is {b}
+    then: {c} is in {t}
+    then: {c} is in the primary key
+
+  a foreign key leads to all of the primary key
+    for each: {k: foreign key}, {c: column}, {t: table}
+    when: {k} leads to {t}
+    when: {c} is in {t}
+    when: {c} is in the primary key
+    then: some {p: pair} is in {k}
+    then: {p} leads to {c}
+
+  a foreign key names no column twice
+    for each: {k: foreign key}, {p: pair}, {q: pair}, {c: column}
+    when: {p} is in {k}
+    when: {q} is in {k}
+    either: it is not so that {p} is from {c}
+    or: it is not so that {q} is from {c}
+    or: {p} is {q}
+
+  a foreign key leads to no column twice
+    for each: {k: foreign key}, {p: pair}, {q: pair}, {c: column}
+    when: {p} is in {k}
+    when: {q} is in {k}
+    either: it is not so that {p} leads to {c}
+    or: it is not so that {q} leads to {c}
+    or: {p} is {q}
 
   a foreign key holds what the primary key holds
-    for each: {k: foreign key}, {t: table}, {c: column}, {p: column}
-    when: {k} is from {c}
-    when: {k} leads to {t}
-    when: {p} is in {t}
-    when: {p} is in the primary key
-    when: {p} holds {s: sort}
+    for each: {p: pair}, {c: column}, {d: column}
+    when: {p} is from {c}
+    when: {p} leads to {d}
+    when: {d} holds {s: sort}
     then: {c} holds {s}
+
+  what is set to null may be null
+    for each: {k: foreign key}, {p: pair}, {c: column}
+    when: {k} answers a deletion with set null
+    when: {p} is in {k}
+    when: {p} is from {c}
+    then: it is not so that {c} is required
+
+  an index has a part
+    for each: {i: index}
+    then: some {index part} is in {i}
+
+  an index is of columns of its table
+    for each: {i: index}, {p: index part}, {c: column}, {t: table}
+    when: {p} is in {i}
+    when: {p} is of {c}
+    when: {i} is on {t}
+    then: {c} is in {t}
+
+  only a text is found by like
+    for each: {p: index part}, {c: column}
+    when: {p} compares by some {way}
+    when: {p} is of {c}
+    either: {c} holds text
+    or: {c} holds character varying
+
+  a check is of a column of its table
+    for each: {k: check}, {c: column}, {t: table}
+    when: {k} is of {c}
+    when: {k} is on {t}
+    then: {c} is in {t}
+
+  a check wants something
+    for each: {k: check}
+    either: {k} wants at least some {number}
+    or: {k} wants at most some {number}
+    or: some {option} is of {k}
+
+  a check of numbers is of a whole number
+    for each: {k: check}, {c: column}
+    when: {k} is of {c}
+    when: it is not so that {c} holds integer
+    when: it is not so that {c} holds smallint
+    when: it is not so that {c} holds bigint
+    then: {k} wants at least no {number}
+    then: {k} wants at most no {number}
+
+  the smallest number of a check is not below zero, nor too large for an integer
+    for each: {k: check}
+    when: {k} wants at least {n: number}
+    then: {n} is at least 0
+    then: {n} is at most 2147483647
+
+  the largest number of a check is not below zero, nor too large for an integer
+    for each: {k: check}
+    when: {k} wants at most {n: number}
+    then: {n} is at least 0
+    then: {n} is at most 2147483647
+
+  a check of texts is of a text
+    for each: {o: option}, {k: check}, {c: column}
+    when: {o} is of {k}
+    when: {k} is of {c}
+    either: {c} holds text
+    or: {c} holds character varying
+
+  a check of texts has two or more
+    for each: {o: option}, {k: check}
+    when: {o} is of {k}
+    then: some {p: option} is of {k}
+    then: {p} is not {o}

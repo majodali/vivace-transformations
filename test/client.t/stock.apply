@@ -1,0 +1,7 @@
+# Foreign keys of two columns. Two lead to one table, so one of them is given a name.
+
+apply: client from sql
+to: stock
+
+choices:
+  foreign key 2 is looked up as "by next shop"

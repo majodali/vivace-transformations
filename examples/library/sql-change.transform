@@ -283,8 +283,10 @@ defines:
 
   {k: new foreign key} is as {l: old foreign key}
     about: It leads from the same column to the same table, and the type is not new.
-    when: {k} is from {c: new column}
-    when: {l} is from {d: old column}
+    when: {p: new pair} is in {k}
+    when: {p} is from {c: new column}
+    when: {q: old pair} is in {l}
+    when: {q} is from {d: old column}
     when: {c} goes on from {d}
     when: {c} holds what it held
     when: {k} leads to {t: new table}
@@ -299,8 +301,10 @@ defines:
 
   {i: new index} is as {j: old index}
     about: They are of the same column.
-    when: {i} is of {c: new column}
-    when: {j} is of {d: old column}
+    when: {p: new index part} is in {i}
+    when: {p} is of {c: new column}
+    when: {q: old index part} is in {j}
+    when: {q} is of {d: old column}
     when: {c} goes on from {d}
   {i: new index} was there
     about: Some index was as it is.
@@ -310,10 +314,75 @@ defines:
     when: {i: new index} is as {j}
   {j: old index} goes with its column
     about: The database drops it when its column is dropped.
-    when: {j} is of {d: old column}
+    when: {q: old index part} is in {j}
+    when: {q} is of {d: old column}
     when: it is not so that {d} stays
 
 requires:
+  a foreign key that was there is of one column
+    for each: {k: old foreign key}, {p: old pair}, {q: old pair}
+    when: {p} is in {k}
+    when: {q} is in {k}
+    then: {p} is {q}
+  a foreign key that was there answers nothing, and is not looked at last
+    for each: {k: old foreign key}
+    then: {k} answers a deletion with no {answer}
+    then: {k} answers a new key with no {answer}
+    then: it is not so that {k} is looked at last
+  an index that was there is of one column
+    for each: {i: old index}, {p: old index part}, {q: old index part}
+    when: {p} is in {i}
+    when: {q} is in {i}
+    then: {p} is {q}
+  an index that was there is not unique
+    for each: {i: old index}
+    then: it is not so that {i} is unique
+  an index that was there goes up, and compares as the column does
+    for each: {p: old index part}
+    then: {p} compares by no {way}
+    then: it is not so that {p} goes down
+  a column that was there has one index
+    for each: {i: old index}, {j: old index}, {p: old index part}, {q: old index part}, {c: old column}
+    when: {p} is in {i}
+    when: {p} is of {c}
+    when: {q} is in {j}
+    when: {q} is of {c}
+    then: {i} is {j}
+  a table that was there has no check
+    for each: {t: old table}
+    then: no {old check} is on {t}
+  a foreign key that is to be is of one column
+    for each: {k: new foreign key}, {p: new pair}, {q: new pair}
+    when: {p} is in {k}
+    when: {q} is in {k}
+    then: {p} is {q}
+  a foreign key that is to be answers nothing, and is not looked at last
+    for each: {k: new foreign key}
+    then: {k} answers a deletion with no {answer}
+    then: {k} answers a new key with no {answer}
+    then: it is not so that {k} is looked at last
+  an index that is to be is of one column
+    for each: {i: new index}, {p: new index part}, {q: new index part}
+    when: {p} is in {i}
+    when: {q} is in {i}
+    then: {p} is {q}
+  an index that is to be is not unique
+    for each: {i: new index}
+    then: it is not so that {i} is unique
+  an index that is to be goes up, and compares as the column does
+    for each: {p: new index part}
+    then: {p} compares by no {way}
+    then: it is not so that {p} goes down
+  a column that is to be has one index
+    for each: {i: new index}, {j: new index}, {p: new index part}, {q: new index part}, {c: new column}
+    when: {p} is in {i}
+    when: {p} is of {c}
+    when: {q} is in {j}
+    when: {q} is of {c}
+    then: {i} is {j}
+  a table that is to be has no check
+    for each: {t: new table}
+    then: no {new check} is on {t}
   a table that is no longer there was renamed, or is dropped
     for each: {o: old table}
     either: {o} stays
@@ -423,9 +492,11 @@ requires:
     when: {n} is in {t}
     then: {t} was there
   what is still pointed to keeps its key
-    for each: {k: new foreign key}, {l: old foreign key}, {c: new column}, {d: old column}, {t: new table}, {s: old table}
-    when: {k} is from {c}
-    when: {l} is from {d}
+    for each: {k: new foreign key}, {l: old foreign key}, {p: new pair}, {q: old pair}, {c: new column}, {d: old column}, {t: new table}, {s: old table}
+    when: {p} is in {k}
+    when: {p} is from {c}
+    when: {q} is in {l}
+    when: {q} is from {d}
     when: {c} goes on from {d}
     when: {k} leads to {t}
     when: {l} leads to {s}
@@ -466,13 +537,15 @@ rules:
     when: it is not so that {k} stays
     so that:
       it is on the table the name of {t}
-        when: {k} is from {c: old column}
+        when: {p: old pair} is in {k}
+        when: {p} is from {c: old column}
         when: {c} is in {t: old table}
       it is called {t}
         when: {k} is called {t: text}
       it is called the name of {t} "_" the name of {c} "_fkey"
         when: {k} is called no {text}
-        when: {k} is from {c: old column}
+        when: {p: old pair} is in {k}
+        when: {p} is from {c: old column}
         when: {c} is in {t: old table}
 
   the dropping of the unique key {u: old unique key}: a dropped constraint
@@ -506,7 +579,8 @@ rules:
         when: {i} is called {t: text}
       it is called the name of {t} "_" the name of {c} "_idx"
         when: {i} is called no {text}
-        when: {i} is of {c: old column}
+        when: {p: old index part} is in {i}
+        when: {p} is of {c: old column}
         when: {c} is in {t: old table}
 
   the renaming of {t: new table}: a renamed table
@@ -736,7 +810,8 @@ rules:
 
   the adding of the foreign key {k: new foreign key}: an added foreign key
     when: it is not so that {k} was there
-    when: {k} is from {c: new column}
+    when: {p: new pair} is in {k}
+    when: {p} is from {c: new column}
     when: {c} is in {t: new table}
     when: {k} leads to {o: new table}
     so that:
@@ -748,7 +823,8 @@ rules:
 
   the adding of the index {i: new index}: an added index
     when: it is not so that {i} was there
-    when: {i} is of {c: new column}
+    when: {p: new index part} is in {i}
+    when: {p} is of {c: new column}
     when: {c} is in {t: new table}
     so that:
       it is on the table the name of {t}

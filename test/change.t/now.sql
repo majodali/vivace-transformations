@@ -35,10 +35,10 @@ create table shift (
   constraint shift_clerk primary key (clerk, day)
 );
 
-alter table shelf add foreign key (shop) references store;
-alter table clerk add foreign key (store) references store;
-alter table shift add constraint shift_of foreign key (clerk) references clerk;
-alter table shift add foreign key (shelf_shop) references store;
+alter table shelf add foreign key (shop) references store (id);
+alter table clerk add foreign key (store) references store (id);
+alter table shift add constraint shift_of foreign key (clerk) references clerk (name);
+alter table shift add foreign key (shelf_shop) references store (id);
 
 create index on clerk (store);
 create index shelf_by_row on shelf (row);

@@ -5,7 +5,7 @@ The change of docs/proposal.md, 20.2: the text comes of the choices, and is pars
   sql-change (a metamodel): 20 kinds of thing, 72 facts, 3 constraints
   
   Sound.
-  sql change (a transformation from old sql-schema and new sql-schema to sql-change): 5 choices, 64 definitions, 24 requirements, 26 rules
+  sql change (a transformation from old sql-schema and new sql-schema to sql-change): 5 choices, 64 definitions, 38 requirements, 26 rules
   
   Sound.
   sql-change (a grammar of sql-change): 35 parts
@@ -201,9 +201,9 @@ other rows from then on.
   alter table poster alter column clerk set not null;
   alter table poster add primary key (clerk);
   commit;
-  $ change 's/  badge text,/  badge text not null,/; s/  unique (badge),/  unique (name),/; s/  primary key (name)/  primary key (badge)/'
-    - "what is still pointed to keeps its key" fails where {k} is "foreign key 3", {l} is "foreign key 3", {c} is "clerk / boss", {d} is "clerk / boss", {t} is "clerk" and {s} is "clerk": this must hold: "clerk" keeps its key.
-    - "what is still pointed to keeps its key" fails where {k} is "foreign key 4", {l} is "foreign key 4", {c} is "poster / clerk", {d} is "poster / clerk", {t} is "clerk" and {s} is "clerk": this must hold: "clerk" keeps its key.
+  $ change 's/  badge text,/  badge text not null,/; s/  unique (badge),/  unique (name),/; s/  primary key (name)/  primary key (badge)/; s/references clerk (name)/references clerk (badge)/'
+    - "what is still pointed to keeps its key" fails where {k} is "foreign key 3", {l} is "foreign key 3", {p} is "foreign key 3 / pair 1", {q} is "foreign key 3 / pair 1", {c} is "clerk / boss", {d} is "clerk / boss", {t} is "clerk" and {s} is "clerk": this must hold: "clerk" keeps its key.
+    - "what is still pointed to keeps its key" fails where {k} is "foreign key 4", {l} is "foreign key 4", {p} is "foreign key 4 / pair 1", {q} is "foreign key 4 / pair 1", {c} is "poster / clerk", {d} is "poster / clerk", {t} is "clerk" and {s} is "clerk": this must hold: "clerk" keeps its key.
 
 What stays keeps its name, and a new schema need not say it.
 
@@ -233,6 +233,52 @@ After a table and a column were renamed, the names in the database are still the
   drop index copy_set_aside_for_idx;
   
   commit;
+
+The steps do not know keys of several columns yet, nor what they answer, other indexes, or
+checks (23.10, step 35). They are refused on both sides, and not passed over.
+
+  $ cat > plain.sql <<'E'
+  > create table a (
+  >   x integer not null,
+  >   y integer not null,
+  >   primary key (x, y)
+  > );
+  > 
+  > create table b (
+  >   id integer not null,
+  >   x integer,
+  >   y integer,
+  >   primary key (id)
+  > );
+  > E
+  $ (cat plain.sql; cat <<'E') | sed 's/^  y integer,/&\n  check (y >= 0),/' > later.sql
+  > 
+  > alter table b add foreign key (x, y) references a (x, y) on delete cascade;
+  > 
+  > create index on b (x);
+  > create index on b (x desc);
+  > create unique index on b (y, x);
+  > E
+  $ for f in plain later; do transform parse $f.sql sql > $f.model; done
+  $ for p in 'plain later' 'later plain'; do set -- $p; printf "apply: sql change\nto:\n  old: $1\n  new: $2\n" > x.apply; transform apply x.apply | grep '^  - ' | cut -c1-110; done
+    - "a foreign key that is to be is of one column" fails where {k} is "foreign key 1", {p} is "foreign key 1 /
+    - "a foreign key that is to be answers nothing, and is not looked at last" fails where {k} is "foreign key 1
+    - "an index that is to be is of one column" fails where {i} is "index 3", {p} is "index 3 / index part 1" an
+    - "an index that is to be is not unique" fails where {i} is "index 3": this must hold: it is not so that "in
+    - "an index that is to be goes up, and compares as the column does" fails where {p} is "index 2 / index part
+    - "a column that is to be has one index" fails where {i} is "index 1", {j} is "index 2", {p} is "index 1 / i
+    - "a column that is to be has one index" fails where {i} is "index 1", {j} is "index 3", {p} is "index 1 / i
+    - "a column that is to be has one index" fails where {i} is "index 2", {j} is "index 3", {p} is "index 2 / i
+    - "a table that is to be has no check" fails where {t} is "b": this must hold: no {new check} is on "b".
+    - "a foreign key that was there is of one column" fails where {k} is "foreign key 1", {p} is "foreign key 1 
+    - "a foreign key that was there answers nothing, and is not looked at last" fails where {k} is "foreign key 
+    - "an index that was there is of one column" fails where {i} is "index 3", {p} is "index 3 / index part 1" a
+    - "an index that was there is not unique" fails where {i} is "index 3": this must hold: it is not so that "i
+    - "an index that was there goes up, and compares as the column does" fails where {p} is "index 2 / index par
+    - "a column that was there has one index" fails where {i} is "index 1", {j} is "index 2", {p} is "index 1 / 
+    - "a column that was there has one index" fails where {i} is "index 1", {j} is "index 3", {p} is "index 1 / 
+    - "a column that was there has one index" fails where {i} is "index 2", {j} is "index 3", {p} is "index 2 / 
+    - "a table that was there has no check" fails where {t} is "b": this must hold: no {old check} is on "b".
 
 What does not fit when a change is parsed.
 
