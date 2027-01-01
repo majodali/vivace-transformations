@@ -4,7 +4,7 @@ docs/proposal.md, 11.2.
   $ E=../../examples/library
   $ cp $E/*.transform $E/library-records.model .
   $ transform check ../../metamodels/sql-schema.domain
-  sql-schema (a metamodel): 9 kinds of thing, 39 facts, 31 constraints
+  sql-schema (a metamodel): 9 kinds of thing, 39 facts, 32 constraints
   
   Sound.
   $ transform check sql-from-records.transform
@@ -15,7 +15,7 @@ docs/proposal.md, 11.2.
   $ transform check library.model
   library records (a model of sql-schema): 44 things, 97 facts
   
-  Valid: every limit and all 31 constraints of sql-schema hold.
+  Valid: every limit and all 32 constraints of sql-schema hold.
   $ transform same library.model $E/library-sql.model
   The same, but for what things are called here.
 
@@ -26,7 +26,7 @@ or a member is a number.
   $ transform check numbered.model
   library records (a model of sql-schema): 52 things, 115 facts
   
-  Valid: every limit and all 31 constraints of sql-schema hold.
+  Valid: every limit and all 32 constraints of sql-schema hold.
   $ grep 'copy\b.*\(named\|unique\|old key\|bigint\|primary\)' numbered.model
     the table of copy named "copy"
     the number of copy named "id"
@@ -52,7 +52,7 @@ to are numbered, and the rest are not.
   $ transform check shelves-sql.model
   shelves (a model of sql-schema): 39 things, 92 facts
   
-  Valid: every limit and all 31 constraints of sql-schema hold.
+  Valid: every limit and all 32 constraints of sql-schema hold.
   $ sed '/^#/d' shelves-sql.model
   
   model: shelves

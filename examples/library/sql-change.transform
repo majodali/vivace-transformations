@@ -266,8 +266,16 @@ defines:
     about: The other was of a column that it is not of.
     when: {d: old column} counts in {v}
     when: it is not so that {d} still counts in {u}
+  {u: new unique key} leaves the name of {v: old unique key}
+    about: Another new one has that name, so the old one cannot stay under it.
+    when: {v} is called {n: text}
+    when: {h: new unique key} is called {n}
+    when: {h} is not {u}
+    when: {u} is on {t: new table}
+    when: {h} is on {t}
   {u: new unique key} is as {v: old unique key}
     about: They are of the same columns.
+    when: it is not so that {u} leaves the name of {v}
     when: it is not so that {u} has more than {v}
     when: it is not so that {u} has less than {v}
   {u: new unique key} was there
@@ -277,112 +285,368 @@ defines:
     about: Some unique key is as it was.
     when: {u: new unique key} is as {v}
   {v: old unique key} goes with a column
-    about: The database drops it when a column of it is dropped.
+    about: The database drops it when a column of it is dropped. If its name is said, it goes before, as that name can be wanted.
+    when: {v} is called no {text}
     when: {d: old column} counts in {v}
     when: it is not so that {d} stays
 
-  {k: new foreign key} is as {l: old foreign key}
-    about: It leads from the same column to the same table, and the type is not new.
-    when: {p: new pair} is in {k}
-    when: {p} is from {c: new column}
-    when: {q: old pair} is in {l}
-    when: {q} is from {d: old column}
-    when: {c} goes on from {d}
-    when: {c} holds what it held
+  {k: new foreign key} is between the tables of {l: old foreign key}
+    about: It leads from the same table to the same one.
+    when: {k} is on {a: new table}
+    when: {l} is on {b: old table}
+    when: {a} goes on from {b}
     when: {k} leads to {t: new table}
     when: {l} leads to {s: old table}
     when: {t} goes on from {s}
-  {k: new foreign key} was there
+  {p: new pair} is like {q: old pair}
+    about: It leads from the same column to the same one, and the type is not new.
+    when: {p} is from {c: new column}
+    when: {q} is from {d: old column}
+    when: {c} goes on from {d}
+    when: {c} holds what it held
+    when: {p} leads to {e: new column}
+    when: {q} leads to {f: old column}
+    when: {e} goes on from {f}
+  {p: new pair} has its like in {l: old foreign key}
+    about: One of its pairs is the same.
+    when: {q: old pair} is in {l}
+    when: {p} is like {q}
+  {q: old pair} has its like in {k: new foreign key}
+    about: One of its pairs is the same.
+    when: {p: new pair} is in {k}
+    when: {p} is like {q}
+  {k: new foreign key} has a pair more than {l: old foreign key}
+    about: One that the other has not.
+    when: {k} is between the tables of {l}
+    when: {p: new pair} is in {k}
+    when: it is not so that {p} has its like in {l}
+  {k: new foreign key} has a pair less than {l: old foreign key}
+    about: The other has one that it has not.
+    when: {k} is between the tables of {l}
+    when: {q: old pair} is in {l}
+    when: it is not so that {q} has its like in {k}
+  {k: new foreign key} answers a deletion otherwise than {l: old foreign key}
+    about: It says what the other does not.
+    when: {k} is between the tables of {l}
+    when: {k} answers a deletion with {x: answer}
+    when: it is not so that {l} answers a deletion with {x}
+  {k: new foreign key} answers a deletion no longer as {l: old foreign key}
+    about: The other way round.
+    when: {k} is between the tables of {l}
+    when: {l} answers a deletion with {x: answer}
+    when: it is not so that {k} answers a deletion with {x}
+  {k: new foreign key} answers a new key otherwise than {l: old foreign key}
+    about: It says what the other does not.
+    when: {k} is between the tables of {l}
+    when: {k} answers a new key with {x: answer}
+    when: it is not so that {l} answers a new key with {x}
+  {k: new foreign key} answers a new key no longer as {l: old foreign key}
+    about: The other way round.
+    when: {k} is between the tables of {l}
+    when: {l} answers a new key with {x: answer}
+    when: it is not so that {k} answers a new key with {x}
+  {k: new foreign key} is looked at later than {l: old foreign key}
+    about: Only it is looked at last.
+    when: {k} is between the tables of {l}
+    when: {k} is looked at last
+    when: it is not so that {l} is looked at last
+  {k: new foreign key} is looked at sooner than {l: old foreign key}
+    about: The other way round.
+    when: {k} is between the tables of {l}
+    when: {l} is looked at last
+    when: it is not so that {k} is looked at last
+  {k: new foreign key} is like {l: old foreign key}
+    about: They have the same pairs and answers, and are looked at at the same time.
+    when: {k} is between the tables of {l}
+    when: it is not so that {k} has a pair more than {l}
+    when: it is not so that {k} has a pair less than {l}
+    when: it is not so that {k} answers a deletion otherwise than {l}
+    when: it is not so that {k} answers a deletion no longer as {l}
+    when: it is not so that {k} answers a new key otherwise than {l}
+    when: it is not so that {k} answers a new key no longer as {l}
+    when: it is not so that {k} is looked at later than {l}
+    when: it is not so that {k} is looked at sooner than {l}
+  {i: new foreign key} has a twin
+    about: Another one says the same, and only their names tell them apart.
+    when: {i} is like {j: old foreign key}
+    when: {h: new foreign key} is like {j}
+    when: {h} is not {i}
+  {j: old foreign key} has a twin
+    about: The same, before.
+    when: {i: new foreign key} is like {j}
+    when: {i} is like {h: old foreign key}
+    when: {h} is not {j}
+  {i: new foreign key} has the name of {j: old foreign key}
+    about: Both say it.
+    when: {i} is called {n: text}
+    when: {j} is called {n}
+  {i: new foreign key} is the other twin of {j: old foreign key}
+    about: It says the same as that one, and so does another new one that could be it.
+    when: {i} is like {j}
+    when: {i} has a twin
+    when: it is not so that {i} has the name of {j}
+  {i: new foreign key} is like the other twin {j: old foreign key}
+    about: It says the same as that one, and could be another old one.
+    when: {i} is like {j}
+    when: {j} has a twin
+    when: it is not so that {i} has the name of {j}
+  {i: new foreign key} leaves the name of {j: old foreign key}
+    about: Another new one has that name, so the old one cannot stay under it.
+    when: {j} is called {n: text}
+    when: {h: new foreign key} is called {n}
+    when: {h} is not {i}
+    when: {i} is on {t: new table}
+    when: {h} is on {t}
+  {i: new foreign key} is as {j: old foreign key}
+    about: They are one, before and after.
+    when: {i} is like {j}
+    when: it is not so that {i} leaves the name of {j}
+    when: it is not so that {i} is the other twin of {j}
+    when: it is not so that {i} is like the other twin {j}
+  {i: new foreign key} was there
     about: Some foreign key was as it is.
-    when: {k} is as {l: old foreign key}
-  {l: old foreign key} stays
+    when: {i} is as {j: old foreign key}
+  {j: old foreign key} stays
     about: Some foreign key is as it was.
-    when: {k: new foreign key} is as {l}
+    when: {i: new foreign key} is as {j}
 
-  {i: new index} is as {j: old index}
-    about: They are of the same column.
-    when: {p: new index part} is in {i}
+  {p: new index part} is of the column of {q: old index part}
+    about: The column goes on.
     when: {p} is of {c: new column}
-    when: {q: old index part} is in {j}
     when: {q} is of {d: old column}
     when: {c} goes on from {d}
+  {p: new index part} compares otherwise than {q: old index part}
+    about: It says what the other does not.
+    when: {p} is of the column of {q}
+    when: {p} compares by {x: way}
+    when: it is not so that {q} compares by {x}
+  {p: new index part} compares no longer as {q: old index part}
+    about: The other way round.
+    when: {p} is of the column of {q}
+    when: {q} compares by {x: way}
+    when: it is not so that {p} compares by {x}
+  {p: new index part} goes down unlike {q: old index part}
+    about: Only it goes down.
+    when: {p} is of the column of {q}
+    when: {p} goes down
+    when: it is not so that {q} goes down
+  {p: new index part} goes up unlike {q: old index part}
+    about: The other way round.
+    when: {p} is of the column of {q}
+    when: {q} goes down
+    when: it is not so that {p} goes down
+  {p: new index part} is like {q: old index part}
+    about: It is of the same column, and in the same way.
+    when: {p} is of the column of {q}
+    when: it is not so that {p} compares otherwise than {q}
+    when: it is not so that {p} compares no longer as {q}
+    when: it is not so that {p} goes down unlike {q}
+    when: it is not so that {p} goes up unlike {q}
+  {p: new index part} has its like in {j: old index}
+    about: One of its parts is the same.
+    when: {q: old index part} is in {j}
+    when: {p} is like {q}
+  {q: old index part} has its like in {i: new index}
+    about: One of its parts is the same.
+    when: {p: new index part} is in {i}
+    when: {p} is like {q}
+  {i: new index} is on the table of {j: old index}
+    about: The table goes on.
+    when: {i} is on {t: new table}
+    when: {j} is on {s: old table}
+    when: {t} goes on from {s}
+  {i: new index} has a part more than {j: old index}
+    about: One that the other has not.
+    when: {i} is on the table of {j}
+    when: {p: new index part} is in {i}
+    when: it is not so that {p} has its like in {j}
+  {i: new index} has a part less than {j: old index}
+    about: The other has one that it has not.
+    when: {i} is on the table of {j}
+    when: {q: old index part} is in {j}
+    when: it is not so that {q} has its like in {i}
+  {i: new index} has another order than {j: old index}
+    about: Two of its parts stand the other way round there.
+    when: {i} is on the table of {j}
+    when: {p: new index part} is in {i}
+    when: {r: old index part} is in {j}
+    when: {p} is like {r}
+    when: {q: new index part} is in {i}
+    when: {p} is listed before {q}
+    when: {s: old index part} is in {j}
+    when: {q} is like {s}
+    when: {s} is listed before {r}
+  {i: new index} is unique unlike {j: old index}
+    about: Only it is unique.
+    when: {i} is on the table of {j}
+    when: {i} is unique
+    when: it is not so that {j} is unique
+  {i: new index} is not unique unlike {j: old index}
+    about: The other way round.
+    when: {i} is on the table of {j}
+    when: {j} is unique
+    when: it is not so that {i} is unique
+  {i: new index} is like {j: old index}
+    about: They have the same parts in the same order, and both or neither are unique.
+    when: {i} is on the table of {j}
+    when: it is not so that {i} has a part more than {j}
+    when: it is not so that {i} has a part less than {j}
+    when: it is not so that {i} has another order than {j}
+    when: it is not so that {i} is unique unlike {j}
+    when: it is not so that {i} is not unique unlike {j}
+  {i: new index} has a twin
+    about: Another one says the same, and only their names tell them apart.
+    when: {i} is like {j: old index}
+    when: {h: new index} is like {j}
+    when: {h} is not {i}
+  {j: old index} has a twin
+    about: The same, before.
+    when: {i: new index} is like {j}
+    when: {i} is like {h: old index}
+    when: {h} is not {j}
+  {i: new index} has the name of {j: old index}
+    about: Both say it.
+    when: {i} is called {n: text}
+    when: {j} is called {n}
+  {i: new index} is the other twin of {j: old index}
+    about: It says the same as that one, and so does another new one that could be it.
+    when: {i} is like {j}
+    when: {i} has a twin
+    when: it is not so that {i} has the name of {j}
+  {i: new index} is like the other twin {j: old index}
+    about: It says the same as that one, and could be another old one.
+    when: {i} is like {j}
+    when: {j} has a twin
+    when: it is not so that {i} has the name of {j}
+  {i: new index} leaves the name of {j: old index}
+    about: Another new one has that name, so the old one cannot stay under it.
+    when: {j} is called {n: text}
+    when: {h: new index} is called {n}
+    when: {h} is not {i}
+  {i: new index} is as {j: old index}
+    about: They are one, before and after.
+    when: {i} is like {j}
+    when: it is not so that {i} leaves the name of {j}
+    when: it is not so that {i} is the other twin of {j}
+    when: it is not so that {i} is like the other twin {j}
   {i: new index} was there
     about: Some index was as it is.
     when: {i} is as {j: old index}
   {j: old index} stays
     about: Some index is as it was.
     when: {i: new index} is as {j}
-  {j: old index} goes with its column
-    about: The database drops it when its column is dropped.
+  {j: old index} goes with a column
+    about: The database drops it when a column of it is dropped. If its name is said, it goes before, as that name can be wanted.
+    when: {j} is called no {text}
     when: {q: old index part} is in {j}
     when: {q} is of {d: old column}
     when: it is not so that {d} stays
 
+  {k: new check} is of the column of {l: old check}
+    about: The column goes on, and its type is not new. PostgreSQL would write the check in another way.
+    when: {k} is of {c: new column}
+    when: {l} is of {d: old column}
+    when: {c} goes on from {d}
+    when: {c} keeps its type
+  {o: new option} is one of {l: old check}
+    about: It takes this text too.
+    when: {o} says {x: text}
+    when: {q: old option} is of {l}
+    when: {q} says {x}
+  {q: old option} is one of {k: new check}
+    about: It takes this text too.
+    when: {q} says {x: text}
+    when: {o: new option} is of {k}
+    when: {o} says {x}
+  {k: new check} takes more than {l: old check}
+    about: A text that the other does not.
+    when: {k} is of the column of {l}
+    when: {o: new option} is of {k}
+    when: it is not so that {o} is one of {l}
+  {k: new check} takes less than {l: old check}
+    about: The other takes a text that it does not.
+    when: {k} is of the column of {l}
+    when: {q: old option} is of {l}
+    when: it is not so that {q} is one of {k}
+  {k: new check} wants another smallest than {l: old check}
+    about: It says a number that the other does not.
+    when: {k} is of the column of {l}
+    when: {k} wants at least {x: number}
+    when: it is not so that {l} wants at least {x}
+  {k: new check} wants no longer the smallest of {l: old check}
+    about: The other way round.
+    when: {k} is of the column of {l}
+    when: {l} wants at least {x: number}
+    when: it is not so that {k} wants at least {x}
+  {k: new check} wants another largest than {l: old check}
+    about: It says a number that the other does not.
+    when: {k} is of the column of {l}
+    when: {k} wants at most {x: number}
+    when: it is not so that {l} wants at most {x}
+  {k: new check} wants no longer the largest of {l: old check}
+    about: The other way round.
+    when: {k} is of the column of {l}
+    when: {l} wants at most {x: number}
+    when: it is not so that {k} wants at most {x}
+  {k: new check} is like {l: old check}
+    about: They want the same of the same column.
+    when: {k} is of the column of {l}
+    when: it is not so that {k} takes more than {l}
+    when: it is not so that {k} takes less than {l}
+    when: it is not so that {k} wants another smallest than {l}
+    when: it is not so that {k} wants no longer the smallest of {l}
+    when: it is not so that {k} wants another largest than {l}
+    when: it is not so that {k} wants no longer the largest of {l}
+  {i: new check} has a twin
+    about: Another one says the same, and only their names tell them apart.
+    when: {i} is like {j: old check}
+    when: {h: new check} is like {j}
+    when: {h} is not {i}
+  {j: old check} has a twin
+    about: The same, before.
+    when: {i: new check} is like {j}
+    when: {i} is like {h: old check}
+    when: {h} is not {j}
+  {i: new check} has the name of {j: old check}
+    about: Both say it.
+    when: {i} is called {n: text}
+    when: {j} is called {n}
+  {i: new check} is the other twin of {j: old check}
+    about: It says the same as that one, and so does another new one that could be it.
+    when: {i} is like {j}
+    when: {i} has a twin
+    when: it is not so that {i} has the name of {j}
+  {i: new check} is like the other twin {j: old check}
+    about: It says the same as that one, and could be another old one.
+    when: {i} is like {j}
+    when: {j} has a twin
+    when: it is not so that {i} has the name of {j}
+  {i: new check} leaves the name of {j: old check}
+    about: Another new one has that name, so the old one cannot stay under it.
+    when: {j} is called {n: text}
+    when: {h: new check} is called {n}
+    when: {h} is not {i}
+    when: {i} is on {t: new table}
+    when: {h} is on {t}
+  {i: new check} is as {j: old check}
+    about: They are one, before and after.
+    when: {i} is like {j}
+    when: it is not so that {i} leaves the name of {j}
+    when: it is not so that {i} is the other twin of {j}
+    when: it is not so that {i} is like the other twin {j}
+  {i: new check} was there
+    about: Some check was as it is.
+    when: {i} is as {j: old check}
+  {j: old check} stays
+    about: Some check is as it was.
+    when: {i: new check} is as {j}
+  {l: old check} goes with its column
+    about: The database drops it with the column. If its name is said, it goes before, as that name can be wanted.
+    when: {l} is called no {text}
+    when: {l} is of {d: old column}
+    when: it is not so that {d} stays
+
 requires:
-  a foreign key that was there is of one column
-    for each: {k: old foreign key}, {p: old pair}, {q: old pair}
-    when: {p} is in {k}
-    when: {q} is in {k}
-    then: {p} is {q}
-  a foreign key that was there answers nothing, and is not looked at last
-    for each: {k: old foreign key}
-    then: {k} answers a deletion with no {answer}
-    then: {k} answers a new key with no {answer}
-    then: it is not so that {k} is looked at last
-  an index that was there is of one column
-    for each: {i: old index}, {p: old index part}, {q: old index part}
-    when: {p} is in {i}
-    when: {q} is in {i}
-    then: {p} is {q}
-  an index that was there is not unique
-    for each: {i: old index}
-    then: it is not so that {i} is unique
-  an index that was there goes up, and compares as the column does
-    for each: {p: old index part}
-    then: {p} compares by no {way}
-    then: it is not so that {p} goes down
-  a column that was there has one index
-    for each: {i: old index}, {j: old index}, {p: old index part}, {q: old index part}, {c: old column}
-    when: {p} is in {i}
-    when: {p} is of {c}
-    when: {q} is in {j}
-    when: {q} is of {c}
-    then: {i} is {j}
-  a table that was there has no check
-    for each: {t: old table}
-    then: no {old check} is on {t}
-  a foreign key that is to be is of one column
-    for each: {k: new foreign key}, {p: new pair}, {q: new pair}
-    when: {p} is in {k}
-    when: {q} is in {k}
-    then: {p} is {q}
-  a foreign key that is to be answers nothing, and is not looked at last
-    for each: {k: new foreign key}
-    then: {k} answers a deletion with no {answer}
-    then: {k} answers a new key with no {answer}
-    then: it is not so that {k} is looked at last
-  an index that is to be is of one column
-    for each: {i: new index}, {p: new index part}, {q: new index part}
-    when: {p} is in {i}
-    when: {q} is in {i}
-    then: {p} is {q}
-  an index that is to be is not unique
-    for each: {i: new index}
-    then: it is not so that {i} is unique
-  an index that is to be goes up, and compares as the column does
-    for each: {p: new index part}
-    then: {p} compares by no {way}
-    then: it is not so that {p} goes down
-  a column that is to be has one index
-    for each: {i: new index}, {j: new index}, {p: new index part}, {q: new index part}, {c: new column}
-    when: {p} is in {i}
-    when: {p} is of {c}
-    when: {q} is in {j}
-    when: {q} is of {c}
-    then: {i} is {j}
-  a table that is to be has no check
-    for each: {t: new table}
-    then: no {new check} is on {t}
   a table that is no longer there was renamed, or is dropped
     for each: {o: old table}
     either: {o} stays
@@ -523,6 +787,60 @@ requires:
     when: {i} is as {j}
     when: {i} is called {n: text}
     then: {j} is called {n}
+  a check that stays keeps its name
+    for each: {k: new check}, {l: old check}
+    when: {k} is as {l}
+    when: {k} is called {n: text}
+    then: {l} is called {n}
+  a foreign key of several columns that is dropped has its name said
+    for each: {k: old foreign key}, {p: old pair}, {q: old pair}
+    when: {p} is in {k}
+    when: {q} is in {k}
+    when: {p} is not {q}
+    when: it is not so that {k} stays
+    then: {k} is called some {text}
+  a foreign key that is dropped has its name said, if another is from its column
+    for each: {k: old foreign key}, {l: old foreign key}, {p: old pair}, {q: old pair}, {c: old column}
+    when: {k} is called no {text}
+    when: it is not so that {k} stays
+    when: {p} is in {k}
+    when: {p} is from {c}
+    when: {q} is from {c}
+    when: {q} is in {l}
+    when: only {q} is in {l}
+    when: {l} is called no {text}
+    then: {k} is {l}
+  an index of several columns that is dropped has its name said
+    for each: {i: old index}, {p: old index part}, {q: old index part}, {t: old table}
+    when: {p} is in {i}
+    when: {q} is in {i}
+    when: {p} is not {q}
+    when: it is not so that {i} stays
+    when: it is not so that {i} goes with a column
+    when: {i} is on {t}
+    when: {t} stays
+    then: {i} is called some {text}
+  an index that is dropped has its name said, if another is of its column
+    for each: {i: old index}, {j: old index}, {p: old index part}, {q: old index part}, {c: old column}
+    when: {i} is called no {text}
+    when: it is not so that {i} stays
+    when: it is not so that {i} goes with a column
+    when: {p} is in {i}
+    when: {p} is of {c}
+    when: {q} is of {c}
+    when: {q} is in {j}
+    when: only {q} is in {j}
+    when: {j} is called no {text}
+    then: {i} is {j}
+  a check that is dropped has its name said, if another is of its column
+    for each: {k: old check}, {l: old check}, {c: old column}
+    when: {k} is called no {text}
+    when: it is not so that {k} stays
+    when: it is not so that {k} goes with its column
+    when: {k} is of {c}
+    when: {l} is of {c}
+    when: {l} is called no {text}
+    then: {k} is {l}
   a unique key of several columns that is dropped has its name said
     for each: {u: old unique key}, {a: old column}, {b: old column}
     when: {a} counts in {u}
@@ -551,15 +869,28 @@ rules:
   the dropping of the unique key {u: old unique key}: a dropped constraint
     when: it is not so that {u} stays
     when: it is not so that {u} goes with a column
+    when: {u} is on {t: old table}
+    when: {t} stays
     so that:
       it is on the table the name of {t}
-        when: {u} is on {t: old table}
-      it is called {t}
-        when: {u} is called {t: text}
+      it is called {n}
+        when: {u} is called {n: text}
       it is called the name of {t} "_" the name of {c} "_key"
         when: {u} is called no {text}
-        when: {u} is on {t: old table}
         when: {c: old column} counts in {u}
+
+  the dropping of the check {k: old check}: a dropped constraint
+    when: it is not so that {k} stays
+    when: it is not so that {k} goes with its column
+    when: {k} is on {t: old table}
+    when: {t} stays
+    so that:
+      it is on the table the name of {t}
+      it is called {n}
+        when: {k} is called {n: text}
+      it is called the name of {t} "_" the name of {c} "_check"
+        when: {k} is called no {text}
+        when: {k} is of {c: old column}
 
   the dropping of the key of {t: old table}: a dropped constraint
     when: {n: new table} goes on from {t}
@@ -573,15 +904,16 @@ rules:
 
   the dropping of the index {i: old index}: a dropped index
     when: it is not so that {i} stays
-    when: it is not so that {i} goes with its column
+    when: it is not so that {i} goes with a column
+    when: {i} is on {t: old table}
+    when: {t} stays
     so that:
-      it is called {t}
-        when: {i} is called {t: text}
+      it is called {n}
+        when: {i} is called {n: text}
       it is called the name of {t} "_" the name of {c} "_idx"
         when: {i} is called no {text}
         when: {p: old index part} is in {i}
         when: {p} is of {c: old column}
-        when: {c} is in {t: old table}
 
   the renaming of {t: new table}: a renamed table
     when: {t} goes on from {o: old table}
@@ -644,6 +976,29 @@ rules:
       it is on the table {t}
       it is called {n}
         when: {u} is called {n: text}
+
+  the check {k: new check}: a check
+    when: {k} is on {t: new table}
+    when: it is not so that {t} was there
+    so that:
+      it is on the table {t}
+      it is of the column {c}
+        when: {k} is of {c: new column}
+      it is called {n}
+        when: {k} is called {n: text}
+      it wants at least {x}
+        when: {k} wants at least {x: number}
+      it wants at most {x}
+        when: {k} wants at most {x: number}
+
+  the option {o: new option}: an option
+    when: {o} is of {k: new check}
+    when: {k} is on {t: new table}
+    when: it is not so that {t} was there
+    so that:
+      it is of the check {k}
+      it says {x}
+        when: {o} says {x: text}
 
   the adding of {c: new column}: an added column
     when: {c} is in {t: new table}
@@ -772,6 +1127,31 @@ rules:
       it is in the table the name of {t}
       it is the column the name of {c}
 
+  the adding of the check {k: new check}: an added check
+    when: it is not so that {k} was there
+    when: {k} is on {t: new table}
+    when: {t} was there
+    so that:
+      it is on the table the name of {t}
+      it is of the column the name of {c}
+        when: {k} is of {c: new column}
+      it is called {n}
+        when: {k} is called {n: text}
+      it wants at least {x}
+        when: {k} wants at least {x: number}
+      it wants at most {x}
+        when: {k} wants at most {x: number}
+
+  the adding of the option {o: new option}: an added option
+    when: {o} is of {k: new check}
+    when: it is not so that {k} was there
+    when: {k} is on {t: new table}
+    when: {t} was there
+    so that:
+      it is of the adding of the check {k}
+      it says {x}
+        when: {o} says {x: text}
+
   the new key of {t: new table}: an added key
     when: {t} was there
     when: it is not so that {t} keeps its key
@@ -810,27 +1190,51 @@ rules:
 
   the adding of the foreign key {k: new foreign key}: an added foreign key
     when: it is not so that {k} was there
-    when: {p: new pair} is in {k}
-    when: {p} is from {c: new column}
-    when: {c} is in {t: new table}
-    when: {k} leads to {o: new table}
     so that:
       it is on the table the name of {t}
-      it is from the column the name of {c}
-      it leads to the table the name of {o}
+        when: {k} is on {t: new table}
+      it leads to the table the name of {t}
+        when: {k} leads to {t: new table}
       it is called {n}
         when: {k} is called {n: text}
+      it answers a deletion with {a}
+        when: {k} answers a deletion with {a: answer}
+      it answers a new key with {a}
+        when: {k} answers a new key with {a: answer}
+      it is looked at last
+        when: {k} is looked at last
+
+  the adding of the pair {p: new pair}: a column pair
+    when: {p} is in {k: new foreign key}
+    when: it is not so that {k} was there
+    so that:
+      it is in the adding of the foreign key {k}
+      it is from the column the name of {c}
+        when: {p} is from {c: new column}
+      it leads to the column the name of {c}
+        when: {p} leads to {c: new column}
 
   the adding of the index {i: new index}: an added index
     when: it is not so that {i} was there
-    when: {p: new index part} is in {i}
-    when: {p} is of {c: new column}
-    when: {c} is in {t: new table}
     so that:
       it is on the table the name of {t}
-      it is of the column the name of {c}
+        when: {i} is on {t: new table}
       it is called {n}
         when: {i} is called {n: text}
+      it is unique
+        when: {i} is unique
+
+  the adding of the index part {p: new index part}: an index part
+    when: {p} is in {i: new index}
+    when: it is not so that {i} was there
+    so that:
+      it is in the adding of the index {i}
+      it is of the column the name of {c}
+        when: {p} is of {c: new column}
+      it compares by {w}
+        when: {p} compares by {w: way}
+      it goes down
+        when: {p} goes down
 
   the loss of {c: old column}: a dropped column
     when: {c} is in {o: old table}

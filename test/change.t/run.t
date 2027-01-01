@@ -2,13 +2,13 @@ The change of docs/proposal.md, 20.2: the text comes of the choices, and is pars
 
   $ E=../../examples/library
   $ for f in ../../metamodels/sql-change.domain $E/sql-change.transform ../../grammars/sql-change.grammar; do transform check $f; done
-  sql-change (a metamodel): 20 kinds of thing, 72 facts, 3 constraints
+  sql-change (a metamodel): 26 kinds of thing, 95 facts, 8 constraints
   
   Sound.
-  sql change (a transformation from old sql-schema and new sql-schema to sql-change): 5 choices, 64 definitions, 38 requirements, 26 rules
+  sql change (a transformation from old sql-schema and new sql-schema to sql-change): 5 choices, 125 definitions, 30 requirements, 33 rules
   
   Sound.
-  sql-change (a grammar of sql-change): 35 parts
+  sql-change (a grammar of sql-change): 46 parts
   
   Sound.
   $ transform parse $E/library-next.sql sql > library-next.model
@@ -27,6 +27,8 @@ A step of every sort.
   $ transform apply full.apply > full.model
   $ transform print full.model sql-change | tee full.sql
   begin;
+  
+  set constraints all immediate;
   
   alter table clerk drop constraint clerk_boss;
   alter table poster drop constraint poster_clerk_fkey;
@@ -68,8 +70,8 @@ A step of every sort.
   alter table store add unique (town);
   alter table clerk add constraint clerk_place unique (name, store);
   
-  alter table shift add constraint shift_of foreign key (clerk) references clerk;
-  alter table shift add foreign key (shelf_shop) references store;
+  alter table shift add constraint shift_of foreign key (clerk) references clerk (name);
+  alter table shift add foreign key (shelf_shop) references store (id);
   
   create index shelf_by_row on shelf (row);
   
@@ -108,6 +110,8 @@ From one schema to itself there is nothing to do.
   $ transform print none.model sql-change
   begin;
   
+  set constraints all immediate;
+  
   commit;
 
 Choices that do not hold together.
@@ -143,6 +147,7 @@ A name that another has. A name that is free again can be taken.
     - "an index that stays keeps its name" fails where {i} is "index 2", {j} is "index 2" and {n} is "poster_by_boss": this must hold: "index 2" is called "poster_by_boss".
   $ change 's/  note text/  remark text,\n  note date/' 'shelf / remark was shelf / note'
   begin;
+  set constraints all immediate;
   alter table shelf rename column note to remark;
   alter table shelf add column note date;
   commit;
@@ -156,6 +161,7 @@ Types that would lose something.
     - "text becomes a number, a truth or a uuid" fails where {n} is "shelf / note" and {o} is "shelf / note": one of these must hold: "shelf / note" holds numeric; or "shelf / note" holds boolean; or "shelf / note" holds uuid.
   $ change 's/note text/note bigint/; s/opened date/opened text/'
   begin;
+  set constraints all immediate;
   alter table shop alter column opened type text;
   alter table shelf alter column note type bigint using note::bigint;
   commit;
@@ -178,6 +184,7 @@ A unique key of several columns has a name that has to be said.
 
   $ change '/unique (town, street)/d'
   begin;
+  set constraints all immediate;
   alter table shop drop constraint shop_place;
   commit;
   $ sed 's/constraint shop_place //' was.sql > bare.sql
@@ -197,6 +204,7 @@ other rows from then on.
 
   $ change 's/  primary key (title)/  primary key (clerk)/; s/  clerk text,/  clerk text not null,/'
   begin;
+  set constraints all immediate;
   alter table poster drop constraint poster_pkey;
   alter table poster alter column clerk set not null;
   alter table poster add primary key (clerk);
@@ -215,6 +223,7 @@ What stays keeps its name, and a new schema need not say it.
     - "an index that stays keeps its name" fails where {i} is "index 2", {j} is "index 2" and {n} is "by_boss": this must hold: "index 2" is called "by_boss".
   $ change 's/constraint [a-z_]* //; s/clerk_by_boss //'
   begin;
+  set constraints all immediate;
   commit;
 
 After a table and a column were renamed, the names in the database are still the old ones
@@ -228,14 +237,16 @@ After a table and a column were renamed, the names in the database are still the
   $ transform print steps.model sql-change
   begin;
   
+  set constraints all immediate;
+  
   alter table copy drop constraint copy_set_aside_for_fkey;
   
   drop index copy_set_aside_for_idx;
   
   commit;
 
-The steps do not know keys of several columns yet, nor what they answer, other indexes, or
-checks (23.10, step 35). They are refused on both sides, and not passed over.
+Keys of several columns, other indexes and checks (23.5). The names that PostgreSQL gives
+are not guessed where there could be two.
 
   $ cat > plain.sql <<'E'
   > create table a (
@@ -248,54 +259,148 @@ checks (23.10, step 35). They are refused on both sides, and not passed over.
   >   id integer not null,
   >   x integer,
   >   y integer,
+  >   z text,
   >   primary key (id)
   > );
   > E
-  $ (cat plain.sql; cat <<'E') | sed 's/^  y integer,/&\n  check (y >= 0),/' > later.sql
+  $ (cat plain.sql; cat <<'E') | sed 's/^  z text,/&\n  constraint up check (y >= 0),\n  constraint kinds check (z in ('"'a', 'b'"')),/' > later.sql
   > 
-  > alter table b add foreign key (x, y) references a (x, y) on delete cascade;
+  > alter table b add constraint a_of_b foreign key (x, y) references a (x, y) on delete cascade;
+  > 
+  > create index on b (x);
+  > create index b_down on b (x desc);
+  > create unique index b_two on b (y, x);
+  > create index b_z on b (z);
+  > create index b_like on b (z text_pattern_ops);
+  > E
+  $ steps() { for f in old new; do transform parse $f.sql sql > $f.model; done; (printf 'apply: sql change\nto:\n  old: old\n  new: new\n\n'; echo "$1") > x.apply; transform apply x.apply > x.model && transform print x.model sql-change > x.sql && transform parse x.sql sql-change > y.model && transform same x.model y.model > z || cat x.model; sed '/^begin;$/d; /^commit;$/d; /^set constr/d; /^$/d' x.sql; }
+  $ cp plain.sql old.sql; cp later.sql new.sql; steps
+  alter table b add constraint up check (y >= 0);
+  alter table b add constraint kinds check (z in ('a', 'b'));
+  alter table b add constraint a_of_b foreign key (x, y) references a (x, y) on delete cascade;
+  create index on b (x);
+  create index b_down on b (x desc);
+  create unique index b_two on b (y, x);
+  create index b_z on b (z);
+  create index b_like on b (z text_pattern_ops);
+  $ cp later.sql old.sql; cp plain.sql new.sql; steps
+  alter table b drop constraint a_of_b;
+  alter table b drop constraint up;
+  alter table b drop constraint kinds;
+  drop index b_x_idx;
+  drop index b_down;
+  drop index b_two;
+  drop index b_z;
+  drop index b_like;
+  $ cp later.sql new.sql; steps
+
+Another order, another answer, another number, other texts. A list in another order is the same.
+
+  $ change2() { cp later.sql old.sql; sed "$1" later.sql > new.sql; steps "$2"; }
+  $ change2 's/(y, x)/(x, y)/; s/on delete cascade/on update cascade on delete set null deferrable initially deferred/; s/>= 0/>= 1/'
+  alter table b drop constraint a_of_b;
+  alter table b drop constraint up;
+  drop index b_two;
+  alter table b add constraint up check (y >= 1);
+  alter table b add constraint a_of_b foreign key (x, y) references a (x, y) on update cascade on delete set null deferrable initially deferred;
+  create unique index b_two on b (x, y);
+  $ change2 's/(x, y) ref\(.*\) (x, y)/(y, x) ref\1 (y, x)/; '"s/'a', 'b'/'b', 'a'/"
+  $ change2 's/(x desc)/(x)/; s/unique index/index/; s/y >= 0/y >= 0 and y <= 9/; '"s/, 'b'/, 'c'/; s/ text_pattern_ops/ varchar_pattern_ops/"
+  alter table b drop constraint up;
+  alter table b drop constraint kinds;
+  drop index b_x_idx;
+  drop index b_down;
+  drop index b_two;
+  drop index b_like;
+  alter table b add constraint up check (y >= 0 and y <= 9);
+  alter table b add constraint kinds check (z in ('a', 'c'));
+  create index on b (x);
+  create index b_down on b (x);
+  create index b_two on b (y, x);
+  create index b_like on b (z varchar_pattern_ops);
+
+A column with another type: its checks go and come back. Its index stays, and PostgreSQL
+makes it anew.
+
+  $ change2 's/^  z text/  z character varying(9)/'
+  alter table b drop constraint kinds;
+  alter table b alter column z type character varying(9);
+  alter table b add constraint kinds check (z in ('a', 'b'));
+
+A column that goes takes its checks with it, and each index that has it. What should stay of
+those is made anew, by the same name.
+
+  $ change2 '/^  y integer,/d; /constraint up/d; /a_of_b/d; s/(y, x)/(x)/; s/(x desc)/(z)/' 'choices:
+  >   b / y is dropped'
+  alter table b drop constraint a_of_b;
+  alter table b drop constraint up;
+  drop index b_down;
+  drop index b_two;
+  create index b_down on b (z);
+  create unique index b_two on b (x);
+  alter table b drop column y;
+
+Two indexes that say the same are told apart by their names.
+
+  $ printf 'create index one on b (z);\ncreate index two on b (z);\n' > both
+  $ (cat plain.sql; echo; cat both) > old.sql; (cat plain.sql; echo; sed 1d both) > new.sql; steps
+  drop index one;
+  $ cp old.sql new.sql; steps
+  $ sed 's/ one / /; s/ two / /' old.sql > x; mv x old.sql; sed '/ two /d' new.sql > x; mv x new.sql; steps | grep '^  - ' | cut -c1-110
+    - "an index that is dropped has its name said, if another is of its column" fails where {i} is "index 1", {j
+
+An old name goes with the one that has it, also where another says what the old one said.
+
+  $ (cat plain.sql; echo; sed 1d both) > old.sql; (cat plain.sql; echo; echo 'create unique index two on b (z);'; echo 'create index on b (z);') > new.sql; steps
+  drop index two;
+  create unique index two on b (z);
+  create index on b (z);
+
+Two that say the same, one of them without a name, are not matched: one is made anew.
+
+  $ (cat plain.sql; echo; cat both) > old.sql; sed 's/ two / /' old.sql > new.sql; steps
+  drop index two;
+  create index on b (z);
+
+Names that PostgreSQL gives to what is dropped.
+
+  $ cat >> plain.sql <<'E'
+  > 
+  > alter table b add foreign key (x, y) references a (x, y);
   > 
   > create index on b (x);
   > create index on b (x desc);
-  > create unique index on b (y, x);
+  > create index on b (y, x);
   > E
-  $ for f in plain later; do transform parse $f.sql sql > $f.model; done
-  $ for p in 'plain later' 'later plain'; do set -- $p; printf "apply: sql change\nto:\n  old: $1\n  new: $2\n" > x.apply; transform apply x.apply | grep '^  - ' | cut -c1-110; done
-    - "a foreign key that is to be is of one column" fails where {k} is "foreign key 1", {p} is "foreign key 1 /
-    - "a foreign key that is to be answers nothing, and is not looked at last" fails where {k} is "foreign key 1
-    - "an index that is to be is of one column" fails where {i} is "index 3", {p} is "index 3 / index part 1" an
-    - "an index that is to be is not unique" fails where {i} is "index 3": this must hold: it is not so that "in
-    - "an index that is to be goes up, and compares as the column does" fails where {p} is "index 2 / index part
-    - "a column that is to be has one index" fails where {i} is "index 1", {j} is "index 2", {p} is "index 1 / i
-    - "a column that is to be has one index" fails where {i} is "index 1", {j} is "index 3", {p} is "index 1 / i
-    - "a column that is to be has one index" fails where {i} is "index 2", {j} is "index 3", {p} is "index 2 / i
-    - "a table that is to be has no check" fails where {t} is "b": this must hold: no {new check} is on "b".
-    - "a foreign key that was there is of one column" fails where {k} is "foreign key 1", {p} is "foreign key 1 
-    - "a foreign key that was there answers nothing, and is not looked at last" fails where {k} is "foreign key 
-    - "an index that was there is of one column" fails where {i} is "index 3", {p} is "index 3 / index part 1" a
-    - "an index that was there is not unique" fails where {i} is "index 3": this must hold: it is not so that "i
-    - "an index that was there goes up, and compares as the column does" fails where {p} is "index 2 / index par
-    - "a column that was there has one index" fails where {i} is "index 1", {j} is "index 2", {p} is "index 1 / 
-    - "a column that was there has one index" fails where {i} is "index 1", {j} is "index 3", {p} is "index 1 / 
-    - "a column that was there has one index" fails where {i} is "index 2", {j} is "index 3", {p} is "index 2 / 
-    - "a table that was there has no check" fails where {t} is "b": this must hold: no {old check} is on "b".
+  $ sed 's/^  z text,/&\n  check (y >= 0),\n  check (x >= 0),\n  check (x <= 5),/' plain.sql > old.sql; sed '/^alter/,$d' plain.sql > new.sql
+  $ steps | grep '^  - ' | cut -c1-150
+    - "a foreign key of several columns that is dropped has its name said" fails where {k} is "foreign key 1", {p} is "foreign key 1 / pair 1" and {q} i
+    - "an index of several columns that is dropped has its name said" fails where {i} is "index 3", {p} is "index 3 / index part 1", {q} is "index 3 / i
+    - "an index that is dropped has its name said, if another is of its column" fails where {i} is "index 1", {j} is "index 2", {p} is "index 1 / index 
+    - "an index that is dropped has its name said, if another is of its column" fails where {i} is "index 3", {j} is "index 1", {p} is "index 3 / index 
+    - "an index that is dropped has its name said, if another is of its column" fails where {i} is "index 3", {j} is "index 2", {p} is "index 3 / index 
+    - "a check that is dropped has its name said, if another is of its column" fails where {k} is "b / check 2", {l} is "b / check 3" and {c} is "b / x"
+  $ sed '/(x desc)/d; /(y, x)/d; /^alter/d; /(x <= 5)/d' old.sql > x; mv x old.sql; steps
+  alter table b drop constraint b_y_check;
+  alter table b drop constraint b_x_check;
+  drop index b_x_idx;
 
 What does not fit when a change is parsed.
 
   $ parse() { printf '%s\n' "$1" > x.sql; transform parse x.sql sql-change; }
-  $ parse 'begin; drop table order; commit;'
+  $ parse 'begin; set constraints all immediate; drop table order; commit;'
   x.sql cannot be read.
     Here there is "order", a word that no name can be, where the grammar has a name. [line 1]
   [2]
-  $ parse 'begin; drop table a;'
+  $ parse 'begin; set constraints all immediate; drop table a;'
   x.sql cannot be read.
     Here the text ends, where the grammar has "drop" or "commit". [line 2]
   [2]
-  $ parse 'begin; drop table a; drop index b; commit;'
+  $ parse 'begin; set constraints all immediate; drop table a; drop index b; commit;'
   x.sql cannot be read.
     Here there is "index", where the grammar has "table". [line 1]
   [2]
-  $ parse 'begin; alter table a alter column b type text using c::text; commit;'
+  $ parse 'begin; set constraints all immediate; alter table a alter column b type text using c::text; commit;'
   x.sql as sql-change
   
   Does not hold (1)
@@ -420,6 +525,8 @@ the rows that are there.
   $ transform print retype.model sql-change | tee retype.sql
   begin;
   
+  set constraints all immediate;
+  
   create table u (
     id smallint not null generated by default as identity,
     name character varying(9) default 'none' not null,
@@ -439,7 +546,7 @@ the rows that are there.
   $ transform parse retype.sql sql-change > back.model
   $ transform same retype.model back.model
   The same, but for what things are called here.
-  $ parse 'begin; alter table t alter column x set; commit;'
+  $ parse 'begin; set constraints all immediate; alter table t alter column x set; commit;'
   x.sql as sql-change
   
   Does not hold (1)

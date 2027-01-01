@@ -26,6 +26,8 @@ It is what its file says: from the one to the other there is nothing to do.
   $ change now next
   begin;
   
+  set constraints all immediate;
+  
   commit;
 
 The next change drops a key and an index by the names that they have there.
@@ -34,6 +36,8 @@ The next change drops a key and an index by the names that they have there.
   $ transform parse plain.sql sql > plain.model
   $ change now plain
   begin;
+  
+  set constraints all immediate;
   
   alter table copy drop constraint copy_set_aside_for_fkey;
   

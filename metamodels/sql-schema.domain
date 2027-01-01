@@ -302,6 +302,14 @@ must hold:
     when: {i} is on {t}
     then: {c} is in {t}
 
+  an index has a column once
+    for each: {i: index}, {p: index part}, {q: index part}, {c: column}
+    when: {p} is in {i}
+    when: {q} is in {i}
+    when: {p} is of {c}
+    when: {q} is of {c}
+    then: {p} is {q}
+
   only a text is found by like
     for each: {p: index part}, {c: column}
     when: {p} compares by some {way}

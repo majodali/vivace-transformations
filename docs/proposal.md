@@ -1,7 +1,7 @@
 # Transformation metamodel: proposal
 
 > **Status: proposed 2026-12-20; ruled the same day (§8). Steps 1 to 4 of §9 are built ([reference](reference.md)). §7 is built. §10 is ruled and built. §11, SQL, is ruled and built. §12, property graphs, is ruled and built. §13, TypeScript, is ruled and built. §14, OCaml, is ruled and built. §15, types from the data model, is ruled and built. §16, more for clients, is ruled and built. §17, stricter
-> parsing, is ruled and built. §18, lists, two steps and pages of lookups, is ruled and built. §19, indexes, is ruled and built. §20, changing a database that is in use, is ruled and built. §21, reading the schema that a database has, is ruled and built. §22, more types and defaults, is ruled and built. §23, keys, indexes and checks, is ruled, and its steps 33 and 34 are built.** The example in §5 was
+> parsing, is ruled and built. §18, lists, two steps and pages of lookups, is ruled and built. §19, indexes, is ruled and built. §20, changing a database that is in use, is ruled and built. §21, reading the schema that a database has, is ruled and built. §22, more types and defaults, is ruled and built. §23, keys, indexes and checks, is ruled, and and built.** The example in §5 was
 > worked by hand. §8 records the rulings.
 
 ## 1. Purpose and scope
@@ -5339,7 +5339,7 @@ partial indexes, functions and triggers, views, columns named with a word such a
 
 ## 23. Keys, indexes and checks
 
-> **Proposed 2026-12-31, ruled as proposed 2026-12-31 (§23.9). Steps 33 and 34 are built.** The metamodel and the SQL grammar are drafted and ran on the tool, but for
+> **Proposed 2026-12-31, ruled as proposed 2026-12-31 (§23.9), and built.** The metamodel and the SQL grammar are drafted and ran on the tool, but for
 > what §23.2 adds to the language. The dump and the steps of a change were tried by hand in PostgreSQL 16.
 > This is the last section on databases for now (§23.8).
 
@@ -5457,6 +5457,15 @@ that nobody has read, for two reasons:
   that is filled and then made `not null` in one transaction gives `cannot ALTER TABLE because it has
   pending trigger events`. With this line it went through.
 
+Found when it was built:
+
+- **A name decides before what a thing says.** If the new schema gives the name of an old index to one that says something
+  else, the old one goes, also if another new one without a name says what it said.
+- **Two of a kind can say the same**, and then only their names tell them apart. If one of the two has no name in the new
+  schema, it is made anew at each change. The result is right, but the work is for nothing.
+- **A name that PostgreSQL gave is worked out only if there is no doubt.** For what has several columns, or shares its column
+  with another of its kind without a name, the old schema must say the name. One read from a dump always does.
+
 ### 23.6 The other documents
 
 - `sql from records` makes the pairs and the parts. Its schemas say the same as now.
@@ -5474,6 +5483,7 @@ that nobody has read, for two reasons:
   another form. None of the databases has one.
 - A list of one text is refused: PostgreSQL makes an `=` of it.
 - `deferrable` without `initially deferred` is refused.
+- An index has each column once. PostgreSQL would take `(name, name text_pattern_ops)` too.
 - PostgreSQL makes one key of a unique key and a primary key of the same columns. Our schema then has one that its dump
   has not.
 - A text with a double quote in it is refused, also in a check, as everywhere in a model.
@@ -5514,7 +5524,9 @@ Each gets a section of its own, with examples that are not a library.
     dump, and Oscar's without its view, are read whole and printed as SQL. Made from that in an empty database, they
     are read again as the same schema.
     *Built 2027-01-01.* PostgreSQL 16 made the same dump of Django again, line by line. Oscar's differs in 11 keys of
-    several columns, which have the order of the table (§23.7). 90 random schemas came back the same too. Until step
-    35 `sql change` refuses what it does not know yet.
+    several columns, which have the order of the table (§23.7). 90 random schemas came back the same too.
 35. `sql-change` and `sql change`. *Done when* 80 random databases with keys, indexes and checks of every form are each
     changed three times, with their rows, and Django's schema is changed in a database that is in use.
+    *Built 2027-01-01.* All 80 had the schema that a new database gets, and every value that was kept. In
+    Django's, with 40 rows in 13 of its 14 tables, one change gave a table and a column other names, dropped one of each, made a table with a
+    check, filled a column that is looked at last and made it required, and gave three foreign keys `on delete cascade`.
