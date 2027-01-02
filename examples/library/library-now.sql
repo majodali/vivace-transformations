@@ -36,13 +36,13 @@ create table visit (
   constraint visit_pkey primary key (member, day)
 );
 
-alter table copy add constraint copy_set_aside_for_fkey foreign key (kept_for) references member;
-alter table copy add constraint copy_title_fkey foreign key (title) references title;
-alter table hold add constraint hold_member_fkey foreign key (member) references member;
-alter table hold add constraint hold_title_fkey foreign key (title) references title;
-alter table loan add constraint loan_copy_fkey foreign key (copy) references copy;
-alter table loan add constraint loan_member_fkey foreign key (member) references member;
-alter table visit add constraint visit_member_fkey foreign key (member) references member;
+alter table copy add constraint copy_set_aside_for_fkey foreign key (kept_for) references member (name);
+alter table copy add constraint copy_title_fkey foreign key (title) references title (name);
+alter table hold add constraint hold_member_fkey foreign key (member) references member (name);
+alter table hold add constraint hold_title_fkey foreign key (title) references title (name);
+alter table loan add constraint loan_copy_fkey foreign key (copy) references copy (name);
+alter table loan add constraint loan_member_fkey foreign key (member) references member (name);
+alter table visit add constraint visit_member_fkey foreign key (member) references member (name);
 
 create index copy_set_aside_for_idx on copy (kept_for);
 create index copy_title_idx on copy (title);

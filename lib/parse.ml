@@ -66,7 +66,7 @@ let line_of text pos =
 let found (g : Grammar.t) text pos =
   let n = String.length text in
   let in_quotes =
-    if g.in_quotes && pos < n && text.[pos] = '"' then
+    if g.in_quotes <> Never && pos < n && text.[pos] = '"' then
       Option.map
         (fun stop -> String.sub text (pos + 1) (stop - pos - 1))
         (String.index_from_opt text (pos + 1) '"')
@@ -76,7 +76,12 @@ let found (g : Grammar.t) text pos =
   else if in_quotes <> None then
     let there = Option.get in_quotes in
     sprintf "there is %s in double quotes%s" (quoted there)
-      (if Grammar.reserved g there then ", a word that no name can be"
+      (if g.in_quotes = Needed then
+         if Grammar.fits g there && not (Grammar.reserved g there) then
+           ", a name that needs none"
+         else if Grammar.fits_quotes there then ""
+         else ", which is no name here"
+       else if Grammar.reserved g there then ", a word that no name can be"
        else if Grammar.fits g there then ""
        else ", which is no name here")
   else
@@ -181,14 +186,20 @@ let read (g : Grammar.t) text : (state, int * string) result =
           done;
           let name = Grammar.as_read g (String.sub text pos (!i - pos)) in
           if Grammar.reserved g name then None else Some (name, pos, !i))
-        else if g.in_quotes && pos < n && text.[pos] = '"' then
+        else if g.in_quotes <> Never && pos < n && text.[pos] = '"' then
           (* Within quotes a capital is not a small letter. *)
           Option.bind
             (String.index_from_opt text (pos + 1) '"')
             (fun stop ->
               let name = String.sub text (pos + 1) (stop - pos - 1) in
-              if Grammar.fits g name && not (Grammar.reserved g name) then
-                Some (name, pos, stop + 1)
+              let plain =
+                Grammar.fits g name && not (Grammar.reserved g name)
+              in
+              if
+                if g.in_quotes = Needed then
+                  (not plain) && Grammar.fits_quotes name
+                else plain
+              then Some (name, pos, stop + 1)
               else None)
         else None)
   in
@@ -419,7 +430,39 @@ let read (g : Grammar.t) text : (state, int * string) result =
                    { st with taken = { spot; about = env; took } :: st.taken }
                | _ -> st)
              st alls)
-    | Each { var; kind; any_order; layout; line = l } ->
+    | Each
+        {
+          var;
+          kind;
+          any_order;
+          by_place = Some (f, within);
+          layout;
+          line = again;
+        } ->
+        (* What is there already, one after the other, and all of it. *)
+        let there = List.assoc within env in
+        let all =
+          List.filter_map
+            (function
+              | f', [ x; y ] when f' = f && y = there -> Some x | _ -> None)
+            st.facts
+          |> List.sort compare
+        in
+        let l = { again with wheres = [] } in
+        let spot = st.pos in
+        let* st, _ =
+          List.fold_left
+            (fun acc x ->
+              let* st, first = acc in
+              let* st = if first then Some st else between layout st in
+              let* st = line (env @ [ (var, x) ]) st l in
+              Some (st, false))
+            (Some (st, true))
+            all
+        in
+        let took = Listed { var; kind; any_order; line = again; all } in
+        Some { st with taken = { spot; about = env; took } :: st.taken }
+    | Each { var; kind; any_order; by_place = None; layout; line = l } ->
         let once = once p env ~var ~kind l in
         let rec more st all =
           match Option.bind (between layout st) once with
@@ -565,6 +608,7 @@ let model (g : Grammar.t) ~name text : (read, int * string) result =
     (fun st ->
       let labels = labels g st in
       let problems = ref [] in
+      let follows = ref [] in
       let problem at s =
         let p = (line_of text at, s) in
         if not (List.mem p !problems) then problems := !problems @ [ p ]
@@ -698,9 +742,15 @@ let model (g : Grammar.t) ~name text : (read, int * string) result =
                     let names =
                       List.map (fun (v, (_, n, _)) -> (v, n)) sought
                     in
-                    problem at
-                      (sprintf "The text does not say that %s."
-                         (Condition.render (names @ common envs) w.text));
+                    let said =
+                      sprintf "The text does not say that %s."
+                        (Condition.render (names @ common envs) w.text)
+                    in
+                    (* What is not about a name here may only follow from
+                       another name that is not found. *)
+                    if List.exists (fun (v, _) -> Grammar.mentions v w) sought
+                    then problem at said
+                    else follows := (at, said) :: !follows;
                     []
                 | envs -> go envs rest)
           in
@@ -765,6 +815,8 @@ let model (g : Grammar.t) ~name text : (read, int * string) result =
           if ready <> [] then go ())
       in
       go ();
+      if !problems = [] then
+        List.iter (fun (at, s) -> problem at s) (List.rev !follows);
       let facts =
         List.rev_map settle st.facts
         |> List.filter_map (function

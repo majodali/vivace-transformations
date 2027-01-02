@@ -2,11 +2,13 @@ domain: pg-dump
 about: what pg_dump writes of the tables of one PostgreSQL schema
 
 kinds: table, column
-nameless kinds: numbering, primary key, unique key, foreign key, index (indexes)
+nameless kinds: numbering, primary key, unique key, foreign key, pair, index (indexes), index part, check, option
 
 values:
   sort: text, character varying, numeric, integer, smallint, bigint, double precision, boolean, date, timestamp with time zone, uuid, jsonb, json
   start: true, false, now(), gen_random_uuid()
+  answer: cascade, set null, set default, restrict
+  way: varchar_pattern_ops, text_pattern_ops
 
 facts:
   {column} is in {table}
@@ -63,21 +65,75 @@ facts:
   {column} counts in {unique key}
     about: It is one of the columns that differ.
 
-  {foreign key} is from {column}
-    about: Each value of the column is in a row elsewhere.
-    exactly one {column}
-  {foreign key} leads to {column}
-    about: That is where the value is.
-    exactly one {column}
+  {foreign key} is on {table}
+    about: Its rows lead somewhere.
+    exactly one {table}
+  {foreign key} leads to {table}
+    about: That is where the row is.
+    exactly one {table}
   {foreign key} is called {text}
     about: Its name in the database.
     exactly one {text}
-
-  {index} is of {column}
-    about: The database finds rows by the column without reading them all.
+  {foreign key} answers a deletion with {answer}
+    about: What happens to its rows when the row that they lead to goes. Without one, that is refused.
+    at most one {answer}
+  {foreign key} answers a new key with {answer}
+    about: What happens to its rows when the key of the row that they lead to changes. The same.
+    at most one {answer}
+  {foreign key} is looked at last
+    about: At the end of the transaction, and not at each statement.
+  {pair} is in {foreign key}
+    about: The foreign key holds two columns together.
+    exactly one {foreign key}
+    in order
+  {pair} is from {column}
+    about: Its value is in a row elsewhere.
     exactly one {column}
+  {pair} leads to {column}
+    about: That is where the value is.
+    exactly one {column}
+
+  {index} is on {table}
+    about: The database finds rows of the table without reading them all.
+    exactly one {table}
   {index} is called {text}
     about: Its name in the database.
+    exactly one {text}
+  {index} is unique
+    about: No two rows have the same values in its columns.
+  {index part} is in {index}
+    about: Rows are found by the first part, and among those by the next.
+    exactly one {index}
+    in order
+  {index part} is of {column}
+    about: Rows are found by its values.
+    exactly one {column}
+  {index part} compares by {way}
+    about: Then it finds the texts that begin in one way, as `like` asks.
+    at most one {way}
+  {index part} goes down
+    about: From the last value to the first.
+
+  {check} is on {table}
+    about: No row of the table is otherwise.
+    exactly one {table}
+  {check} is of {column}
+    about: A row in which the column holds something else is refused. Nothing at all is taken.
+    exactly one {column}
+  {check} is called {text}
+    about: Its name in the database.
+    exactly one {text}
+  {check} wants at least {number}
+    about: A smaller one is refused.
+    at most one {number}
+  {check} wants at most {number}
+    about: A larger one is refused.
+    at most one {number}
+  {option} is of {check}
+    about: The column holds one of these.
+    exactly one {check}
+  {option} says {text}
+    about: This is it.
     exactly one {text}
 
 must hold:

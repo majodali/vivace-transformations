@@ -149,8 +149,21 @@ rules:
   the foreign key of {f: field}: a foreign key
     when: {f} points to {r: record type}
     so that:
-      it is from the column of {f}
+      it is on the table of {s}
+        when: {f} is in {s: record type}
       it leads to the table of {r}
+
+  the pair of {f: field}: a pair
+    when: {f} points to {r: record type}
+    so that:
+      it is in the foreign key of {f}
+      it is from the column of {f}
+      it leads to the number of {r}
+        when: {r} is known by a number
+      it leads to the column of {i}
+        when: {r} is known by its own key
+        when: {i: field} is in {r}
+        when: {i} identifies its record
 
   the index of {f: field}: an index
     about: What a record is pointed to by is looked for.
@@ -158,4 +171,13 @@ rules:
     when: it is not so that {f} is all of its key
     when: it is not so that {f} has no index
     so that:
+      it is on the table of {r}
+        when: {f} is in {r: record type}
+
+  the index part of {f: field}: an index part
+    when: {f} points to some {record type}
+    when: it is not so that {f} is all of its key
+    when: it is not so that {f} has no index
+    so that:
+      it is in the index of {f}
       it is of the column of {f}

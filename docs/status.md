@@ -1,7 +1,7 @@
 # Status and next steps
 
-For a new session picking this project up. Last updated 2026-12-29, with
-stricter parsing ([proposal.md §17](proposal.md#17-a-text-that-agrees-with-itself)).
+For a new session picking this project up. Last updated 2027-01-01, with
+keys, indexes and checks in SQL ([proposal.md §23](proposal.md)).
 
 ## What the project is
 
@@ -59,6 +59,9 @@ starting from it. There is no `main` branch yet.
 | 30. More types, their limits and defaults in SQL schemas and dumps (§22) | Built, tested; every type taken through PostgreSQL 16 and `pg_dump`. |
 | 31. The same in `sql change` (§22.5) | Built, tested; every pair of types tried in PostgreSQL 16, and 80 random databases changed three times each |
 | 32. The same in the clients, and columns left to the database (§22.6) | Built, tested; a table with every type added to, changed, read and paged by its time in TypeScript and OCaml, against PostgreSQL 16 |
+| 33. Facts that keep an order (E26), lists by place (E27), names in double quotes where needed (E28) (§23.2) | Built, tested |
+| 34. Keys of several columns, indexes and checks in SQL schemas and dumps, and in the clients (§23.3, §23.6) | Built, tested; Django and Oscar read from `pg_dump`, made anew in PostgreSQL 16 and read again as the same |
+| 35. Changes of keys, indexes and checks (§23.5) | Built, tested; 80 random databases changed three times each with their rows, and Django's in use, in PostgreSQL 16 |
 
 The CLI (`bin/main.ml`) has six commands:
 
@@ -211,7 +214,9 @@ graphs), §13.9 (TypeScript), §14.8 (OCaml), §15.9 (types), §16.8 and §18.9 
 clients), §19.7 (indexes), §20.9 (changing a database), §21.9
 (reading a database's schema) and §22.11 (more types) are done.**
 
-**Next is a section on the keys, indexes and checks of real databases** (§22.8, ruled in Q90): to be drafted.
+**All steps of §23.10 are built.** Next are two proposals. The work moves
+on from databases (the maintainer, 2026-12-31): from a database schema to a data model, and more general
+transformations from graph to graph (§23.8).
 
 The OCaml client is for the package `caqti` 3. CI compares the texts in TypeScript and OCaml,
 and does not compile them. The OCaml ones in `examples/library` are kept from `dune fmt` by
@@ -220,8 +225,8 @@ and does not compile them. The OCaml ones in `examples/library` are kept from `d
 Left open so far:
 
 - A vertex for a fact of three things (§12.8, Q29).
-- Keys, indexes and checks that real databases have and `sql-schema` does not (§22.8). They come
-  after §22.
+- Partial, covering and `gin` indexes, views, functions and triggers of real databases (Q96). Only if a use
+  needs them.
 
 **The direction** (the maintainer, 2026-12-23): several schema metamodels, not only SQL;
 later, types and database clients in various languages; and one grammar model for both

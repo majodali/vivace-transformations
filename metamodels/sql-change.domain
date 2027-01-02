@@ -3,14 +3,17 @@ about: the steps that take one PostgreSQL schema to another, with its rows
 
 kinds: table, column
 nameless kinds:
-  unique key, dropped constraint, dropped index (dropped indexes), renamed table
+  unique key, check, option, dropped constraint, dropped index (dropped indexes), renamed table
   renamed column, added column, dropped default, changed sort, filled gap, required column
-  new default, optional column, added key, key part, added foreign key, added index (added indexes)
+  new default, optional column, added check, added option, added key, key part
+  added foreign key, column pair, added index (added indexes), index part
   dropped column, dropped table
 
 values:
   sort: text, character varying, numeric, integer, smallint, bigint, double precision, boolean, date, timestamp with time zone, uuid, jsonb, json
   start: true, false, now(), gen_random_uuid()
+  answer: cascade, set null, set default, restrict
+  way: varchar_pattern_ops, text_pattern_ops
 
 facts:
   {column} is in {table}
@@ -56,9 +59,30 @@ facts:
     at most one {text}
   {column} counts in {unique key}
     about: It is one of the columns that differ.
+  {check} is on {table}
+    about: No row of the new table is otherwise.
+    exactly one {table}
+  {check} is of {column}
+    about: A row in which the column holds something else is refused. Nothing at all is taken.
+    exactly one {column}
+  {check} is called {text}
+    about: Its name, if it is given one.
+    at most one {text}
+  {check} wants at least {number}
+    about: A smaller one is refused.
+    at most one {number}
+  {check} wants at most {number}
+    about: A larger one is refused.
+    at most one {number}
+  {option} is of {check}
+    about: The column holds one of these.
+    exactly one {check}
+  {option} says {text}
+    about: This is it.
+    exactly one {text}
 
   {dropped constraint} is on the table {text}
-    about: A foreign key, a unique key or a primary key goes from this table.
+    about: A foreign key, a unique key, a primary key or a check goes from this table.
     exactly one {text}
   {dropped constraint} is called {text}
     about: Its name in the database.
@@ -188,6 +212,28 @@ facts:
     about: The column.
     exactly one {text}
 
+  {added check} is on the table {text}
+    about: No row of the table is otherwise. If one is, the change fails.
+    exactly one {text}
+  {added check} is of the column {text}
+    about: A row in which the column holds something else is refused. Nothing at all is taken.
+    exactly one {text}
+  {added check} is called {text}
+    about: Its name, if it is given one.
+    at most one {text}
+  {added check} wants at least {number}
+    about: A smaller one is refused.
+    at most one {number}
+  {added check} wants at most {number}
+    about: A larger one is refused.
+    at most one {number}
+  {added option} is of {added check}
+    about: The column holds one of these.
+    exactly one {added check}
+  {added option} says {text}
+    about: This is it.
+    exactly one {text}
+
   {added key} is on the table {text}
     about: No two rows of the table have the same values in its columns.
     exactly one {text}
@@ -204,27 +250,53 @@ facts:
     exactly one {text}
 
   {added foreign key} is on the table {text}
-    about: A column of this table points to a row elsewhere.
+    about: Its rows lead somewhere.
     exactly one {text}
   {added foreign key} is called {text}
     about: Its name, if it is given one.
     at most one {text}
-  {added foreign key} is from the column {text}
-    about: The column.
-    exactly one {text}
   {added foreign key} leads to the table {text}
     about: That is where the row is.
     exactly one {text}
+  {added foreign key} answers a deletion with {answer}
+    about: What happens to its rows when the row that they lead to goes. Without one, that is refused.
+    at most one {answer}
+  {added foreign key} answers a new key with {answer}
+    about: What happens to its rows when the key of the row that they lead to changes. The same.
+    at most one {answer}
+  {added foreign key} is looked at last
+    about: At the end of the transaction, and not at each statement.
+  {column pair} is in {added foreign key}
+    about: The foreign key holds two columns together.
+    exactly one {added foreign key}
+    in order
+  {column pair} is from the column {text}
+    about: Its value is in a row elsewhere.
+    exactly one {text}
+  {column pair} leads to the column {text}
+    about: That is where the value is.
+    exactly one {text}
 
   {added index} is on the table {text}
-    about: The database finds rows of this table by a column.
+    about: The database finds rows of this table without reading them all.
     exactly one {text}
   {added index} is called {text}
     about: Its name, if it is given one.
     at most one {text}
-  {added index} is of the column {text}
-    about: The column.
+  {added index} is unique
+    about: No two rows have the same values in its columns.
+  {index part} is in {added index}
+    about: Rows are found by the first part, and among those by the next.
+    exactly one {added index}
+    in order
+  {index part} is of the column {text}
+    about: Rows are found by its values.
     exactly one {text}
+  {index part} compares by {way}
+    about: Then it finds the texts that begin in one way, as `like` asks.
+    at most one {way}
+  {index part} goes down
+    about: From the last value to the first.
 
   {dropped column} is in the table {text}
     about: A column of this table goes, with its values.
@@ -246,6 +318,27 @@ must hold:
   a key that is added has a column
     for each: {k: added key}
     then: some {key part} is of {k}
+  a foreign key that is added has a pair
+    for each: {k: added foreign key}
+    then: some {column pair} is in {k}
+  an index that is added has a part
+    for each: {i: added index}
+    then: some {index part} is in {i}
+  a check wants something
+    for each: {k: check}
+    either: {k} wants at least some {number}
+    or: {k} wants at most some {number}
+    or: some {option} is of {k}
+  a check that is added wants something
+    for each: {k: added check}
+    either: {k} wants at least some {number}
+    or: {k} wants at most some {number}
+    or: some {added option} is of {k}
+  a check is of a column of its table
+    for each: {k: check}, {c: column}, {t: table}
+    when: {k} is of {c}
+    when: {k} is on {t}
+    then: {c} is in {t}
   a new default is one thing
     for each: {d: new default}
     either: {d} starts as the text some {text}

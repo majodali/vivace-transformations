@@ -1,7 +1,8 @@
 # What pg_dump writes of a schema, with --schema-only --no-owner --no-privileges
 # (docs/proposal.md, 21.4). What is not here is refused, and not passed over: a change must not
 # be worked out from half a schema. What is passed over are comments and the settings at the
-# top. The words that no name can be are those that PostgreSQL 16 lists as reserved.
+# top. The words that no name can be
+# are those that PostgreSQL 16 puts in double quotes: all that it lists as more than unreserved.
 
 grammar: pg-dump
 of: pg-dump
@@ -9,22 +10,29 @@ of: pg-dump
 words:
   name: a small letter or "_", then small letters, digits or "_"
   in any case
-  or in double quotes
+  or in double quotes where needed
   but not:
     "all", "analyse", "analyze", "and", "any", "array", "as", "asc", "asymmetric"
-    "authorization", "binary", "both", "case", "cast", "check", "collate", "collation"
-    "column", "concurrently", "constraint", "create", "cross", "current_catalog"
-    "current_date", "current_role", "current_schema", "current_time"
-    "current_timestamp", "current_user", "default", "deferrable", "desc", "distinct"
-    "do", "else", "end", "except", "false", "fetch", "for", "foreign", "freeze", "from"
-    "full", "grant", "group", "having", "ilike", "in", "initially", "inner"
-    "intersect", "into", "is", "isnull", "join", "lateral", "leading", "left", "like"
-    "limit", "localtime", "localtimestamp", "natural", "not", "notnull", "null"
-    "offset", "on", "only", "or", "order", "outer", "overlaps", "placing", "primary"
-    "references", "returning", "right", "select", "session_user", "similar", "some"
-    "symmetric", "system_user", "table", "tablesample", "then", "to", "trailing"
-    "true", "union", "unique", "user", "using", "variadic", "verbose", "when", "where"
-    "window", "with"
+    "authorization", "between", "bigint", "binary", "bit", "boolean", "both", "case"
+    "cast", "char", "character", "check", "coalesce", "collate", "collation", "column"
+    "concurrently", "constraint", "create", "cross", "current_catalog", "current_date"
+    "current_role", "current_schema", "current_time", "current_timestamp"
+    "current_user", "dec", "decimal", "default", "deferrable", "desc", "distinct", "do"
+    "else", "end", "except", "exists", "extract", "false", "fetch", "float", "for"
+    "foreign", "freeze", "from", "full", "grant", "greatest", "group", "grouping"
+    "having", "ilike", "in", "initially", "inner", "inout", "int", "integer"
+    "intersect", "interval", "into", "is", "isnull", "join", "json_array"
+    "json_arrayagg", "json_object", "json_objectagg", "lateral", "leading", "least"
+    "left", "like", "limit", "localtime", "localtimestamp", "national", "natural"
+    "nchar", "none", "normalize", "not", "notnull", "null", "nullif", "numeric"
+    "offset", "on", "only", "or", "order", "out", "outer", "overlaps", "overlay"
+    "placing", "position", "precision", "primary", "real", "references", "returning"
+    "right", "row", "select", "session_user", "setof", "similar", "smallint", "some"
+    "substring", "symmetric", "system_user", "table", "tablesample", "then", "time"
+    "timestamp", "to", "trailing", "treat", "trim", "true", "union", "unique", "user"
+    "using", "values", "varchar", "variadic", "verbose", "when", "where", "window"
+    "with", "xmlattributes", "xmlconcat", "xmlelement", "xmlexists", "xmlforest"
+    "xmlnamespaces", "xmlparse", "xmlpi", "xmlroot", "xmlserialize", "xmltable"
 
 skip: spaces, line ends, "--" to the end of its line, "\restrict " to the end of its line, "\unrestrict " to the end of its line, "SET statement_timeout" to the end of its line, "SET lock_timeout" to the end of its line, "SET idle_in_transaction_session_timeout" to the end of its line, "SET transaction_timeout" to the end of its line, "SET client_encoding" to the end of its line, "SET standard_conforming_strings" to the end of its line, "SET check_function_bodies" to the end of its line, "SET xmloption" to the end of its line, "SET client_min_messages" to the end of its line, "SET row_security" to the end of its line, "SET default_tablespace" to the end of its line, "SET default_table_access_method" to the end of its line, "SELECT pg_catalog.set_config" to the end of its line
 
@@ -44,8 +52,11 @@ text:
 
   the table {t: table}:
     "CREATE TABLE public." the name of {t} " ("
-    each {c: column}, on a line of its own, with "," between: the column {c}
-      when: {c} is in {t}
+    in any order, on a line of its own, with "," between:
+      each {c: column}: the column {c}
+        when: {c} is in {t}
+      each {k: check}: the check {k}
+        when: {k} is on {t}
     ")" ";"
 
   the column {c: column}:
@@ -90,19 +101,105 @@ text:
       when: {c} counts in {u}
     ")" ";"
 
-  the index {i: index}:
-    "CREATE INDEX " {n: text} as a name " ON public." the name of {t: table} " USING btree (" the name of {c: column} ");"
+  the check {k: check}:
+    "CONSTRAINT " {n: text} as a name " CHECK ("
+      when: {k} is called {n}
+    either: "((" the name of {c: column} " >= " {a: number} ") AND (" the name of {d: column} " <= " {b: number} "))"
+      where: {k} is on {t: table}
       where: {c} is in {t}
+      where: {d} is in {t}
+      when: {k} is of {c}
+      when: {k} is of {d}
+      when: {k} wants at least {a}
+      when: {k} wants at most {b}
+    or: "(" the name of {c: column} " >= " {a: number} ")"
+      where: {k} is on {t: table}
+      where: {c} is in {t}
+      when: {k} is of {c}
+      when: {k} wants at least {a}
+    or: "(" the name of {c: column} " <= " {b: number} ")"
+      where: {k} is on {t: table}
+      where: {c} is in {t}
+      when: {k} is of {c}
+      when: {k} wants at most {b}
+    or: "((" the name of {c: column} ")::text = ANY ((ARRAY[" the long options of {k} "])::text[]))"
+      where: {k} is on {t: table}
+      where: {c} is in {t}
+      when: {k} is of {c}
+      when: {c} holds character varying
+    or: "(" the name of {c: column} " = ANY (ARRAY[" the options of {k} "]))"
+      where: {k} is on {t: table}
+      where: {c} is in {t}
+      when: {k} is of {c}
+      when: {c} holds text
+    ")"
+
+  the long options of {k: check}:
+    each {o: option}, with ", " between: the option {o} "::character varying"
+      when: {o} is of {k}
+
+  the options of {k: check}:
+    each {o: option}, with ", " between: the option {o} "::text"
+      when: {o} is of {k}
+
+  the option {o: option}:
+    {t: text} in single quotes
+      when: {o} says {t}
+
+  the index {i: index}:
+    "CREATE "
+    maybe: "UNIQUE "
+      when: {i} is unique
+    "INDEX " {n: text} as a name " ON public." the name of {t: table} " USING btree ("
       when: {i} is called {n}
-      when: {i} is of {c}
+      when: {i} is on {t}
+    each {p: index part}, with ", " between: the index part {p}
+      when: {p} is in {i}
+    ");"
+
+  the index part {p: index part}:
+    the name of {c: column}
+      where: {p} is in {i: index}
+      where: {i} is on {t: table}
+      where: {c} is in {t}
+      when: {p} is of {c}
+    maybe: " " {w: way}
+      when: {p} compares by {w}
+    maybe: " DESC"
+      when: {p} goes down
 
   the foreign key {k: foreign key}:
-    "ALTER TABLE ONLY public." the name of {t: table} " ADD CONSTRAINT " {n: text} as a name " FOREIGN KEY (" the name of {c: column} ") REFERENCES public." the name of {o: table} "(" the name of {d: column} ");"
-      where: {c} is in {t}
-      where: {d} is in {o}
+    "ALTER TABLE ONLY public." the name of {t: table} " ADD CONSTRAINT " {n: text} as a name " FOREIGN KEY ("
+      when: {k} is on {t}
       when: {k} is called {n}
-      when: {k} is from {c}
-      when: {k} leads to {d}
+    each {p: pair}, with ", " between: the source {p}
+      when: {p} is in {k}
+    ") REFERENCES public." the name of {o: table} "("
+      when: {k} leads to {o}
+    each {p: pair}, with ", " between: the target {p}
+      where: {p} is in {k}
+    ")"
+    maybe: " ON UPDATE " {a: answer}
+      when: {k} answers a new key with {a}
+    maybe: " ON DELETE " {a: answer}
+      when: {k} answers a deletion with {a}
+    maybe: " DEFERRABLE INITIALLY DEFERRED"
+      when: {k} is looked at last
+    ";"
+
+  the source {p: pair}:
+    the name of {c: column}
+      where: {p} is in {k: foreign key}
+      where: {k} is on {t: table}
+      where: {c} is in {t}
+      when: {p} is from {c}
+
+  the target {p: pair}:
+    the name of {c: column}
+      where: {p} is in {k: foreign key}
+      where: {k} leads to {t: table}
+      where: {c} is in {t}
+      when: {p} leads to {c}
 
   the type of {c: column}:
     either: "character varying(" {n: number} ")"

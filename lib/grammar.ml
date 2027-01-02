@@ -41,6 +41,10 @@ type piece =
       kind : string;
       any_order : bool;
           (** its order in a text is not held to that elsewhere *)
+      by_place : (int * string) option;
+          (** it goes through what an earlier list put, by this fact that keeps
+              an order, in the thing so called here: one after the other, and
+              all of them *)
       layout : layout;
       line : line;
     }  (** with [wheres], it names again what is written elsewhere *)
@@ -67,6 +71,13 @@ type word = { first : chars; rest : chars option }
 
 type skip = One of char | To_line_end of string
 
+type quotes =
+  | Never
+  | Allowed
+      (** a name can also be read in double quotes, and none is printed *)
+  | Needed
+      (** what is no name otherwise is one in double quotes, and only that *)
+
 type t = {
   name : string;
   about : string;
@@ -74,7 +85,7 @@ type t = {
   word : word;  (** what a name can be *)
   word_written : string;
   any_case : bool;  (** capitals are read as small letters *)
-  in_quotes : bool;  (** a name can also be read in double quotes *)
+  in_quotes : quotes;
   reserved : string list;  (** words that no name can be *)
   skip : skip list;
   parts : part list;
@@ -120,6 +131,30 @@ let matters (l : line) v =
        (function Name_of x | Part (_, x) -> x = v | _ -> false)
        l.items
   || List.exists (mentions v) l.whens
+
+(** What a name in double quotes can be, where they are needed. *)
+let fits_quotes name =
+  let n = String.length name in
+  n > 0
+  && name.[0] <> ' '
+  && name.[n - 1] <> ' '
+  && String.for_all
+       (function
+         | 'a' .. 'z' | 'A' .. 'Z' | '0' .. '9' | '_' | '-' | '$' | ' ' -> true
+         | _ -> false)
+       name
+  && not
+       (List.exists
+          (fun i -> name.[i] = ' ' && name.[i + 1] = ' ')
+          (List.init (n - 1) Fun.id))
+
+(** What a name can be, in words. *)
+let names_written (g : t) =
+  if g.in_quotes = Needed then
+    g.word_written
+    ^ "; or, in double quotes, letters, digits, single spaces, \"_\", \"-\" \
+       and \"$\""
+  else g.word_written
 
 let reserved (g : t) name = List.mem (as_read g name) g.reserved
 
@@ -391,7 +426,9 @@ let read ~(of_ : Metamodel.t) text : (checked, int * string) result =
         | None when Words.same c.text "in any case" ->
             once c.line "in any case" any_case ()
         | None when Words.same c.text "or in double quotes" ->
-            once c.line "or in double quotes" in_quotes c.line
+            once c.line "or in double quotes" in_quotes (c.line, Allowed)
+        | None when Words.same c.text "or in double quotes where needed" ->
+            once c.line "or in double quotes" in_quotes (c.line, Needed)
         | Some ("but not", v) ->
             List.concat_map
               (fun (line, v) ->
@@ -429,8 +466,8 @@ let read ~(of_ : Metamodel.t) text : (checked, int * string) result =
         | _ ->
             problem c.line
               "Under `words:` there is `name:`, which says what a name can be. \
-               There can also be `in any case`, `or in double quotes` and `but \
-               not:`."
+               There can also be `in any case`, `or in double quotes`, with or \
+               without `where needed`, and `but not:`."
       in
       List.iter
         (fun (n : Source.node) ->
@@ -736,18 +773,43 @@ let read ~(of_ : Metamodel.t) text : (checked, int * string) result =
                                  | _ -> false)
                                l.items
                         in
-                        if
-                          l.wheres <> []
-                          && (not (List.mem (Name_of var) l.items))
-                          && not (List.exists known_by l.wheres)
+                        let named =
+                          List.mem (Name_of var) l.items
+                          || List.exists known_by l.wheres
+                        in
+                        let by_place =
+                          match l.wheres with
+                          | [ { body = Fact (f, [ Ref a; Ref b ]); _ } ]
+                            when (not named) && (List.nth of_.forms f).in_order
+                                 && a = var && List.mem_assoc b scope ->
+                              Some (f, b)
+                          | _ -> None
+                        in
+                        let orders (w : Condition.t) =
+                          match w.body with
+                          | Fact (f, Ref a :: _) ->
+                              a = var && (List.nth of_.forms f).in_order
+                          | _ -> false
+                        in
+                        if any_order && List.exists orders (l.wheres @ l.whens)
                         then
+                          problem n.line
+                            (sprintf
+                               "The %s keep their order, by a fact that is `in \
+                                order`, so they cannot be `in any order`."
+                               (Metamodel.plural of_ kind));
+                        if l.wheres <> [] && (not named) && by_place = None then
                           problem n.line
                             (sprintf
                                "With `where:`, `each` names again what is \
                                 written elsewhere. Write `the name of {%s}` \
-                                here, or a value that a `where:` finds it by."
-                               var);
-                        Each { var; kind; any_order; layout; line = l })
+                                here, or a value that a `where:` finds it by. \
+                                Without these it goes by place: then its one \
+                                `where:` is a fact `in order`, that puts {%s} \
+                                in what was named before."
+                               var var);
+                        Each
+                          { var; kind; any_order; by_place; layout; line = l })
                       (line (scope @ [ (var, kind) ]) n.line rest n.children))
             | _ -> bad ())
       in
@@ -780,6 +842,26 @@ let read ~(of_ : Metamodel.t) text : (checked, int * string) result =
              `each`.";
         let head = String.sub n.text 0 (String.length n.text - 1) in
         let eaches = List.filter_map one n.children in
+        List.iteri
+          (fun i e ->
+            match e with
+            | Each { kind; line; _ }
+              when List.exists
+                     (fun (w : Condition.t) ->
+                       match w.body with
+                       | Fact (f, _) -> List.mem f (Metamodel.orders of_ kind)
+                       | _ -> false)
+                     line.whens
+                   && List.exists
+                        (function Each o -> o.kind = kind | _ -> false)
+                        (List.filteri (fun j _ -> j < i) eaches) ->
+                problem line.at
+                  (sprintf
+                     "The %s keep their order, by a fact that is `in order`, \
+                      so they stand under `in any order:` once."
+                     (Metamodel.plural of_ kind))
+            | _ -> ())
+          eaches;
         match layout (Words.after "in any order" head) with
         | Some l -> Some (Mixed (l, eaches))
         | None ->
@@ -876,7 +958,7 @@ let read ~(of_ : Metamodel.t) text : (checked, int * string) result =
         List.exists (fun (l : line) -> List.mem (Name_of v) l.items)
       in
       (match !in_quotes with
-      | Some at
+      | Some (at, _)
         when List.exists
                (fun p ->
                  List.exists
@@ -1107,7 +1189,8 @@ let read ~(of_ : Metamodel.t) text : (checked, int * string) result =
             (fun p ->
               List.filter_map
                 (function
-                  | Each { var; line; _ } when line.wheres <> [] ->
+                  | Each { var; line; by_place = None; _ }
+                    when line.wheres <> [] ->
                       Some (line, besides line var)
                   | _ -> None)
                 (flat p.body))
@@ -1194,7 +1277,7 @@ let read ~(of_ : Metamodel.t) text : (checked, int * string) result =
                   ~some:fst;
               word_written = Option.fold !word ~none:"" ~some:snd;
               any_case = !any_case <> None;
-              in_quotes = !in_quotes <> None;
+              in_quotes = Option.fold !in_quotes ~none:Never ~some:snd;
               reserved =
                 List.map
                   (if !any_case <> None then Words.lower else Fun.id)

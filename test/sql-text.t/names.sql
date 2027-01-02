@@ -10,6 +10,6 @@ create table b (
   primary key (id, a_id)
 );
 
-alter table a add foreign key (a_id) references b;
-alter table b add foreign key (a_id) references c;
-alter table c add foreign key (id) references a;
+alter table a add foreign key (a_id) references b (id);
+alter table b add foreign key (a_id) references c (id);
+alter table c add foreign key (id) references a (id);

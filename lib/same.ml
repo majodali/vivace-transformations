@@ -25,12 +25,35 @@ type verdict =
   | Facts_differ  (** facts of no thing at all *)
 
 let compare_models (mm : Metamodel.t) (a : Model.t) (b : Model.t) : verdict =
-  let ms = [ a; b ] in
+  (* That one thing comes right after another, where a fact keeps an order, is
+     as good as a fact of the two. One for each kind stands after the others. *)
+  let facts_known = List.length mm.forms in
+  let ordered =
+    List.filter_map
+      (fun (f : Metamodel.form) ->
+        if f.in_order then Some (List.hd f.slots).kind else None)
+      mm.forms
+    |> List.sort_uniq compare
+  in
+  let with_order (m : Model.t) =
+    let nth k = Option.get (List.find_index (( = ) k) ordered) + facts_known in
+    {
+      m with
+      facts =
+        m.facts
+        @ List.map (fun (k, x, y) -> (nth k, [ x; y ])) (Model.following mm m);
+    }
+  in
+  let ms = [ with_order a; with_order b ] in
   let all = models_things ms in
   let kinds i =
-    List.map
-      (fun (s : Metamodel.slot) -> s.kind)
-      (List.nth mm.forms i : Metamodel.form).slots
+    if i >= facts_known then
+      let k = List.nth ordered (i - facts_known) in
+      [ k; k ]
+    else
+      List.map
+        (fun (s : Metamodel.slot) -> s.kind)
+        (List.nth mm.forms i : Metamodel.form).slots
   in
   let is_thing k = not (Metamodel.is_value mm k) in
   (* The facts that speak of each thing. *)

@@ -1,0 +1,31 @@
+grammar: trips
+of: trips
+
+words:
+  name: a small letter, then small letters or "_"
+  or in double quotes where needed
+  but not: "towns", "trip", "sees", "sleeps"
+
+skip: spaces, line ends
+
+text:
+  the plan:
+    "towns "
+    each {t: town}, with ", " between: the name of {t}
+    each {t: trip}, on a line of its own: the trip {t}
+
+  the trip {t: trip}:
+    "trip " the name of {t} " sees "
+    each {s: stop}, with ", " between: the seeing {s}
+      when: {s} is in {t}
+    " sleeps "
+    each {s: stop}, with ", " between: the sleeping {s}
+      where: {s} is in {t}
+
+  the seeing {s: stop}:
+    the name of {t: town}
+      when: {s} is at {t}
+
+  the sleeping {s: stop}:
+    the name of {t: town}
+      when: {s} sleeps in {t}

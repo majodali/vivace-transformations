@@ -1,7 +1,7 @@
 # Transformation metamodel: proposal
 
 > **Status: proposed 2026-12-20; ruled the same day (§8). Steps 1 to 4 of §9 are built ([reference](reference.md)). §7 is built. §10 is ruled and built. §11, SQL, is ruled and built. §12, property graphs, is ruled and built. §13, TypeScript, is ruled and built. §14, OCaml, is ruled and built. §15, types from the data model, is ruled and built. §16, more for clients, is ruled and built. §17, stricter
-> parsing, is ruled and built. §18, lists, two steps and pages of lookups, is ruled and built. §19, indexes, is ruled and built. §20, changing a database that is in use, is ruled and built. §21, reading the schema that a database has, is ruled and built. §22, more types and defaults, is ruled and built.** The example in §5 was
+> parsing, is ruled and built. §18, lists, two steps and pages of lookups, is ruled and built. §19, indexes, is ruled and built. §20, changing a database that is in use, is ruled and built. §21, reading the schema that a database has, is ruled and built. §22, more types and defaults, is ruled and built. §23, keys, indexes and checks, is ruled, and and built.** The example in §5 was
 > worked by hand. §8 records the rulings.
 
 ## 1. Purpose and scope
@@ -5336,3 +5336,197 @@ partial indexes, functions and triggers, views, columns named with a word such a
     languages, against PostgreSQL.
     *Built 2026-12-30.* `jsonb` and `json` have a name each, as the text must say which it is to be read back.
     A list of JSON is refused, because `json` has no order.
+
+## 23. Keys, indexes and checks
+
+> **Proposed 2026-12-31, ruled as proposed 2026-12-31 (§23.9), and built.** The metamodel and the SQL grammar are drafted and ran on the tool, but for
+> what §23.2 adds to the language. The dump and the steps of a change were tried by hand in PostgreSQL 16.
+> This is the last section on databases for now (§23.8).
+
+### 23.1 How far it gets
+
+Four of the seven databases, and what of them can be read after this. Counted are the statements in the dump, by
+their form. pg-boss, graphile-worker and Logto are mostly functions, partial indexes and types of their own:
+
+| | Statements | Still refused | What they are |
+|---|---|---|---|
+| Django | 84 | none | |
+| Oscar | 751 | 1 | a materialized view |
+| Wagtail | 435 | 7 | three `gin` indexes, one partial index, columns with `collate` or `tsvector` |
+| MLflow | 311 | 9 | a trigger and its function, a sequence, two partial indexes, a computed column, `bytea` |
+
+A view can be left out of a dump with `pg_dump -T NAME`, and then Oscar is read whole too. The rest are PostgreSQL's
+own, and conditions and functions are programs. They stay refused, until a use needs them.
+
+### 23.2 What the language needs
+
+Three additions. The first two are for any metamodel, not for databases.
+
+**E26. A fact can keep an order.**
+
+    {index part} is in {index}
+      about: Rows are found by the first part, and among those by the next.
+      exactly one {index}
+      in order
+
+An index of `(a, b)` is another one than of `(b, a)`. A model already lists its things in an order, and a
+grammar prints and reads them in it. But nothing can ask for it, and `transform same` does not see it: today
+it says that the two indexes are the same, and so are the JSON texts `[1, 2]` and `[2, 1]`. With `in order`:
+
+- `same` tells two models apart if the things in one other thing are in another order.
+- A condition can ask `{p} is listed before {q}`, of two things that such a fact puts in the same thing.
+- What a rule makes is listed in the order of what it is made from, as now.
+- `each ... in any order` is refused for such things, as the order would be lost.
+
+The fact has two slots, both for things, and `exactly one` or `at most one` of the second. In `json` it would be
+the fact `{a: value} is in {b: value}`. There the members of an object would be told apart by their order too. That is
+stricter than JSON is, so `json` stays as it is until something needs it (Q92).
+
+**E27. A second list goes by place.** In `foreign key (a, b) references par (x, y)` nothing but its place says that
+`y` belongs to `b`. A list with a `where:` may do without a name if that `where:` is a fact that is `in order`:
+
+    each {p: pair}, with ", " between: the target {p}
+      where: {p} is in {k}
+
+Parsing then takes the pairs that are there, one after the other. Too few or too many is refused.
+
+**E28. A name is printed in double quotes where it must be.** A grammar that has `or in double quotes` reads them, and
+prints none. Oscar has a column `order`, so our own text of its schema could not be printed. With `or in double quotes
+where needed` a name that does not fit is printed in them, and quotes that are not needed are refused.
+
+### 23.3 The schema
+
+    alter table model_versions add foreign key (workspace, name) references registered_models (workspace, name)
+      on update cascade on delete cascade;
+    alter table page add foreign key (owner_id) references auth_user (id) deferrable initially deferred;
+
+    create index on page (locale_id, created_at desc);
+    create index on page (slug varchar_pattern_ops);
+    create unique index on line (basket_id, line_reference);
+
+    create table page (
+      ...
+      check (depth >= 0),
+      check (state in ('draft', 'live')),
+      primary key (id)
+    );
+
+In the model:
+
+| | Facts |
+|---|---|
+| Foreign key | is on a table, leads to a table, *answers a deletion with* or *a new key with* `cascade`, `set null`, `set default` or `restrict`, *is looked at last* |
+| Its pairs, in order | from a column, to a column |
+| Index | is on a table, is unique |
+| Its parts, in order | of a column, goes down, compares by `varchar_pattern_ops` or `text_pattern_ops` |
+| Check | is on a table, of one column, wants at least or at most a number, or has options |
+| Its options | a text each |
+
+What must hold, among others: a foreign key leads to the whole primary key, with the same types; what is set to null
+may be null; a check of numbers is of a whole number, and one of texts of a text; a check of texts has two or more.
+
+**A foreign key always says the columns that it leads to.** `references member` alone would mean the primary key in
+the order in which it was written, and that order the model does not keep. So the texts that we have change:
+`references member` becomes `references member (name)`.
+
+**A column can have several indexes.** That was refused, but Django has one to find a text and one for `like`.
+
+### 23.4 Checks
+
+The seven databases have 67 checks. 56 say from which number a column goes, as `quantity >= 0`, and 6 give a list
+of texts. These two forms are read, and nothing else. They are kept as facts, and not as a piece of SQL
+that nobody has read, for two reasons:
+
+- PostgreSQL writes a check in its own words. `n between 1 and 5` comes back as `((n >= 1) AND (n <= 5))`. As texts
+  the two would differ, and each change would drop the check and add it again.
+- A list of texts is what a data model calls a kind of value. On the way back from a database to a data model (§23.8) it
+  is worth having.
+
+### 23.5 Changes
+
+- **Foreign keys** are the same if they have the same pairs, the same answers, and are looked at at the same time.
+  Otherwise the old one is dropped and the new one added, and PostgreSQL looks at all rows.
+- **Indexes** are the same if they have the same parts in the same order, and both or neither are unique.
+- **Checks** are the same if they want the same of the same column. A new one that a row does not meet is
+  refused by PostgreSQL, and then nothing has changed.
+- **If a column changes its type, its checks are dropped before and added again after.** Otherwise PostgreSQL keeps
+  them in a form such as `ARRAY[('a'::character varying)::text, ...]`, which we could not read the next time.
+- **If a column goes**, PostgreSQL drops its checks and each index that has it, also one of several columns. What
+  should stay of those is then added.
+- **`set constraints all immediate;` comes right after `begin;`.** A key that is looked at last stands in the way: a column
+  that is filled and then made `not null` in one transaction gives `cannot ALTER TABLE because it has
+  pending trigger events`. With this line it went through.
+
+Found when it was built:
+
+- **A name decides before what a thing says.** If the new schema gives the name of an old index to one that says something
+  else, the old one goes, also if another new one without a name says what it said.
+- **Two of a kind can say the same**, and then only their names tell them apart. If one of the two has no name in the new
+  schema, it is made anew at each change. The result is right, but the work is for nothing.
+- **A name that PostgreSQL gave is worked out only if there is no doubt.** For what has several columns, or shares its column
+  with another of its kind without a name, the old schema must say the name. One read from a dump always does.
+
+### 23.6 The other documents
+
+- `sql from records` makes the pairs and the parts. Its schemas say the same as now.
+- `client from sql`: a foreign key of several columns gives one lookup that asks for all of them. Values are brought and
+  lists gathered along keys of one column only, and others are refused. The lookup is called after the table that the
+  key leads to, as `byShop`. If two lead to one table, a choice names one: `foreign key 2 is looked up as "by next shop"`.
+- Checks change nothing in the clients. That a list of texts gives a type of its own in TypeScript could come later.
+
+### 23.7 Limits to know of
+
+- The order of the columns in a primary or unique key is not kept, as now. It matters only for speed. 27 of the
+  keys in the seven databases have them in another order than their table. Nothing is lost by a change, but a database made anew from our text has them in
+  the order of the table.
+- Numbers below zero in a check are refused, and those too large for an `integer`. PostgreSQL writes them in
+  another form. None of the databases has one.
+- A list of one text is refused: PostgreSQL makes an `=` of it.
+- `deferrable` without `initially deferred` is refused.
+- An index has each column once. PostgreSQL would take `(name, name text_pattern_ops)` too.
+- PostgreSQL makes one key of a unique key and a primary key of the same columns. Our schema then has one that its dump
+  has not.
+- A text with a double quote in it is refused, also in a check, as everywhere in a model.
+
+### 23.8 What comes after
+
+The maintainer decided on 2026-12-31 that the work then moves on from databases, to two things:
+
+- **From a database schema to a data model.** It is the first way back up, from what a program has to what it means. It is a
+  test of how much a transformation can find out, and what must be chosen: which table is only a list of two keys, which column of texts
+  is a kind of value, which number is only a key.
+- **More general transformations from graph to graph.** What is known to be missing: a definition cannot use itself. So
+  "is reached from", over any number of steps, cannot be said. E26 is a first part of it, as order is something that
+  most graphs of programs and documents have.
+
+Each gets a section of its own, with examples that are not a library.
+
+### 23.9 Rulings
+
+| | Question | Ruling |
+|---|---|---|
+| Q91 | Can a fact be `in order`, with `is listed before` in conditions (E26)? | Yes. The other way is a fact that says which part comes next. Then nothing can say which index a part is in without a definition that uses itself |
+| Q92 | Does `json` stay without it for now? | Yes. The order of an object's members would count too |
+| Q93 | Does a second list go by place (E27), and are names printed in double quotes where needed (E28)? | Yes. Without the first there are no foreign keys of several columns, without the second no Oscar |
+| Q94 | Does a foreign key always say the columns that it leads to? | Yes. It changes the texts that we have, once |
+| Q95 | Are checks only a smallest and largest number, and a list of texts? | Yes. Others are refused, not kept as unread SQL |
+| Q96 | Do partial, covering and `gin` indexes, views, functions and triggers stay refused? | Yes, for now. They are PostgreSQL's own, and we move on. They may come back later, if a use needs them |
+| Q97 | Does each change begin with `set constraints all immediate`? | Yes. It does no harm where nothing is deferred |
+| Q98 | Do clients bring values only along keys of one column? | Yes. Lookups go by all of them |
+
+### 23.10 Building it
+
+33. E26, E27 and E28 in the language. *Done when* small models of ordered things are told apart, asked about,
+    printed and read, and what goes against the rules above is refused.
+    *Built 2026-12-31.* The SQL grammar of §23.3 ran on it whole. In double quotes a name can have letters, digits,
+    single spaces, `_`, `-` and `$`. A name with anything else could not stand in a model.
+34. `sql-schema`, `pg-dump`, both grammars, and the transformations to and from them. *Done when* Django's
+    dump, and Oscar's without its view, are read whole and printed as SQL. Made from that in an empty database, they
+    are read again as the same schema.
+    *Built 2027-01-01.* PostgreSQL 16 made the same dump of Django again, line by line. Oscar's differs in 11 keys of
+    several columns, which have the order of the table (§23.7). 90 random schemas came back the same too.
+35. `sql-change` and `sql change`. *Done when* 80 random databases with keys, indexes and checks of every form are each
+    changed three times, with their rows, and Django's schema is changed in a database that is in use.
+    *Built 2027-01-01.* All 80 had the schema that a new database gets, and every value that was kept. In
+    Django's, with 40 rows in 13 of its 14 tables, one change gave a table and a column other names, dropped one of each, made a table with a
+    check, filled a column that is looked at last and made it required, and gave three foreign keys `on delete cascade`.

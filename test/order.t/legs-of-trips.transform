@@ -1,0 +1,28 @@
+transformation: legs of trips
+about: the way from each stop to the one after it
+from: trips
+to: legs
+
+defines:
+  something lies between {a: stop} and {b: stop}
+    about: So the two are not one leg.
+    when: {a} is in {t: trip}
+    when: {c: stop} is in {t}
+    when: {a} is listed before {c}
+    when: {c} is listed before {b}
+  {a: stop} leads to {b: stop}
+    about: The one comes right after the other.
+    when: {a} is listed before {b}
+    when: it is not so that something lies between {a} and {b}
+
+rules:
+  the town {t: town}: a town
+    named: the name of {t}
+
+  the leg from {a: stop} to {b: stop}: a leg
+    when: {a} leads to {b}
+    so that:
+      it leaves the town {t}
+        when: {a} is at {t: town}
+      it reaches the town {t}
+        when: {b} is at {t: town}

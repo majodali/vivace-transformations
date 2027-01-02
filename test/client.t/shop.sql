@@ -18,5 +18,5 @@ create table seat (
   primary key (class_id, number)
 );
 create table country ( code text not null, title text, primary key (code) );
-alter table seat add foreign key (class_id) references class;
-alter table seat add foreign key (next_class_id) references class;
+alter table seat add foreign key (class_id) references class (id);
+alter table seat add foreign key (next_class_id) references class (id);

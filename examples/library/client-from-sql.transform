@@ -15,6 +15,9 @@ choices:
   {u: unique key} is looked up as {text}
     about: The name of the lookup that goes by it. Without one there is none.
     at most one {text}
+  {k: foreign key} is looked up as {text}
+    about: The name of the lookup that goes by all of its columns, if it is not that of the table that it leads to.
+    at most one {text}
   {t: table} is only read
     about: The program does not add, change or remove its records.
   {c: column} is left to the database
@@ -43,6 +46,25 @@ defines:
     about: There is no more than one row for each value of it.
     when: {c} is in the primary key
     when: it is not so that {c} shares its key
+  {k: foreign key} goes by {c: column}
+    about: The value there leads to the row, or a part of it does.
+    when: {p: pair} is in {k}
+    when: {p} is from {c}
+  {k: foreign key} takes several columns
+    about: No one of them leads to the row.
+    when: {p: pair} is in {k}
+    when: {q: pair} is in {k}
+    when: {p} is not {q}
+  {c: column} leads somewhere by itself
+    about: A foreign key goes by it, and by no other.
+    when: {k: foreign key} goes by {c}
+    when: it is not so that {k} takes several columns
+  {k: foreign key} can lead from many rows
+    about: It takes another column too to tell one row from another.
+    when: {k} is on {t: table}
+    when: {c: column} is in {t}
+    when: {c} is in the primary key
+    when: it is not so that {k} goes by {c}
   {c: column} has a type of its own in a client
     about: The others are a text and a whole number there.
     when: it is not so that {c} holds character varying
@@ -59,6 +81,23 @@ defines:
     when: it is not so that {c} is left to the database
 
 requires:
+  values are brought along foreign keys of one column
+    for each: {k: foreign key}, {c: column}
+    when: {k} brings {c} as some {text}
+    then: it is not so that {k} takes several columns
+  values are brought along two foreign keys of one column each
+    for each: {k: foreign key}, {j: foreign key}, {c: column}
+    when: {k} then {j} brings {c} as some {text}
+    then: it is not so that {k} takes several columns
+    then: it is not so that {j} takes several columns
+  lists are gathered along foreign keys of one column
+    for each: {k: foreign key}, {c: column}
+    when: {k} gathers {c} as some {text}
+    then: it is not so that {k} takes several columns
+  a foreign key of one column is looked up by the name of that
+    for each: {k: foreign key}
+    when: {k} is looked up as some {text}
+    then: {k} takes several columns
   a foreign key brings what is in the table it leads to
     for each: {k: foreign key}, {c: column}, {t: table}
     when: {k} brings {c} as some {text}
@@ -69,7 +108,7 @@ requires:
     for each: {k: foreign key}, {j: foreign key}, {c: column}, {t: table}, {o: column}
     when: {k} then {j} brings {c} as some {text}
     when: {k} leads to {t}
-    when: {j} is from {o}
+    when: {j} goes by {o}
     then: {o} is in {t}
   two foreign keys bring what is in the table the second leads to
     for each: {k: foreign key}, {j: foreign key}, {c: column}, {t: table}
@@ -79,7 +118,7 @@ requires:
   a foreign key gathers what is in the table it is from
     for each: {k: foreign key}, {c: column}, {o: column}, {t: table}
     when: {k} gathers {c} as some {text}
-    when: {k} is from {o}
+    when: {k} goes by {o}
     when: {o} is in {t}
     then: {c} is in {t}
   what is gathered is not JSON
@@ -151,7 +190,7 @@ rules:
 
   the property that {k: foreign key} brings from {c: column}: a property
     when: {k} brings {c} as {n: text}
-    when: {k} is from {o: column}
+    when: {k} goes by {o: column}
     when: {o} is in {t: table}
     named: {n} in snake_case
       when: names are in snake_case
@@ -180,7 +219,7 @@ rules:
 
   the property that {k: foreign key} then {j: foreign key} bring from {c: column}: a property
     when: {k} then {j} brings {c} as {n: text}
-    when: {k} is from {o: column}
+    when: {k} goes by {o: column}
     when: {o} is in {t: table}
     named: {n} in snake_case
       when: names are in snake_case
@@ -195,7 +234,7 @@ rules:
         when: {i: column} is in {first}
         when: {i} is in the primary key
       it goes on from the column the name of {g}
-        when: {j} is from {g: column}
+        when: {j} goes by {g: column}
       it is read from the table the name of {other}
         when: {j} leads to {other: table}
       it is read from the column the name of {c}
@@ -215,7 +254,7 @@ rules:
       it may be null
         when: it is not so that {o} is required
       it may be null
-        when: {j} is from {g: column}
+        when: {j} goes by {g: column}
         when: it is not so that {g} is required
 
   the list that {k: foreign key} gathers from {c: column}: a property
@@ -234,7 +273,7 @@ rules:
         when: {c} is in {other: table}
       it is read from the column the name of {c}
       it is looked for in the column the name of {o}
-        when: {k} is from {o: column}
+        when: {k} goes by {o: column}
       it holds {s}
         when: {c} holds {s: sort}
         when: {c} has a type of its own in a client
@@ -245,7 +284,7 @@ rules:
 
   the lookup by {c: column}: a lookup
     about: One key can lead from many rows.
-    when: some {foreign key} is from {c}
+    when: {c} leads somewhere by itself
     when: it is not so that {c} is all of its key
     when: {c} is in {t: table}
     named: "by " {n} in snake_case
@@ -259,6 +298,26 @@ rules:
     so that:
       it is of the record type of {t}
       it goes by the property of {c}
+      it finds many
+
+  the lookup by all of {k: foreign key}: a lookup
+    about: It asks for all of the columns.
+    when: {k} takes several columns
+    when: {k} can lead from many rows
+    when: {k} is on {t: table}
+    when: {k} leads to {o: table}
+    named: {n} in snake_case
+      when: {k} is looked up as {n: text}
+      when: names are in snake_case
+    named: {n} in camelCase
+      when: {k} is looked up as {n: text}
+    named: "by " the name of {o} in snake_case
+      when: names are in snake_case
+    named: "by " the name of {o} in camelCase
+    so that:
+      it is of the record type of {t}
+      it goes by the property of {c}
+        when: {k} goes by {c: column}
       it finds many
 
   the lookup for {u: unique key}: a lookup

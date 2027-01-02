@@ -1,5 +1,7 @@
 begin;
 
+set constraints all immediate;
+
 alter table reminder drop constraint reminder_member_fkey;
 alter table reminder drop constraint reminder_copy_fkey;
 
@@ -16,7 +18,7 @@ alter table title add column pages bigint;
 
 alter table member alter column joined drop default;
 
-alter table visit add foreign key (member) references member;
+alter table visit add foreign key (member) references member (name);
 
 drop table reminder;
 

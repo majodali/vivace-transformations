@@ -36,11 +36,26 @@ foreign keys:
   foreign key 6
   foreign key 7
 
+pairs:
+  foreign key 1 / pair 1
+  foreign key 2 / pair 1
+  foreign key 3 / pair 1
+  foreign key 4 / pair 1
+  foreign key 5 / pair 1
+  foreign key 6 / pair 1
+  foreign key 7 / pair 1
+
 indexes:
   index 1
   index 2
   index 3
   index 4
+
+index parts:
+  index 1 / index part 1
+  index 2 / index part 1
+  index 3 / index part 1
+  index 4 / index part 1
 
 facts:
   member / name holds text
@@ -90,21 +105,50 @@ facts:
   visit / day is in visit
   visit / member is in the primary key
   visit / day is in the primary key
-  foreign key 1 is from copy / title
+  foreign key 1 is on copy
+  foreign key 1 / pair 1 is from copy / title
+  foreign key 1 / pair 1 is in foreign key 1
   foreign key 1 leads to title
-  foreign key 2 is from copy / kept_for
+  foreign key 1 / pair 1 leads to title / name
+  foreign key 2 is on copy
+  foreign key 2 / pair 1 is from copy / kept_for
+  foreign key 2 / pair 1 is in foreign key 2
   foreign key 2 leads to member
-  foreign key 3 is from loan / copy
+  foreign key 2 / pair 1 leads to member / name
+  foreign key 3 is on loan
+  foreign key 3 / pair 1 is from loan / copy
+  foreign key 3 / pair 1 is in foreign key 3
   foreign key 3 leads to copy
-  foreign key 4 is from loan / member
+  foreign key 3 / pair 1 leads to copy / name
+  foreign key 4 is on loan
+  foreign key 4 / pair 1 is from loan / member
+  foreign key 4 / pair 1 is in foreign key 4
   foreign key 4 leads to member
-  foreign key 5 is from hold / member
+  foreign key 4 / pair 1 leads to member / name
+  foreign key 5 is on hold
+  foreign key 5 / pair 1 is from hold / member
+  foreign key 5 / pair 1 is in foreign key 5
   foreign key 5 leads to member
-  foreign key 6 is from hold / title
+  foreign key 5 / pair 1 leads to member / name
+  foreign key 6 is on hold
+  foreign key 6 / pair 1 is from hold / title
+  foreign key 6 / pair 1 is in foreign key 6
   foreign key 6 leads to title
-  foreign key 7 is from visit / member
+  foreign key 6 / pair 1 leads to title / name
+  foreign key 7 is on visit
+  foreign key 7 / pair 1 is from visit / member
+  foreign key 7 / pair 1 is in foreign key 7
   foreign key 7 leads to member
-  index 1 is of copy / title
-  index 2 is of copy / kept_for
-  index 3 is of loan / member
-  index 4 is of hold / title
+  foreign key 7 / pair 1 leads to member / name
+  index 1 is on copy
+  index 1 / index part 1 is of copy / title
+  index 1 / index part 1 is in index 1
+  index 2 is on copy
+  index 2 / index part 1 is of copy / kept_for
+  index 2 / index part 1 is in index 2
+  index 3 is on loan
+  index 3 / index part 1 is of loan / member
+  index 3 / index part 1 is in index 3
+  index 4 is on hold
+  index 4 / index part 1 is of hold / title
+  index 4 / index part 1 is in index 4

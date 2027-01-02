@@ -381,6 +381,7 @@ let same ~read_file ~exists a b =
                 let b' = Buffer.create 256 in
                 Buffer.add_string b' "Not the same.\n";
                 let show path (m : Model.t) things =
+                  let next = Model.following c.metamodel m in
                   section b'
                     (sprintf "In %s, with no equal in the other" path)
                     (List.map
@@ -397,6 +398,13 @@ let same ~read_file ~exists a b =
                                then Some (Phrase.render f.yes args)
                                else None)
                              m.facts
+                           @ List.filter_map
+                               (fun (k, x, y) ->
+                                 if k = t.kind && (x = t.label || y = t.label)
+                                 then
+                                   Some (sprintf "%s is listed before %s" x y)
+                                 else None)
+                               next
                          in
                          sprintf "The %s %s%s%s" t.kind (Words.quoted t.label)
                            (if t.name = t.label then ""

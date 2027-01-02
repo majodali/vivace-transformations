@@ -35,6 +35,10 @@ let store (m : t) : Condition.store =
   List.iter
     (fun (t : thing) -> Hashtbl.replace names (t.kind, t.label) t.name)
     m.things;
+  let places = Hashtbl.create 64 in
+  List.iteri
+    (fun n (t : thing) -> Hashtbl.replace places (t.kind, t.label) n)
+    m.things;
   let slot i at =
     match Hashtbl.find_opt by_slot (i, at) with
     | Some table -> table
@@ -52,10 +56,33 @@ let store (m : t) : Condition.store =
   {
     things = labels m.things;
     name_of = (fun kind label -> Hashtbl.find names (kind, label));
+    place = (fun kind label -> Hashtbl.find places (kind, label));
     rows = (fun i -> Option.value (Hashtbl.find_opt rows i) ~default:[]);
     rows_with =
       (fun i at v -> Option.value (Hashtbl.find_opt (slot i at) v) ~default:[]);
   }
+
+(** Which thing comes right after which in what keeps an order: their kind, and
+    the two. *)
+let following (mm : Metamodel.t) (m : t) : (string * string * string) list =
+  let s = store m in
+  List.concat
+    (List.mapi
+       (fun i (f : form) ->
+         if not f.in_order then []
+         else
+           let kind = (List.hd f.slots).kind in
+           let last = Hashtbl.create 16 in
+           s.rows i
+           |> List.map (function
+             | [ x; within ] -> (s.place kind x, x, within)
+             | _ -> assert false)
+           |> List.sort compare
+           |> List.filter_map (fun (_, x, within) ->
+               let before = Hashtbl.find_opt last within in
+               Hashtbl.replace last within x;
+               Option.map (fun b -> (kind, b, x)) before))
+       mm.forms)
 
 (** {1 Reading} *)
 

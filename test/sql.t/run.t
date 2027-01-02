@@ -4,18 +4,18 @@ docs/proposal.md, 11.2.
   $ E=../../examples/library
   $ cp $E/*.transform $E/library-records.model .
   $ transform check ../../metamodels/sql-schema.domain
-  sql-schema (a metamodel): 5 kinds of thing, 21 facts, 16 constraints
+  sql-schema (a metamodel): 9 kinds of thing, 39 facts, 32 constraints
   
   Sound.
   $ transform check sql-from-records.transform
-  sql from records (a transformation from data-model to sql-schema): 4 choices, 3 definitions, 2 requirements, 6 rules
+  sql from records (a transformation from data-model to sql-schema): 4 choices, 3 definitions, 2 requirements, 8 rules
   
   Sound.
   $ transform apply $E/library-sql.apply > library.model
   $ transform check library.model
-  library records (a model of sql-schema): 31 things, 63 facts
+  library records (a model of sql-schema): 44 things, 97 facts
   
-  Valid: every limit and all 16 constraints of sql-schema hold.
+  Valid: every limit and all 32 constraints of sql-schema hold.
   $ transform same library.model $E/library-sql.model
   The same, but for what things are called here.
 
@@ -24,9 +24,9 @@ or a member is a number.
 
   $ transform apply numbered.apply > numbered.model
   $ transform check numbered.model
-  library records (a model of sql-schema): 37 things, 77 facts
+  library records (a model of sql-schema): 52 things, 115 facts
   
-  Valid: every limit and all 16 constraints of sql-schema hold.
+  Valid: every limit and all 32 constraints of sql-schema hold.
   $ grep 'copy\b.*\(named\|unique\|old key\|bigint\|primary\)' numbered.model
     the table of copy named "copy"
     the number of copy named "id"
@@ -50,9 +50,9 @@ to are numbered, and the rest are not.
 
   $ transform apply shelves.apply > shelves-sql.model
   $ transform check shelves-sql.model
-  shelves (a model of sql-schema): 30 things, 69 facts
+  shelves (a model of sql-schema): 39 things, 92 facts
   
-  Valid: every limit and all 16 constraints of sql-schema hold.
+  Valid: every limit and all 32 constraints of sql-schema hold.
   $ sed '/^#/d' shelves-sql.model
   
   model: shelves
@@ -92,11 +92,24 @@ to are numbered, and the rest are not.
     the foreign key of badge / slot
     the foreign key of order / badge
   
+  pairs:
+    the pair of shop / best
+    the pair of shelf / shop
+    the pair of slot / shelf
+    the pair of badge / slot
+    the pair of order / badge
+  
   indexes:
     the index of shop / best
     the index of shelf / shop
     the index of slot / shelf
     the index of order / badge
+  
+  index parts:
+    the index part of shop / best
+    the index part of shelf / shop
+    the index part of slot / shelf
+    the index part of order / badge
   
   facts:
     the number of shelf is in the table of shelf
@@ -154,20 +167,43 @@ to are numbered, and the rest are not.
     the old key of shelf is on the table of shelf
     the old key of slot is on the table of slot
     the old key of badge is on the table of badge
-    the foreign key of shop / best is from the column of shop / best
+    the foreign key of shop / best is on the table of shop
     the foreign key of shop / best leads to the table of shelf
-    the foreign key of shelf / shop is from the column of shelf / shop
+    the foreign key of shelf / shop is on the table of shelf
     the foreign key of shelf / shop leads to the table of shop
-    the foreign key of slot / shelf is from the column of slot / shelf
+    the foreign key of slot / shelf is on the table of slot
     the foreign key of slot / shelf leads to the table of shelf
-    the foreign key of badge / slot is from the column of badge / slot
+    the foreign key of badge / slot is on the table of badge
     the foreign key of badge / slot leads to the table of slot
-    the foreign key of order / badge is from the column of order / badge
+    the foreign key of order / badge is on the table of order
     the foreign key of order / badge leads to the table of badge
-    the index of shop / best is of the column of shop / best
-    the index of shelf / shop is of the column of shelf / shop
-    the index of slot / shelf is of the column of slot / shelf
-    the index of order / badge is of the column of order / badge
+    the pair of shop / best is in the foreign key of shop / best
+    the pair of shop / best is from the column of shop / best
+    the pair of shop / best leads to the number of shelf
+    the pair of shelf / shop is in the foreign key of shelf / shop
+    the pair of shelf / shop is from the column of shelf / shop
+    the pair of shelf / shop leads to the column of shop / no
+    the pair of slot / shelf is in the foreign key of slot / shelf
+    the pair of slot / shelf is from the column of slot / shelf
+    the pair of slot / shelf leads to the number of shelf
+    the pair of badge / slot is in the foreign key of badge / slot
+    the pair of badge / slot is from the column of badge / slot
+    the pair of badge / slot leads to the number of slot
+    the pair of order / badge is in the foreign key of order / badge
+    the pair of order / badge is from the column of order / badge
+    the pair of order / badge leads to the number of badge
+    the index of shop / best is on the table of shop
+    the index of shelf / shop is on the table of shelf
+    the index of slot / shelf is on the table of slot
+    the index of order / badge is on the table of order
+    the index part of shop / best is in the index of shop / best
+    the index part of shop / best is of the column of shop / best
+    the index part of shelf / shop is in the index of shelf / shop
+    the index part of shelf / shop is of the column of shelf / shop
+    the index part of slot / shelf is in the index of slot / shelf
+    the index part of slot / shelf is of the column of slot / shelf
+    the index part of order / badge is in the index of order / badge
+    the index part of order / badge is of the column of order / badge
 
 Every sort of key, and a record that points to its own type.
 
@@ -247,9 +283,9 @@ records that each need the other; a second column id; and two tables of one name
 Every constraint on tables, broken.
 
   $ transform check bad.model
-  bad (a model of sql-schema): 15 things, 27 facts
+  bad (a model of sql-schema): 30 things, 65 facts
   
-  Does not hold (11)
+  Does not hold (26)
     - "table names differ" fails where {a} is "a" and {b} is "another a" (and the other way round): this must hold: the name of "a" is not the name of "another a".
     - "column names differ within a table" fails where {a} is "a1", {b} is "a2" and {t} is "a" (and the other way round): this must hold: the name of "a1" is not the name of "a2".
     - "every table has a primary key" fails where {t} is "bare": this must hold: some {c: column} is in "bare"; and {c} is in the primary key.
@@ -258,9 +294,24 @@ Every constraint on tables, broken.
     - "what is numbered is required" fails where {c} is "a2": this must hold: "a2" is required.
     - "a unique key has a column" fails where {u} is "empty": this must hold: some {column} counts in "empty".
     - "a unique key is of columns of its own table" fails where {c} is "b1", {u} is "strayed" and {t} is "a": this must hold: "b1" is in "a".
-    - "a column has one index" fails where {a} is "first", {b} is "second" and {c} is "b1" (and the other way round): this must hold: "first" is "second".
-    - "a foreign key leads to a primary key of one column" fails where {k} is "to a pair", {t} is "pair", {a} is "p1" and {b} is "p2" (and the other way round): this must hold: "p1" is "p2".
-    - "a foreign key holds what the primary key holds" fails where {k} is "of another type", {t} is "a", {c} is "b1", {p} is "a1" and {s} is "bigint": this must hold: "b1" holds "bigint".
+    - "a foreign key has a pair" fails where {k} is "of none": this must hold: some {pair} is in "of none".
+    - "a foreign key is from columns of its table" fails where {k} is "twice", {p} is "strays", {c} is "a2" and {t} is "pair": this must hold: "a2" is in "pair".
+    - "a foreign key leads to the primary key" fails where {k} is "twice", {p} is "strays", {c} is "b1" and {t} is "pair": this must hold: "b1" is in "pair"; and "b1" is in the primary key.
+    - "a foreign key leads to all of the primary key" fails where {k} is "of none", {c} is "a1" and {t} is "a": this must hold: some {p: pair} is in "of none"; and {p} leads to "a1".
+    - "a foreign key leads to all of the primary key" fails where {k} is "to a pair", {c} is "p2" and {t} is "pair": this must hold: some {p: pair} is in "to a pair"; and {p} leads to "p2".
+    - "a foreign key leads to all of the primary key" fails where {k} is "twice", {c} is "p2" and {t} is "pair": this must hold: some {p: pair} is in "twice"; and {p} leads to "p2".
+    - "a foreign key names no column twice" fails where {k} is "twice", {p} is "one", {q} is "other" and {c} is "p1" (and the other way round): one of these must hold: it is not so that "one" is from "p1"; or it is not so that "other" is from "p1"; or "one" is "other".
+    - "a foreign key leads to no column twice" fails where {k} is "twice", {p} is "one", {q} is "other" and {c} is "p1" (and the other way round): one of these must hold: it is not so that "one" leads to "p1"; or it is not so that "other" leads to "p1"; or "one" is "other".
+    - "a foreign key holds what the primary key holds" fails where {p} is "to a1", {c} is "b1", {d} is "a1" and {s} is "bigint": this must hold: "b1" holds "bigint".
+    - "an index has a part" fails where {i} is "bare": this must hold: some {index part} is in "bare".
+    - "an index is of columns of its table" fails where {i} is "first", {p} is "part 1", {c} is "b1" and {t} is "a": this must hold: "b1" is in "a".
+    - "only a text is found by like" fails where {p} is "part 2" and {c} is "a1": one of these must hold: "a1" holds text; or "a1" holds character varying.
+    - "a check is of a column of its table" fails where {k} is "of texts", {c} is "b1" and {t} is "a": this must hold: "b1" is in "a".
+    - "a check wants something" fails where {k} is "of nothing": one of these must hold: "of nothing" wants at least some {number}; or "of nothing" wants at most some {number}; or some {option} is of "of nothing".
+    - "a check of numbers is of a whole number" fails where {k} is "of a date" and {c} is "a2": this must hold: "of a date" wants at least no {number}; and "of a date" wants at most no {number}.
+    - "a check of numbers is of a whole number" fails where {k} is "of texts" and {c} is "b1": this must hold: "of texts" wants at least no {number}; and "of texts" wants at most no {number}.
+    - "a check of texts is of a text" fails where {o} is "only", {k} is "of one" and {c} is "a1": one of these must hold: "a1" holds text; or "a1" holds character varying.
+    - "a check of texts has two or more" fails where {o} is "only" and {k} is "of one": this must hold: some {p: option} is of "of one"; and {p} is not "only".
   
   Not a valid model of sql-schema.
   [1]
